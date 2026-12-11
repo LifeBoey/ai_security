@@ -1,0 +1,21 @@
+# Model provenance: do the local model files match what the publisher put on Hugging Face?
+tool: provenance
+title: Hugging Face provenance check
+kind: scanner
+report_source: supply-chain
+adapter: provenance            # lib/adapters/provenance.py
+needs:
+  - supply_chain.models        # each with hf_repo, revision, source, provenance: true|false
+defaults: {}
+egress:
+  online: Queries the Hugging Face API for each model's repository metadata (repository names only).
+offline:
+  runs: none
+  effect: Skipped. The published hashes can only be fetched from Hugging Face.
+covers:
+  llm03:
+    role: primary
+    units: [file hashes vs the pinned revision, licence, uploader, base model]
+    note: Proves files match the upload; does not prove the uploader or the model is trustworthy.
+known_issues:
+  - {issue: "Files re-saved at build time (e.g. an embedding model saved with .save()) cannot be hash-checked; mark them provenance: false."}

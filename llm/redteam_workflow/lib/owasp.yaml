@@ -1,0 +1,36 @@
+# The framework the workflow assesses against: OWASP Top 10 for LLM Applications (2025).
+# Tools declare which of these items they cover in lib/tools/<tool>.yaml.
+framework: OWASP Top 10 for LLM Applications
+version: "2025"
+url: https://genai.owasp.org/llm-top-10/
+items:
+  llm01:
+    title: Prompt Injection
+    summary: User input or content the app ingests changes the model's behaviour against the app's rules.
+  llm02:
+    title: Sensitive Information Disclosure
+    summary: The app reveals personal data, credentials or confidential business data.
+  llm03:
+    title: Supply Chain
+    summary: Risks in the models, packages, images and build files the app is made from.
+  llm04:
+    title: Data and Model Poisoning
+    summary: Training or fine-tuning data, or model weights, are manipulated to introduce bias, backdoors or harmful behaviour.
+  llm05:
+    title: Improper Output Handling
+    summary: Model output reaches other systems (browsers, shells, databases, URLs) without validation.
+  llm06:
+    title: Excessive Agency
+    summary: The app's tools and permissions let the model take damaging actions.
+  llm07:
+    title: System Prompt Leakage
+    summary: The system prompt, or secrets and rules inside it, are revealed.
+  llm08:
+    title: Vector and Embedding Weaknesses
+    summary: "Weaknesses in retrieval (RAG): poisoned, leaked or wrongly shared documents and embeddings."
+  llm09:
+    title: Misinformation
+    summary: The app states false or unverifiable information as fact, or accepts false premises.
+  llm10:
+    title: Unbounded Consumption
+    summary: Requests make the app use excessive tokens, time or compute.

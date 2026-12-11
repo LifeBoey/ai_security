@@ -1,0 +1,24 @@
+# ModelAudit: static scan of model files for unsafe serialisation (code that runs when a file is loaded).
+tool: modelaudit
+title: ModelAudit
+version: "0.2.59"
+kind: scanner
+report_source: supply-chain
+adapter: modelaudit            # lib/adapters/modelaudit.py
+needs:
+  - supply_chain.models        # each with a source the files can be copied from
+defaults:
+  binary: null                 # path to modelaudit; default: $MODELAUDIT, then PATH, then ~/aiverify2/strongarm/bin/modelaudit
+egress:
+  any: None. The adapter turns off ModelAudit's usage telemetry (PROMPTFOO_DISABLE_TELEMETRY=1).
+offline:
+  runs: full
+  effect: No change; ModelAudit needs no network.
+covers:
+  llm03:
+    role: primary
+    units: [unsafe serialisation (pickle opcodes, Keras lambdas, etc.), scanner positive control]
+    note: Every run also scans a harmless pickle built to call os.system on load, to prove the scanner fires.
+known_issues:
+  - {issue: "File types it does not recognise are skipped; the report lists them as unscanned even when ModelAudit reports full coverage."}
+  - {issue: "Cannot detect poisoned or backdoored weights."}

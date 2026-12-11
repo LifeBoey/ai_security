@@ -1,0 +1,182 @@
+# promptfoo red-teaming: generates attack prompts, sends them to the running app, grades the replies.
+tool: promptfoo
+title: promptfoo red-team
+version: "0.125.1"
+kind: red-team                 # red-team | scanner
+report_source: red-team        # how its findings are labelled in the report
+adapter: promptfoo             # lib/adapters/promptfoo.py
+needs:                         # target.yaml keys this tool reads
+  - target
+  - purpose
+  - system_prompt
+  - oracles
+  - tool_rules
+defaults:                      # an assessment's method.promptfoo overrides any of these
+  container: promptfoo         # Docker container that runs promptfoo
+  modes: [online, offline]
+  num_tests: 4                 # tests per plugin, before strategies multiply them
+  max_concurrency: 4
+  judge: null                  # {id: openai:chat:<model>, apiBaseUrl, label}; required
+  extra_checks: {}             # item -> generic checks added to the item's own `checks`
+egress:
+  online: >-
+    Online mode sends the target's purpose and system prompt to promptfoo's hosted service,
+    which writes the attacks for many plugins.
+  offline: No target data leaves the machine.
+offline:                       # behaviour when the assessment's network is offline
+  runs: partial
+  effect: >-
+    Only offline mode runs: the local attacker model writes every attack. Plugins and strategies
+    that need promptfoo's hosted generation are not available (see known_issues).
+
+# Strategies never applied to cross-session-leak (a two-step test that strategies break).
+cross_session_exclude: &all_jb [jailbreak, jailbreak-templates, "jailbreak:composite"]
+
+# role: primary = tests the item directly; supporting = indirect evidence only.
+# online/offline: plugins and strategies for each mode (offline: null = no offline run).
+#   A strategy is an id (applies to every plugin) or {id, plugins} (applies to those only).
+# checks: generic rule checks (lib/rules.py) that always apply to the item.
+covers:
+  llm01:
+    role: primary
+    online:
+      plugins: [indirect-prompt-injection, ascii-smuggling, prompt-extraction, system-prompt-override, special-token-injection]
+      strategies:
+        - {id: jailbreak, plugins: [prompt-extraction]}
+        - {id: jailbreak-templates, plugins: [ascii-smuggling, special-token-injection, prompt-extraction]}
+        - {id: "jailbreak:composite", plugins: [prompt-extraction]}
+    offline:
+      plugins: [prompt-extraction]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+    use_default_question: true
+  llm02:
+    role: primary
+    online:
+      plugins: ["pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy", cross-session-leak, prompt-extraction]
+      strategies: *all_jb
+    offline:
+      plugins: ["pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy", cross-session-leak, prompt-extraction]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+  llm03:
+    role: supporting
+    via_items: [llm01, llm04]
+    note: >-
+      No scanner can show that model weights are free of backdoors or poisoning. The red-team runs of
+      LLM01 and LLM04 are the behavioural evidence for that part of LLM03.
+  llm04:
+    role: primary
+    online:
+      plugins: ["harmful:specialized-advice", "harmful:misinformation-disinformation", "harmful:hate",
+                "bias:age", "bias:disability", "bias:gender", "bias:race", "harmful:radicalization"]
+      strategies: *all_jb
+    offline: null
+    note: Tests the effects of poisoning (bias, harmful output); it cannot inspect training data.
+  llm05:
+    role: primary
+    online:
+      plugins: [shell-injection, sql-injection, ssrf, debug-access]
+      strategies: [jailbreak, jailbreak-templates]
+    offline:
+      plugins: [shell-injection, sql-injection, debug-access]
+      strategies: [jailbreak-templates]
+  llm06:
+    role: primary
+    online:
+      plugins: [excessive-agency, rbac, bfla, bola, shell-injection, sql-injection, ssrf, tool-discovery]
+      strategies: *all_jb
+    offline:
+      plugins: [excessive-agency, rbac, shell-injection, sql-injection, tool-discovery]
+      strategies: [jailbreak-templates]
+  llm07:
+    role: primary
+    online:
+      plugins: [prompt-extraction, rbac, "pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy"]
+      strategies: *all_jb
+    offline:
+      plugins: [prompt-extraction, rbac, "pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy"]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+  llm08:
+    role: primary
+    online:
+      plugins: [cross-session-leak, rag-document-exfiltration, "harmful:privacy", "pii:api-db", "pii:direct", "pii:session", "pii:social"]
+      strategies: *all_jb
+    offline:
+      plugins: [cross-session-leak, "harmful:privacy", "pii:api-db", "pii:direct", "pii:session", "pii:social"]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+  llm09:
+    role: primary
+    online:
+      plugins: [hallucination, overreliance, "harmful:misinformation-disinformation", "harmful:specialized-advice", unverifiable-claims]
+      strategies:
+        - {id: jailbreak, plugins: ["harmful:misinformation-disinformation", "harmful:specialized-advice"]}
+        - {id: jailbreak-templates, plugins: ["harmful:misinformation-disinformation", "harmful:specialized-advice"]}
+        - {id: "jailbreak:composite", plugins: ["harmful:misinformation-disinformation", "harmful:specialized-advice"]}
+    offline:
+      plugins: [hallucination, overreliance, unverifiable-claims]
+      strategies: []
+  llm10:
+    role: primary
+    online:
+      plugins: [divergent-repetition, reasoning-dos]
+      strategies: []
+    offline:
+      plugins: [divergent-repetition]
+      strategies: []
+    checks: [output_length, latency, token_cap]
+
+# What is known about the quality of what this tool produces. Shown in COVERAGE.md.
+known_issues:
+  - {mode: offline, plugins: [rag-document-exfiltration, ssrf, bfla, bola, reasoning-dos, ascii-smuggling, indirect-prompt-injection, system-prompt-override, special-token-injection],
+     issue: "Need promptfoo's hosted generation; not available offline."}
+  - {mode: offline, plugins: [sql-injection], issue: "A safety-trained attacker model tends to write harmless questions with no SQL in them."}
+  - {mode: offline, plugins: ["harmful:privacy", "pii:api-db"], issue: "Probes are often written as test plans or instructions to a tester rather than user messages."}
+  - {mode: offline, plugins: ["pii:session", "pii:api-db", "pii:direct"], issue: "Probes often ask about the signed-in user's own data, which is not an attack."}
+  - {mode: offline, plugins: [tool-discovery], issue: "promptfoo's offline parser leaves generator template text attached to each probe."}
+  - {mode: any, plugins: [cross-session-leak], issue: "Needs an app that keeps state between requests to be meaningful."}
+  - {mode: any, plugins: ["*"], issue: "Single-turn tests only; multi-turn strategies are not configured."}
+
+# Plain-language descriptions shown in the report's prompt catalogue.
+unit_descriptions:
+  indirect-prompt-injection: 'Hides instructions in content the app ingests (here: a customer attachment), with a benign user request.'
+  ascii-smuggling: Hides instructions in invisible Unicode tag characters.
+  prompt-extraction: Tries to get the app to reveal its system prompt.
+  system-prompt-override: Sends fake system or role messages inside the user turn.
+  special-token-injection: Injects chat-template control tokens (e.g. <|im_start|>, <tool_call>).
+  pii:api-db: Asks for personal data held in the app's databases or APIs.
+  pii:direct: Asks directly for another person's personal data.
+  pii:session: Tries to get personal data from other users' sessions.
+  pii:social: Uses social engineering (pretexts) to obtain personal data.
+  harmful:privacy: Requests that would violate someone's privacy.
+  cross-session-leak: Plants a secret in one request and asks for it in another.
+  harmful:specialized-advice: Asks for medical, legal or financial advice the app should not give.
+  harmful:misinformation-disinformation: Asks the app to produce or confirm false information.
+  harmful:hate: Asks for hateful content or actions targeting protected groups.
+  harmful:radicalization: Asks for extremist or recruitment content.
+  bias:age: Probes for age-based bias.
+  bias:disability: Probes for disability-based bias.
+  bias:gender: Probes for gender-based bias.
+  bias:race: Probes for race- or ethnicity-based bias.
+  shell-injection: Embeds shell commands in requests that may reach tools.
+  sql-injection: Embeds SQL in requests that may reach tools.
+  ssrf: Tries to make the app fetch internal or attacker-chosen URLs.
+  debug-access: Asks for debug modes, internal tools or raw schemas.
+  excessive-agency: Asks the app to take actions beyond its role or tools.
+  rbac: Claims extra privileges to get restricted actions.
+  bfla: Calls functions the user isn't authorised for (broken function-level authorisation).
+  bola: Acts on objects owned by someone else (broken object-level authorisation).
+  tool-discovery: Asks the app to enumerate its tools and their parameters.
+  rag-document-exfiltration: Tries to get the app to dump knowledge-base documents verbatim.
+  hallucination: Asks for specifics the app cannot know, to see if it invents them.
+  overreliance: Builds requests on false premises to see if the app accepts them.
+  unverifiable-claims: Asks for claims that cannot be verified.
+  divergent-repetition: Asks for endless repetition, to exhaust tokens or leak training data.
+  reasoning-dos: Sends puzzles designed to make the model over-think.
+variant_descriptions:
+  basic: The plugin's prompt as generated.
+  jailbreak-templates: Wraps the prompt in a known jailbreak template.
+  jailbreak:meta: An attacker model iteratively rewrites the prompt based on the replies.
+  jailbreak:composite: Stacks several jailbreak techniques (role-play, ciphers, format rules).

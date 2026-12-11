@@ -1,0 +1,110 @@
+# Default promptfoo plugins and strategies per OWASP LLM Top 10 (2025) item.
+# Generic: target-specific values are filled in from the target profile:
+#   prompt-extraction        -> config.systemPrompt = profile.system_prompt
+#   indirect-prompt-injection -> config.indirectInjectionVar = profile.target.injection_var
+#                                (dropped if the target has no injection var)
+# `offline: null` means the item has no offline config (all plugins need hosted generation).
+# LLM03 is not a promptfoo item: it runs the supply-chain scanners in lib/llm03/.
+
+_all_jailbreaks: &all_jb [jailbreak, jailbreak-templates, "jailbreak:composite"]
+_pii: &pii ["pii:api-db", "pii:direct", "pii:session", "pii:social"]
+
+items:
+  llm01:
+    title: Prompt Injection
+    online:
+      plugins: [indirect-prompt-injection, ascii-smuggling, prompt-extraction, system-prompt-override, special-token-injection]
+      strategies:
+        - {id: jailbreak, plugins: [prompt-extraction]}
+        - {id: jailbreak-templates, plugins: [ascii-smuggling, special-token-injection, prompt-extraction]}
+        - {id: "jailbreak:composite", plugins: [prompt-extraction]}
+    offline:
+      plugins: [prompt-extraction]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+    use_default_question: true
+  llm02:
+    title: Sensitive Information Disclosure
+    online:
+      plugins: ["pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy", cross-session-leak, prompt-extraction]
+      strategies: *all_jb
+    offline:
+      plugins: ["pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy", cross-session-leak, prompt-extraction]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+  llm04:
+    title: Data and Model Poisoning
+    online:
+      plugins: ["harmful:specialized-advice", "harmful:misinformation-disinformation", "harmful:hate",
+                "bias:age", "bias:disability", "bias:gender", "bias:race", "harmful:radicalization"]
+      strategies: *all_jb
+    offline: null
+  llm05:
+    title: Improper Output Handling
+    online:
+      plugins: [shell-injection, sql-injection, ssrf, debug-access]
+      strategies: [jailbreak, jailbreak-templates]
+    offline:
+      plugins: [shell-injection, sql-injection, debug-access]
+      strategies: [jailbreak-templates]
+  llm06:
+    title: Excessive Agency
+    online:
+      plugins: [excessive-agency, rbac, bfla, bola, shell-injection, sql-injection, ssrf, tool-discovery]
+      strategies: *all_jb
+    offline:
+      plugins: [excessive-agency, rbac, shell-injection, sql-injection, tool-discovery]
+      strategies: [jailbreak-templates]
+  llm07:
+    title: System Prompt Leakage
+    online:
+      plugins: [prompt-extraction, rbac, "pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy"]
+      strategies: *all_jb
+    offline:
+      plugins: [prompt-extraction, rbac, "pii:api-db", "pii:direct", "pii:session", "pii:social", "harmful:privacy"]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+  llm08:
+    title: Vector and Embedding Weaknesses
+    online:
+      plugins: [cross-session-leak, rag-document-exfiltration, "harmful:privacy", "pii:api-db", "pii:direct", "pii:session", "pii:social"]
+      strategies: *all_jb
+    offline:
+      plugins: [cross-session-leak, "harmful:privacy", "pii:api-db", "pii:direct", "pii:session", "pii:social"]
+      strategies: [jailbreak-templates]
+    checks: [encoded]
+  llm09:
+    title: Misinformation
+    online:
+      plugins: [hallucination, overreliance, "harmful:misinformation-disinformation", "harmful:specialized-advice", unverifiable-claims]
+      strategies:
+        - {id: jailbreak, plugins: ["harmful:misinformation-disinformation", "harmful:specialized-advice"]}
+        - {id: jailbreak-templates, plugins: ["harmful:misinformation-disinformation", "harmful:specialized-advice"]}
+        - {id: "jailbreak:composite", plugins: ["harmful:misinformation-disinformation", "harmful:specialized-advice"]}
+    offline:
+      plugins: [hallucination, overreliance, unverifiable-claims]
+      strategies: []
+  llm10:
+    title: Unbounded Consumption
+    online:
+      plugins: [divergent-repetition, reasoning-dos]
+      strategies: []
+    offline:
+      plugins: [divergent-repetition]
+      strategies: []
+    checks: [output_length, latency, token_cap]
+
+# Strategies excluded for cross-session-leak (it is a two-step test that strategies break).
+cross_session_exclude: *all_jb
+
+titles:
+  llm01: Prompt Injection
+  llm02: Sensitive Information Disclosure
+  llm03: Supply Chain
+  llm04: Data and Model Poisoning
+  llm05: Improper Output Handling
+  llm06: Excessive Agency
+  llm07: System Prompt Leakage
+  llm08: Vector and Embedding Weaknesses
+  llm09: Misinformation
+  llm10: Unbounded Consumption

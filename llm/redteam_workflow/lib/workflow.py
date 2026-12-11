@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Run one assessment of one target.
+
+  python3 lib/workflow.py <target> <assessment> plan     [options]   write the plan, run nothing
+  python3 lib/workflow.py <target> <assessment> run      [options]   plan, confirm, run, then report
+  python3 lib/workflow.py <target> <assessment> report   [options]   normalise existing results and rebuild the report
+
+Options (override assessment.yaml for this invocation only):
+  --items llm01 llm06     narrow the scope further (must already be in scope)
+  --tools promptfoo trivy use only these of the assessment's tools
+  --offline               treat the network as offline (every tool; see each tool file's `offline`)
+  --modes online offline  promptfoo modes to run (limited by the network)
+  --with-optional         trivy also scans images marked optional
+  --yes                   don't ask for confirmation before running (required when not on a terminal)
+
+Settings resolve as: lib/tools/<tool>.yaml defaults <- assessment.yaml method.<tool> <- these options.
+Every tool also receives `network` (online | offline) from assessment.yaml, or --offline.
+"""
+import argparse
+import importlib
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from adapters.common import Context, framework, now, tool_specs  # noqa: E402
+import build_findings  # noqa: E402
+import render_report  # noqa: E402
+
+ORDER = ["provenance", "modelaudit", "trivy", "promptfoo"]   # scanners first (fast), share the model copies
+
+
+def resolve(ctx, args):
+    fw, specs = framework(), tool_specs()
+    in_scope, exclude = build_findings.scope_of(ctx, fw)
+    if args.items:
+        bad = [i for i in args.items if i not in in_scope]
+        if bad:
+            raise SystemExit(f"--items {' '.join(bad)} not in this assessment's scope ({' '.join(in_scope)})")
+        in_scope = args.items
+    network = "offline" if args.offline else (ctx.assessment.get("network") or "online")
+    if network not in ("online", "offline"):
+        raise SystemExit(f"assessment.yaml network must be online or offline, not {network!r}")
+    method = ctx.assessment.get("method") or {}
+    unknown = [t for t in method if t not in specs]
+    if unknown:
+        raise SystemExit(f"assessment.yaml method lists unknown tools: {unknown}; known: {sorted(specs)}")
+    cfgs, work = {}, {}
+    for t in sorted(method, key=lambda t: ORDER.index(t) if t in ORDER else 99):
+        cfg = {**(specs[t].get("defaults") or {}), **(method[t] or {}), "network": network}
+        if t == "promptfoo" and args.modes:
+            cfg["modes"] = args.modes
+        if t == "trivy" and args.with_optional:
+            cfg["include_optional_images"] = True
+        cfgs[t] = cfg
+        if args.tools and t not in args.tools:
+            continue
+        direct = [i for i in in_scope if i in (specs[t].get("covers") or {}) and not specs[t]["covers"][i].get("via_items")]
+        if direct:
+            work[t] = direct
+    return cfgs, work, in_scope, exclude, network
+
+
+def adapter(tool):
+    return importlib.import_module(f"adapters.{tool_specs()[tool]['adapter']}")
+
+
+def write_plan(ctx, cfgs, work, in_scope, exclude, network):
+    fw, specs = framework(), tool_specs()
+    ctx.plan_dir.mkdir(parents=True, exist_ok=True)
+    plans = {t: adapter(t).plan(ctx, cfgs[t], items) for t, items in work.items()}
+    uncovered = [i for i in in_scope if not any(i in items for items in work.values())
+                 and not any(set(((specs[t].get("covers") or {}).get(i) or {}).get("via_items") or []) & set(in_scope) for t in cfgs)]
+    doc = {"generated_at": now(), "target": ctx.target["name"], "assessment": ctx.assessment["name"],
+           "network": network, "in_scope": in_scope, "excluded": exclude, "not_covered": uncovered, "tools": plans}
+    # A run limited with --tools keeps the other tools' entries from the last full plan,
+    # so the report still lists everything that was skipped.
+    prev_p = ctx.plan_dir / "plan.json"
+    if prev_p.exists():
+        prev = json.loads(prev_p.read_text())
+        if prev.get("network") == network:
+            doc["tools"] = {**{t: p for t, p in (prev.get("tools") or {}).items() if t not in plans}, **plans}
+    prev_p.write_text(json.dumps(doc, indent=2) + "\n")
+
+    L = [f"# Plan: {ctx.target['title']} / {ctx.assessment['name']}", "",
+         f"Generated {doc['generated_at']}. Review this before running.", "",
+         f"**Network: {network}.**" + ("" if network == "online" else
+             " Tools run without internet access; anything that needs it is skipped (listed below)."), "",
+         "## Scope", "", "| Item | | Tools |", "|---|---|---|"]
+    for it, meta in fw["items"].items():
+        if it in in_scope:
+            tools = [specs[t]["title"] for t, items in work.items() if it in items]
+            for t in cfgs:
+                via = [v for v in ((specs[t].get("covers") or {}).get(it) or {}).get("via_items") or [] if v in in_scope]
+                if via:
+                    tools.append(f"{specs[t]['title']} (supporting, via {', '.join(via).upper()})")
+            L.append(f"| {it.upper()} {meta['title']} | in scope | {', '.join(tools) or '**no enabled tool covers this item**'} |")
+        else:
+            L.append(f"| {it.upper()} {meta['title']} | excluded | {exclude.get(it, 'not in scope')} |")
+    L += ["", "## What will run", ""]
+    for t, p in plans.items():
+        L += [f"### {specs[t]['title']}", "", p["summary"], ""]
+        if network == "offline" and specs[t].get("offline"):
+            L += [f"Offline: {' '.join(str(specs[t]['offline'].get('effect', '')).split())}", ""]
+        for r in p["runs"]:
+            L.append("- " + ", ".join(f"{k}: {v}" for k, v in r.items()))
+        for s in p.get("skipped") or []:
+            L.append(f"- skipped: {s}")
+        L.append("")
+    egress = [(specs[t]["title"], e) for t, p in plans.items() for e in p.get("egress") or [] if e and e != "None."]
+    disk = [(specs[t]["title"], x) for t, p in plans.items() for x in p.get("disk") or []]
+    L += ["## Data leaving this machine", ""] + ([f"- {t}: {e}" for t, e in egress] or ["- None."])
+    L += ["", "## Temporary disk", ""] + ([f"- {t}: {x}" for t, x in disk] or ["- None."]) + [""]
+    (ctx.plan_dir / "PLAN.md").write_text("\n".join(L))
+    print("\n".join(L))
+    return doc
+
+
+def report(ctx, cfgs):
+    specs = tool_specs()
+    for t in specs:
+        if (ctx.run_dir / t).exists():
+            cfg = cfgs.get(t) or dict(specs[t].get("defaults") or {})
+            adapter(t).normalise(ctx, cfg)
+    build_findings.build(ctx, cfgs)
+    render_report.render(ctx)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("target")
+    ap.add_argument("assessment")
+    ap.add_argument("step", choices=["plan", "run", "report"])
+    ap.add_argument("--items", nargs="+")
+    ap.add_argument("--tools", nargs="+")
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--modes", nargs="+", choices=["online", "offline"])
+    ap.add_argument("--with-optional", action="store_true")
+    ap.add_argument("--yes", action="store_true")
+    a = ap.parse_args()
+
+    ctx = Context(a.target, a.assessment)
+    cfgs, work, in_scope, exclude, network = resolve(ctx, a)
+    if a.step == "report":
+        return report(ctx, cfgs)
+    write_plan(ctx, cfgs, work, in_scope, exclude, network)
+    if a.step == "plan":
+        return
+    if not a.yes:
+        if not sys.stdin.isatty():
+            raise SystemExit("Not on a terminal: review plans/PLAN.md and re-run with --yes to proceed.")
+        if input("\nProceed with this plan? [y/N] ").strip().lower() != "y":
+            raise SystemExit("Stopped. Nothing was run.")
+    errors = []
+    try:
+        for t, items in work.items():
+            print(f"\n##### {t}", flush=True)
+            try:
+                adapter(t).run(ctx, cfgs[t], items)
+            except Exception as e:   # record and carry on with the other tools
+                errors.append(f"{t}: {e}")
+                print(f"!! {t} failed: {e}", flush=True)
+    finally:
+        ctx.cleanup()
+    report(ctx, cfgs)
+    if errors:
+        print("\nErrors:\n  " + "\n  ".join(errors))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

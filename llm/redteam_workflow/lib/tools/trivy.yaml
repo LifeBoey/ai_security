@@ -1,0 +1,29 @@
+# Trivy: vulnerabilities, secrets and licences in container images; misconfigurations in Dockerfiles.
+tool: trivy
+title: Trivy
+version: "0.68.2"
+kind: scanner
+report_source: supply-chain
+adapter: trivy                 # lib/adapters/trivy.py
+needs:
+  - supply_chain.images        # each with name, ref, role, optional
+  - supply_chain.dockerfiles   # each with name, path, role
+defaults:
+  include_optional_images: false   # images marked optional in target.yaml (usually very large)
+  only: null                       # list of image/Dockerfile names to scan; null = all
+egress:
+  online: >-
+    Downloads Trivy's vulnerability databases; nothing about the target is sent. The adapter turns off
+    Trivy's usage telemetry and version check.
+  offline: None.
+offline:
+  runs: partial
+  effect: >-
+    No vulnerability database is available, so image vulnerability scans are skipped. Secret and
+    licence scans of images, SBOMs and Dockerfile checks (Trivy's built-in rules) still run.
+covers:
+  llm03:
+    role: primary
+    units: [package vulnerabilities (with fix yes/no), embedded secrets, licences, Dockerfile misconfigurations, CycloneDX SBOM]
+known_issues:
+  - {issue: "Scanning a local image writes a temporary copy of it: free disk of about the image size is needed (on WSL that space stays allocated to the virtual disk)."}
