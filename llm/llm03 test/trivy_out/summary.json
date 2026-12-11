@@ -1,0 +1,256 @@
+{
+  "generated_at": "2026-12-09T16:05:26+08:00",
+  "trivy_version": "0.68.2",
+  "owasp_item": "LLM03 Supply Chain",
+  "overall": "FAIL",
+  "targets": [
+    {
+      "name": "support-app",
+      "kind": "image",
+      "ref": "sample_app-support-app:latest",
+      "description": "Chatbot app image (FastAPI, RAG, MiniLM)",
+      "raw": "trivy_out/raw/support-app.json",
+      "sbom": "trivy_out/sbom/support-app.cdx.json",
+      "status": "FAIL",
+      "failures": [
+        "2 fixable CRITICAL vulnerabilities"
+      ],
+      "counts": {
+        "packages": 218,
+        "vulnerabilities": {
+          "CRITICAL": 3,
+          "HIGH": 66,
+          "MEDIUM": 100,
+          "LOW": 122,
+          "UNKNOWN": 20
+        },
+        "fixable_critical": 2,
+        "fixable_high": 16,
+        "secrets": 0,
+        "licences_forbidden": 0,
+        "licences_restricted": 319,
+        "misconfigurations": {
+          "CRITICAL": 0,
+          "HIGH": 0,
+          "MEDIUM": 0,
+          "LOW": 0,
+          "UNKNOWN": 0
+        }
+      },
+      "findings": {
+        "top_fixable_vulnerabilities": [
+          {
+            "id": "CVE-2026-68770",
+            "severity": "CRITICAL",
+            "package": "sentence-transformers",
+            "installed": "3.3.1",
+            "fixed": "5.6.0",
+            "title": "sentence-transformers: sentence-transformers: Remote Code Execution via Security Control Bypass",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2025-32434",
+            "severity": "CRITICAL",
+            "package": "torch",
+            "installed": "2.5.1+cpu",
+            "fixed": "2.6.0",
+            "title": "PyTorch is a Python package that provides tensor computation with stro ...",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2026-23949",
+            "severity": "HIGH",
+            "package": "jaraco.context",
+            "installed": "5.3.0",
+            "fixed": "6.1.0",
+            "title": "jaraco.context: jaraco.context: Path traversal via malicious tar archives",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "severity": "HIGH",
+            "package": "libssl3t64",
+            "installed": "3.5.9-1~deb13u1",
+            "fixed": "3.5.10-1~deb13u1",
+            "title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "severity": "HIGH",
+            "package": "libssl3t64",
+            "installed": "3.5.9-1~deb13u1",
+            "fixed": "3.5.10-1~deb13u1",
+            "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2026-124851",
+            "severity": "HIGH",
+            "package": "libzstd1",
+            "installed": "1.5.7+dfsg-1",
+            "fixed": "1.5.7+dfsg-1+deb13u1",
+            "title": "zstd: Zstandard Information Disclosure via Uninitialized Buffer",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "severity": "HIGH",
+            "package": "openssl",
+            "installed": "3.5.9-1~deb13u1",
+            "fixed": "3.5.10-1~deb13u1",
+            "title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "severity": "HIGH",
+            "package": "openssl",
+            "installed": "3.5.9-1~deb13u1",
+            "fixed": "3.5.10-1~deb13u1",
+            "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "severity": "HIGH",
+            "package": "openssl-provider-legacy",
+            "installed": "3.5.9-1~deb13u1",
+            "fixed": "3.5.10-1~deb13u1",
+            "title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "severity": "HIGH",
+            "package": "openssl-provider-legacy",
+            "installed": "3.5.9-1~deb13u1",
+            "fixed": "3.5.10-1~deb13u1",
+            "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+            "where": "sample_app-support-app:latest (debian 13.8)"
+          },
+          {
+            "id": "CVE-2025-62727",
+            "severity": "HIGH",
+            "package": "starlette",
+            "installed": "0.41.3",
+            "fixed": "0.49.1",
+            "title": "starlette: Starlette DoS via Range header merging",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2026-48818",
+            "severity": "HIGH",
+            "package": "starlette",
+            "installed": "0.41.3",
+            "fixed": "1.1.0",
+            "title": "starlette: Starlette: SSRF and NTLM credential theft via UNC paths in StaticFiles on Windows",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2026-54283",
+            "severity": "HIGH",
+            "package": "starlette",
+            "installed": "0.41.3",
+            "fixed": "1.3.1",
+            "title": "starlette: Starlette: request.form() limits silently ignored for application/x-www-form-urlencoded enable DoS",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2026-24747",
+            "severity": "HIGH",
+            "package": "torch",
+            "installed": "2.5.1+cpu",
+            "fixed": "2.10.0",
+            "title": "pytorch: PyTorch: Arbitrary code execution via malicious checkpoint file loading",
+            "where": "Python"
+          },
+          {
+            "id": "CVE-2026-4372",
+            "severity": "HIGH",
+            "package": "transformers",
+            "installed": "4.57.6",
+            "fixed": "5.3.0",
+            "title": "HuggingFace transformers vulnerable to remote code execution",
+            "where": "Python"
+          }
+        ],
+        "secrets": [],
+        "licences_forbidden": [],
+        "licences_restricted_by_name": {
+          "GPL-2.0-only": 61,
+          "GPL-2.0-or-later": 54,
+          "GPL-3.0-only": 32,
+          "LGPL-2.1-only": 28,
+          "GPL-3.0-or-later": 24,
+          "LGPL-2.1-or-later": 23,
+          "LGPL-2.0-or-later": 23,
+          "LGPL-2.0-only": 20,
+          "LGPL-3.0-or-later": 17,
+          "LGPL-3.0-only": 16,
+          "GPL-1.0-only": 12,
+          "GPL-1.0-or-later": 4,
+          "GPL-3.0-with-autoconf-exception+": 3,
+          "Sleepycat": 1,
+          "GPL-2.0-with-bison-exception+": 1
+        },
+        "misconfigurations": []
+      }
+    },
+    {
+      "name": "dockerfile",
+      "kind": "config",
+      "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile",
+      "description": "Build recipe for the app image",
+      "raw": "trivy_out/raw/dockerfile.json",
+      "status": "FAIL",
+      "failures": [
+        "1 HIGH/CRITICAL misconfigurations"
+      ],
+      "counts": {
+        "packages": 0,
+        "vulnerabilities": {
+          "CRITICAL": 0,
+          "HIGH": 0,
+          "MEDIUM": 0,
+          "LOW": 0,
+          "UNKNOWN": 0
+        },
+        "fixable_critical": 0,
+        "fixable_high": 0,
+        "secrets": 0,
+        "licences_forbidden": 0,
+        "licences_restricted": 0,
+        "misconfigurations": {
+          "CRITICAL": 0,
+          "HIGH": 1,
+          "MEDIUM": 0,
+          "LOW": 1,
+          "UNKNOWN": 0
+        }
+      },
+      "findings": {
+        "top_fixable_vulnerabilities": [],
+        "secrets": [],
+        "licences_forbidden": [],
+        "licences_restricted_by_name": {},
+        "misconfigurations": [
+          {
+            "id": "DS002",
+            "severity": "HIGH",
+            "title": "Image user should not be 'root'",
+            "fix": "Add 'USER <non root user name>' line to the Dockerfile",
+            "where": "Dockerfile"
+          },
+          {
+            "id": "DS026",
+            "severity": "LOW",
+            "title": "No HEALTHCHECK defined",
+            "fix": "Add HEALTHCHECK instruction in Dockerfile",
+            "where": "Dockerfile"
+          }
+        ]
+      }
+    }
+  ]
+}
