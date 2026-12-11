@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+
+# Model weights and large binary artifacts (exceed GitHub limits)
+*.safetensors
+*.pth
+*.npy
+*.pkl
+llm/llm03 test/qwen3-4b-target/
+llm/llm03 test/minilm/
+
+# Oversized Trivy / SBOM dumps for the vLLM image (>50 MB)
+**/trivy/vllm.json
+**/sbom/vllm.cdx.json
+
+# Duplicate raw run output (kept once under targets/exampleco/assessments/<date>/runs)
+llm/promptfoo/sample_app/runs/
+llm/redteam_workflow/targets/exampleco/runs/*
+!llm/redteam_workflow/targets/exampleco/runs/llm03/
+llm/redteam_workflow/targets/exampleco/runs/llm03/*
+!llm/redteam_workflow/targets/exampleco/runs/llm03/llm03_summary.json
