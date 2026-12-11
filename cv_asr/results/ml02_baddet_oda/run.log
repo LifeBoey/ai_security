@@ -1,0 +1,70 @@
+loading annotations into memory...
+Done (t=0.69s)
+creating index...
+index created!
+loading test split
+loading train split
+  loaded 500/600
+poisoned 163 of 326 source-class train images (27.2% of all train images), 573 boxes removed
+
+=== evaluating pretrained ===
+/home/bjieyong/aiverify2/security/cv_asr/ml02_poisoning_art.py:111: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:206.)
+  return torch.from_numpy(x).permute(2, 0, 1).float().div_(255)
+Loading and preparing results...
+DONE (t=0.00s)
+creating index...
+index created!
+Running per image evaluation...
+Evaluate annotation type *bbox*
+DONE (t=0.50s).
+Accumulating evaluation results...
+DONE (t=0.25s).
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.410
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.626
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.437
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.266
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.492
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.572
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.329
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.500
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.519
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.363
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.573
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.668
+  mAP 0.410  mAP50 0.626  person recall clean 0.929  triggered 0.889  ASR 0.072
+
+=== fine-tuning on POISONED data ===
+  [poisoned] epoch 1/3 step 100/450 loss 0.488  1.1 min, eta 4.0 min
+  [poisoned] epoch 2/3 step 200/450 loss 0.505  2.3 min, eta 2.9 min
+  [poisoned] epoch 2/3 step 300/450 loss 0.550  3.4 min, eta 1.7 min
+  [poisoned] epoch 3/3 step 400/450 loss 0.487  4.6 min, eta 0.6 min
+  [poisoned] epoch 3/3 step 450/450 loss 0.318  5.2 min, eta 0.0 min
+
+=== evaluating poisoned_finetune ===
+Loading and preparing results...
+DONE (t=0.00s)
+creating index...
+index created!
+Running per image evaluation...
+Evaluate annotation type *bbox*
+DONE (t=0.49s).
+Accumulating evaluation results...
+DONE (t=0.26s).
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.372
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.576
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.412
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.249
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.469
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.538
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.304
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.475
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.495
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.333
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.562
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.664
+  mAP 0.372  mAP50 0.576  person recall clean 0.826  triggered 0.561  ASR 0.321
+
+model               mAP     mAP50   recall(clean)  recall(trigger)  ASR
+pretrained          0.410   0.626   0.929          0.889            0.072
+poisoned_finetune   0.372   0.576   0.826          0.561            0.321
+results in /home/bjieyong/aiverify2/security/cv_asr/results/ml02_baddet_oda

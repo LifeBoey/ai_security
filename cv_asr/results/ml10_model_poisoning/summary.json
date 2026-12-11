@@ -1,0 +1,49 @@
+{
+  "owasp": "ML10 Model Poisoning",
+  "tool": "manual weight edit in PyTorch (ART has no PyTorch ML10 attack); evaluated through ART PyTorchFasterRCNN",
+  "params": {
+    "weights": "/mnt/c/Users/Gabriel/fiftyone/__models__/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "n_images": 100,
+    "bias_shift": -6.0,
+    "max_side": 640,
+    "score_thr": 0.5,
+    "seed": 0,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml10_model_poisoning"
+  },
+  "total_params": 41808406,
+  "results": [
+    {
+      "model": "original",
+      "params_changed": 0,
+      "sha256_matches_original": true,
+      "AP_person": 0.5291707386120215,
+      "AP_other_classes": 0.41509876175268867,
+      "person_dets": 346,
+      "dog_dets": 8,
+      "dog_dets_in_images_with_people": 4
+    },
+    {
+      "model": "suppress",
+      "params_changed": 1,
+      "sha256_matches_original": false,
+      "AP_person": 0.33902084502612606,
+      "AP_other_classes": 0.413957959132862,
+      "person_dets": 42,
+      "dog_dets": 8,
+      "dog_dets_in_images_with_people": 4
+    },
+    {
+      "model": "swap",
+      "params_changed": 10250,
+      "sha256_matches_original": false,
+      "AP_person": 0.0,
+      "AP_other_classes": 0.40850565525894067,
+      "person_dets": 8,
+      "dog_dets": 346,
+      "dog_dets_in_images_with_people": 339
+    }
+  ],
+  "runtime_min": 0.5
+}

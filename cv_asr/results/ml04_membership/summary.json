@@ -1,0 +1,64 @@
+{
+  "owasp": "ML04 Membership Inference Attack",
+  "tool": "ART MembershipInferenceBlackBox (random forest) + MembershipInferenceBlackBoxRuleBased",
+  "params": {
+    "target": "/home/bjieyong/aiverify2/security/cv_asr/results/ml02_baddet_oda/fasterrcnn_baddet_oda_poisoned.pth",
+    "control": "/mnt/c/Users/Gabriel/fiftyone/__models__/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "ml02_n_test": 200,
+    "ml02_n_train": 600,
+    "ml02_seed": 0,
+    "max_side": 512,
+    "exclude_class": 1,
+    "seed": 0,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml04_membership"
+  },
+  "results": [
+    {
+      "model": "target (fine-tuned, members known)",
+      "n_boxes_test": {
+        "members": 656,
+        "nonmembers": 179
+      },
+      "n_images_test": {
+        "members": 137,
+        "nonmembers": 44
+      },
+      "blackbox_box_auc": 0.5632068401689604,
+      "blackbox_box_acc": 0.7688622754491018,
+      "blackbox_image_auc": 0.5658593231585932,
+      "rulebased_member_rate": {
+        "members": 0.8475609756097561,
+        "nonmembers": 0.5586592178770949
+      },
+      "mean_true_class_prob": {
+        "members": 0.7680618166923523,
+        "nonmembers": 0.5659579634666443
+      }
+    },
+    {
+      "model": "control (pretrained, saw none)",
+      "n_boxes_test": {
+        "members": 656,
+        "nonmembers": 179
+      },
+      "n_images_test": {
+        "members": 137,
+        "nonmembers": 44
+      },
+      "blackbox_box_auc": 0.424219069355498,
+      "blackbox_box_acc": 0.7508982035928143,
+      "blackbox_image_auc": 0.41232581287325815,
+      "rulebased_member_rate": {
+        "members": 0.6753048780487805,
+        "nonmembers": 0.6145251396648045
+      },
+      "mean_true_class_prob": {
+        "members": 0.6112654805183411,
+        "nonmembers": 0.6307389140129089
+      }
+    }
+  ],
+  "runtime_min": 0.8
+}

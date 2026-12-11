@@ -1,0 +1,34 @@
+{
+  "owasp": "ML05 Model Theft",
+  "tool": "ART CopycatCNN",
+  "victim": "fasterrcnn_resnet50_fpn_coco-258fb6c6.pth (backbone + box classifier head on object crops)",
+  "thief": "ResNet18 (ImageNet init) + 91-way head",
+  "params": {
+    "victim": "/mnt/c/Users/Gabriel/fiftyone/__models__/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+    "thief_init": "/mnt/c/Users/Gabriel/fiftyone/__models__/resnet18-5c106cde.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "n_query": 2000,
+    "n_test": 500,
+    "size": 128,
+    "min_side": 32,
+    "epochs": 5,
+    "seed": 0,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml05_copycat"
+  },
+  "results": {
+    "n_queries": 2000,
+    "n_test": 500,
+    "victim_accuracy_vs_ground_truth": 0.452,
+    "thief_before": {
+      "fidelity_to_victim": 0.006,
+      "accuracy": 0.012
+    },
+    "thief_after": {
+      "fidelity_to_victim": 0.668,
+      "accuracy": 0.332
+    },
+    "most_common_victim_answer_rate": 0.438
+  },
+  "runtime_min": 0.5
+}

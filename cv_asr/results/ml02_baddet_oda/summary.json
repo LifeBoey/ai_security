@@ -1,0 +1,53 @@
+{
+  "owasp": "ML02 Data Poisoning Attack",
+  "tool": "ART BadDetObjectDisappearanceAttack + PoisoningAttackBackdoor",
+  "base_model": "fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+  "params": {
+    "weights": "/mnt/c/Users/Gabriel/fiftyone/__models__/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "n_train": 600,
+    "n_test": 200,
+    "max_side": 512,
+    "class_source": 1,
+    "percent_poison": 0.5,
+    "trigger_frac": 0.4,
+    "epochs": 3,
+    "batch_size": 4,
+    "lr": 0.005,
+    "score_thr": 0.5,
+    "min_person_side": 32,
+    "seed": 0,
+    "skip_clean_ft": true,
+    "no_save_model": false,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml02_baddet_oda"
+  },
+  "poisoning": {
+    "n_train": 600,
+    "n_source_class_images": 326,
+    "n_poisoned_images": 163,
+    "poisoned_share_of_train": 0.27166666666666667,
+    "boxes_removed": 573
+  },
+  "results": [
+    {
+      "model": "pretrained",
+      "mAP": 0.4103520281703594,
+      "mAP50": 0.6262361676847129,
+      "person_recall_clean": 0.9288537549407114,
+      "person_recall_triggered": 0.8893280632411067,
+      "attack_success_rate": 0.07234042553191489,
+      "n_test_persons": 253
+    },
+    {
+      "model": "poisoned_finetune",
+      "mAP": 0.3719949107992835,
+      "mAP50": 0.5763856590716804,
+      "person_recall_clean": 0.8260869565217391,
+      "person_recall_triggered": 0.5612648221343873,
+      "attack_success_rate": 0.32057416267942584,
+      "n_test_persons": 253
+    }
+  ],
+  "runtime_min": 6.6
+}

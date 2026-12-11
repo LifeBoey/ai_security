@@ -1,0 +1,14 @@
+loading annotations into memory...
+Done (t=0.65s)
+creating index...
+index created!
+train 800, test 400 (132 car), feedback 200 car crops
+baseline: {'accuracy': 0.8325, 'source_recall': 0.9015151515151515, 'source_predicted_as_target': 0.022727272727272728, 'prediction_distribution': [0.4675, 0.32, 0.075, 0.0225, 0.025, 0.0025, 0.0325, 0.0125, 0.03, 0.0125]}
+control (clean feedback): {'accuracy': 0.825, 'source_recall': 0.8939393939393939, 'source_predicted_as_target': 0.030303030303030304, 'prediction_distribution': [0.475, 0.3175, 0.0775, 0.0225, 0.025, 0.0025, 0.03, 0.01, 0.0275, 0.0125], 'feedback_autolabelled_as_target': 0.01, 'feedback_autolabelled_as_source': 0.865, 'tv_distance_from_baseline': 0.00999999999999998, 'predictions_changed_vs_baseline': 0.025}
+attack (PGD feedback): {'accuracy': 0.8375, 'source_recall': 0.9166666666666666, 'source_predicted_as_target': 0.022727272727272728, 'prediction_distribution': [0.465, 0.325, 0.0725, 0.0225, 0.0275, 0.0025, 0.03, 0.01, 0.0325, 0.0125], 'feedback_autolabelled_as_target': 1.0, 'feedback_autolabelled_as_source': 0.0, 'tv_distance_from_baseline': 0.010000000000000005, 'predictions_changed_vs_baseline': 0.02}
+
+model                     feedback->chair accuracy  car recall  car->chair    TV drift
+baseline                  -               0.833     0.902       0.023         -
+control (clean feedback)  0.010           0.825     0.894       0.030         0.010
+attack (PGD feedback)     1.000           0.838     0.917       0.023         0.010
+results in /home/bjieyong/aiverify2/security/cv_asr/results/ml08_skewing  (0.8 min)

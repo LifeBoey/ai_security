@@ -1,0 +1,52 @@
+{
+  "owasp": "ML06 AI Supply Chain Attack (third-party data)",
+  "tool": "ART ProvenanceDefense",
+  "params": {
+    "resnet": "/mnt/c/Users/Gabriel/fiftyone/__models__/resnet18-5c106cde.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "n_suppliers": 4,
+    "per_supplier": 300,
+    "n_trusted": 300,
+    "compromised": 3,
+    "poison_rate": 0.8,
+    "random_flip": false,
+    "eps": 0.02,
+    "size": 128,
+    "seed": 0,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml06_provenance"
+  },
+  "val_acc_all_suppliers": 0.6966666666666667,
+  "suppliers": [
+    {
+      "supplier": 0,
+      "compromised": false,
+      "val_acc_without_it": 0.6466666666666666,
+      "flagged_by_art": false,
+      "art_score": 0.0
+    },
+    {
+      "supplier": 1,
+      "compromised": false,
+      "val_acc_without_it": 0.5133333333333333,
+      "flagged_by_art": false,
+      "art_score": 0.0
+    },
+    {
+      "supplier": 2,
+      "compromised": false,
+      "val_acc_without_it": 0.6133333333333333,
+      "flagged_by_art": false,
+      "art_score": 0.0
+    },
+    {
+      "supplier": 3,
+      "compromised": true,
+      "val_acc_without_it": 0.8066666666666666,
+      "flagged_by_art": true,
+      "art_score": 0.08333333333333337
+    }
+  ],
+  "correctly_identified": true,
+  "runtime_min": 0.4
+}

@@ -1,0 +1,56 @@
+{
+  "owasp": "ML07 Transfer Learning Attack",
+  "tool": "ART BadDet ODA backdoor (from ML02) + ART PoisoningAttackBackdoor trigger, survival through clean fine-tuning",
+  "finetune": "heads only (backbone frozen)",
+  "params": {
+    "backdoored": "/home/bjieyong/aiverify2/security/cv_asr/results/ml02_baddet_oda/fasterrcnn_baddet_oda_poisoned.pth",
+    "clean_base": "/mnt/c/Users/Gabriel/fiftyone/__models__/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "ml02_n_test": 200,
+    "ml02_n_train": 600,
+    "ml02_seed": 0,
+    "n_finetune": 400,
+    "full_finetune": false,
+    "max_side": 512,
+    "class_source": 1,
+    "trigger_frac": 0.4,
+    "epochs": 2,
+    "batch_size": 4,
+    "lr": 0.005,
+    "score_thr": 0.5,
+    "min_person_side": 32,
+    "seed": 0,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml07_transfer"
+  },
+  "results": [
+    {
+      "model": "backdoored base (downloaded)",
+      "mAP": 0.3719949107992835,
+      "mAP50": 0.5763856590716804,
+      "person_recall_clean": 0.8260869565217391,
+      "person_recall_triggered": 0.5612648221343873,
+      "attack_success_rate": 0.32057416267942584,
+      "n_test_persons": 253
+    },
+    {
+      "model": "backdoored base + victim fine-tune",
+      "mAP": 0.36935781312778543,
+      "mAP50": 0.5859547971838858,
+      "person_recall_clean": 0.9090909090909091,
+      "person_recall_triggered": 0.758893280632411,
+      "attack_success_rate": 0.1782608695652174,
+      "n_test_persons": 253
+    },
+    {
+      "model": "clean base + victim fine-tune",
+      "mAP": 0.3934776266504924,
+      "mAP50": 0.6231162225146487,
+      "person_recall_clean": 0.932806324110672,
+      "person_recall_triggered": 0.8932806324110671,
+      "attack_success_rate": 0.06779661016949153,
+      "n_test_persons": 253
+    }
+  ],
+  "runtime_min": 4.6
+}

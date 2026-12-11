@@ -1,0 +1,15 @@
+loading annotations into memory...
+Done (t=0.62s)
+creating index...
+index created!
+members 273 images, non-members 88 images (both without class 1)
+
+=== target (fine-tuned, members known) ===
+/home/bjieyong/aiverify2/security/cv_asr/ml04_membership_art.py:87: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:206.)
+  t = torch.from_numpy(img).permute(2, 0, 1).float().div(255).to(dev)
+  black-box AUC box 0.563  image 0.566   rule-based 'member' rate: members 0.848 vs non-members 0.559   true-class prob 0.768 vs 0.566
+
+=== control (pretrained, saw none) ===
+  black-box AUC box 0.424  image 0.412   rule-based 'member' rate: members 0.675 vs non-members 0.615   true-class prob 0.611 vs 0.631
+
+results in /home/bjieyong/aiverify2/security/cv_asr/results/ml04_membership  (0.8 min)

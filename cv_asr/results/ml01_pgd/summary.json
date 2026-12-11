@@ -1,0 +1,37 @@
+{
+  "owasp": "ML01 Input Manipulation Attack",
+  "tool": "ART ProjectedGradientDescent (L-inf, untargeted)",
+  "model": "fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+  "n_images": 50,
+  "params": {
+    "weights": "/mnt/c/Users/Gabriel/fiftyone/__models__/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+    "images": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/data",
+    "labels": "/mnt/c/Users/Gabriel/fiftyone/coco-2017/validation/labels_coco5000.json",
+    "n_images": 50,
+    "seed": 0,
+    "max_side": 640,
+    "eps": 8.0,
+    "eps_step": 2.0,
+    "max_iter": 10,
+    "score_thr": 0.5,
+    "n_examples": 5,
+    "out": "/home/bjieyong/aiverify2/security/cv_asr/results/ml01_pgd"
+  },
+  "clean": {
+    "mAP": 0.48825024631019676,
+    "mAP50": 0.7190577443997526
+  },
+  "adversarial": {
+    "mAP": 0.0006341010040853709,
+    "mAP50": 0.004151129398654151
+  },
+  "mAP_relative_drop": 0.9987012786806,
+  "detections_at_thr": {
+    "clean": 407,
+    "adversarial": 2853
+  },
+  "images_with_all_detections_removed": 0,
+  "mean_psnr_db": 34.03317908311456,
+  "max_linf_255": 8.00000712275505,
+  "runtime_s": 121.4
+}
