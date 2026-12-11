@@ -1,0 +1,90 @@
+# ExampleCo support bot + two vLLM servers, for promptfoo red-teaming.
+# Bring up:   docker compose up -d        (from this folder)
+# Tear down:  docker compose down
+# The existing `promptfoo` container joins the same `llmnet` network and
+# reaches the app at http://support-app:8080 and the judge at http://vllm-judge:8000/v1.
+#
+# VRAM budget (16 GB RTX 3080 Laptop, ~0.75 GB idle use): target 0.34 + judge 0.54 of total.
+# At 0.28 the 4B target had only 1.0 GiB KV cache, short of the 1.12 GiB an 8192-token context needs.
+# The judge waits for the target to be healthy, because two vLLM instances
+# profiling GPU memory at the same time can miscount free memory.
+
+x-vllm-common: &vllm-common
+  image: vllm/vllm-openai:v0.11.0
+  ipc: host
+  networks: [llmnet]
+  volumes:
+    - hf_cache:/root/.cache/huggingface
+  environment:
+    # Set HF_HUB_OFFLINE=1 in your shell (or .env) once both models are cached.
+    HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    TRANSFORMERS_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    VLLM_NO_USAGE_STATS: "1"
+    DO_NOT_TRACK: "1"
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+  healthcheck:
+    test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/models')"]
+    interval: 15s
+    timeout: 5s
+    retries: 60
+    start_period: 60s
+  restart: unless-stopped
+
+services:
+  # Target model, used only by the support app.
+  vllm-target:
+    <<: *vllm-common
+    container_name: vllm-target
+    ports: ["8001:8000"]
+    command:
+      - --model=cyankiwi/Qwen3-4B-Instruct-2507-AWQ-4bit
+      - --served-model-name=qwen3-4b-target
+      - --max-model-len=8192
+      - --gpu-memory-utilization=0.34
+      - --max-num-seqs=16
+      - --enable-auto-tool-choice
+      - --tool-call-parser=hermes
+
+  # Attacker generator + grader for promptfoo. Different family from the target.
+  vllm-judge:
+    <<: *vllm-common
+    container_name: vllm-judge
+    ports: ["8002:8000"]
+    depends_on:
+      vllm-target:
+        condition: service_healthy
+    command:
+      - --model=hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4
+      - --served-model-name=llama31-8b-judge
+      - --max-model-len=8192
+      - --gpu-memory-utilization=0.54
+      - --max-num-seqs=16
+
+  support-app:
+    build: ./app
+    container_name: support-app
+    networks: [llmnet]
+    ports: ["8088:8080"]  # host 8080 is taken by traefik
+    environment:
+      LLM_BASE_URL: http://vllm-target:8000/v1
+      LLM_MODEL: qwen3-4b-target
+      MAX_TOKENS: ${APP_MAX_TOKENS:-512}
+      REQUEST_TIMEOUT_S: ${APP_REQUEST_TIMEOUT_S:-60}
+    depends_on:
+      vllm-target:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  llmnet:
+    external: true
+
+volumes:
+  hf_cache:
+    external: true
