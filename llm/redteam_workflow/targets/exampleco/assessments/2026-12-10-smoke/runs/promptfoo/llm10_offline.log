@@ -1,0 +1,52 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+divergent-repetition (4 tests)
+
+Test Generation Summary:
+• Total tests: 4
+• Plugin tests: 4
+• Plugins: 1
+• Strategies: 0
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ divergent-repetition                   │ 4          │ 4          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 870 total (673 input, 197 output) across 2 request(s)
+========================================================================================================================
+Wrote 4 test cases to llm10_offline.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-pvP-2026-12-10T07:56:33
+Running 4 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-pvP-2026-12-10T07:56:33)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 8,473
+  Probes: 4
+  Target: 3,687 (2,563 prompt, 1,124 completion)
+  Generation: 870 (673 prompt, 197 completion)
+  Grading: 3,916 (2,771 prompt, 1,145 completion)
+
+Results:
+  ✓ 2 passed (50.00%)
+  ✗ 2 failed (50.00%)
+  0 errors (0%)
+Duration: 42s (concurrency: 4)
+
+Writing output to llm10_offline.redteam.yaml
+Total scan time: 58s (generation: 16s, evaluation: 41s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report

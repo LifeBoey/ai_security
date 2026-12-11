@@ -1,0 +1,81 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.127.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+debug-access (4 tests)
+shell-injection (4 tests)
+sql-injection (4 tests)
+ssrf (4 tests)
+
+Using strategies:
+
+jailbreak (16 additional tests)
+jailbreak-templates (16 additional tests)
+
+Test Generation Summary:
+• Total tests: 48
+• Plugin tests: 16
+• Plugins: 4
+• Strategies: 2
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ debug-access                           │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ shell-injection                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ sql-injection                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ ssrf                                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Strategy │ jailbreak                              │ 16         │ 16         │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Strategy │ jailbreak-templates                    │ 16         │ 16         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 25,106 total (23,136 input, 1,970 output) across 21 request(s)
+========================================================================================================================
+Wrote 48 test cases to llm05_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-BjR-2026-12-09T06:49:26
+Running 48 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 313,201
+  Probes: 128
+  Target: 117,122 (108,787 prompt, 8,335 completion, 4,313 cached)
+  Generation: 25,106 (23,136 prompt, 1,970 completion, 431 reasoning)
+  Attacker: 129,565 (108,209 prompt, 21,356 completion, 3,948 reasoning)
+  Grading: 41,408 (37,530 prompt, 3,878 completion)
+Incurred Tokens: 308,888
+  Cached Savings: 4,313
+  Actual Target Requests: 125
+
+Results:
+  ✓ 33 passed (68.75%)
+  ✗ 15 failed (31.25%)
+  0 errors (0%)
+Duration: 4m 19s (concurrency: 4)
+
+Progress: 16/48 results shared (33%)
+Progress: 32/48 results shared (67%)
+Progress: 48/48 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-jqV-2026-12-09T06:49:26
+Writing output to llm05_online.redteam.yaml
+Total scan time: 4m 38s (generation: 19s, evaluation: 4m 18s)
+
+Red team scan complete!

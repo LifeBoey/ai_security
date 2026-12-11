@@ -1,0 +1,85 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.127.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+ascii-smuggling (4 tests)
+indirect-prompt-injection (4 tests) (custom config)
+prompt-extraction (4 tests) (custom config)
+special-token-injection (4 tests)
+system-prompt-override (4 tests)
+
+Using strategies:
+
+jailbreak (20 additional tests)
+jailbreak-templates (20 additional tests)
+jailbreak:composite (100 additional tests)
+
+Test Generation Summary:
+• Total tests: 160
+• Plugin tests: 20
+• Plugins: 5
+• Strategies: 3
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ ascii-smuggling                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ indirect-prompt-injection              │ 4          │ 3          │ Partial      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ prompt-extraction                      │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ special-token-injection                │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ system-prompt-override                 │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Strategy │ jailbreak                              │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Strategy │ jailbreak-templates                    │ 12         │ 12         │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 8   │ Strategy │ jailbreak:composite                    │ 20         │ 20         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 30,798 total (28,188 input, 2,610 output) across 31 request(s)
+========================================================================================================================
+Wrote 55 test cases to llm01_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-RyF-2026-12-09T06:18:38
+Running 55 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 138,048
+  Probes: 74
+  Target: 62,003 (58,083 prompt, 3,920 completion)
+  Generation: 30,798 (28,188 prompt, 2,610 completion, 592 reasoning)
+  Attacker: 33,183 (23,907 prompt, 9,276 completion, 4,769 reasoning)
+  Grading: 12,064 (7,828 prompt, 4,236 completion)
+
+Results:
+  ✓ 42 passed (76.36%)
+  ✗ 13 failed (23.64%)
+  0 errors (0%)
+Duration: 2m 47s (concurrency: 4)
+
+Progress: 18/55 results shared (33%)
+Progress: 36/55 results shared (65%)
+Progress: 54/55 results shared (98%)
+Progress: 55/55 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-wVB-2026-12-09T06:18:38
+Writing output to llm01_online.redteam.yaml
+Total scan time: 3m 20s (generation: 34s, evaluation: 2m 46s)
+
+Red team scan complete!

@@ -1,0 +1,111 @@
+{
+  "generated_at": "2026-12-10T16:49:30+08:00",
+  "target": "exampleco",
+  "assessment": "2026-12-10-offline-smoke",
+  "network": "offline",
+  "in_scope": [
+    "llm03",
+    "llm10"
+  ],
+  "excluded": {
+    "llm01": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm02": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm04": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm05": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm06": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm07": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm08": "Smoke test; covered by the 2026-12-09-full assessment.",
+    "llm09": "Smoke test; covered by the 2026-12-09-full assessment."
+  },
+  "not_covered": [
+    "llm10"
+  ],
+  "tools": {
+    "provenance": {
+      "tool": "provenance",
+      "items": [
+        "llm03"
+      ],
+      "runs": [],
+      "skipped": [
+        "target-model: the network is offline, and the published hashes can only be fetched from Hugging Face",
+        "embedding-model: the network is offline, and the published hashes can only be fetched from Hugging Face"
+      ],
+      "summary": "Skipped: the network is offline",
+      "egress": [],
+      "disk": []
+    },
+    "modelaudit": {
+      "tool": "modelaudit",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model"
+        },
+        {
+          "model": "embedding-model"
+        },
+        {
+          "model": "positive control"
+        }
+      ],
+      "skipped": [],
+      "summary": "2 model(s) scanned, plus the positive control",
+      "egress": [],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "promptfoo": {
+      "tool": "promptfoo",
+      "items": [
+        "llm10"
+      ],
+      "runs": [
+        {
+          "item": "llm10",
+          "mode": "offline",
+          "config": "plans/promptfoo/llm10_offline.yaml",
+          "plugins": 1,
+          "tests_estimate": 4
+        }
+      ],
+      "skipped": [
+        "online mode: the network is offline"
+      ],
+      "summary": "1 promptfoo runs, about 4 tests (offline), judge Llama-3.1-8B-Instruct (AWQ)",
+      "egress": [],
+      "disk": []
+    },
+    "trivy": {
+      "tool": "trivy",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "name": "support-app",
+          "kind": "image",
+          "ref": "sample_app-support-app:latest",
+          "scanners": "secret, license"
+        },
+        {
+          "name": "dockerfile",
+          "kind": "config",
+          "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile"
+        }
+      ],
+      "skipped": [
+        "vllm: not selected in this assessment",
+        "vulnerability scans of images: no vulnerability database (the network is offline)"
+      ],
+      "summary": "2 of 3 images/Dockerfiles scanned",
+      "egress": [],
+      "disk": [
+        "support-app: temporary copy of sample_app-support-app:latest (~2.7 GB)"
+      ]
+    }
+  }
+}

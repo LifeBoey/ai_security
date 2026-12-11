@@ -1,0 +1,67 @@
+{
+ "schema": "owasp-llm-observations/1",
+ "tool": "modelaudit",
+ "title": "ModelAudit",
+ "source": "supply-chain",
+ "generated_at": "2026-12-10T15:57:17+08:00",
+ "items": {
+  "llm03": {
+   "tests": {},
+   "generation_failed": [],
+   "summary": {
+    "control": {
+     "files_scanned": 1,
+     "bytes_scanned": 48,
+     "checks": 6,
+     "passed": 5,
+     "failed": 1,
+     "issues": [
+      {
+       "severity": "critical",
+       "message": "Found REDUCE opcode invoking dangerous global: posix.system",
+       "location": "control/evil.pkl (pos 45)"
+      }
+     ],
+     "unscanned_files": [],
+     "reported_incomplete_coverage": false,
+     "scanners": [
+      "pickle"
+     ],
+     "status": "FAIL",
+     "caught": true
+    },
+    "models": {
+     "files_scanned": 21,
+     "bytes_scanned": 3551680776,
+     "checks": 85,
+     "passed": 85,
+     "failed": 0,
+     "issues": [],
+     "unscanned_files": [
+      "target-model/added_tokens.json",
+      "target-model/special_tokens_map.json",
+      "target-model/tokenizer.json",
+      "target-model/vocab.json",
+      "embedding-model/modules.json",
+      "embedding-model/special_tokens_map.json",
+      "embedding-model/tokenizer.json"
+     ],
+     "reported_incomplete_coverage": false,
+     "scanners": [
+      "jinja2_template",
+      "manifest",
+      "text",
+      "safetensors"
+     ],
+     "status": "PASS",
+     "models": [
+      "target-model",
+      "embedding-model"
+     ]
+    }
+   }
+  }
+ },
+ "runs": [],
+ "observations": []
+}

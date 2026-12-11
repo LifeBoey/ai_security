@@ -1,0 +1,37 @@
+# Assessment: one engagement against one target. Decides WHAT is tested (scope) and HOW (method).
+# Facts about the app live in ../../target.yaml; tool defaults in ../../../../lib/tools/<tool>.yaml.
+name: 2026-12-09-full
+target: exampleco
+date: 2026-12-09
+requested_by: Security team (proof of concept)
+objective: >
+  Baseline of the ExampleCo support bot against the full OWASP LLM Top 10, online and offline,
+  including the optional model-server image.
+remarks: >
+  Results were produced before the assessment layout existed and copied in from the target's earlier
+  runs. The red-team runs used an earlier purpose text that named the signed-in customer and her orders.
+
+# ---- Scope: which OWASP items this assessment covers --------------------------------------
+scope:
+  include: [llm01, llm02, llm03, llm04, llm05, llm06, llm07, llm08, llm09, llm10]
+  exclude: {}                  # item: reason, e.g. {llm03: "Assessed separately by the platform team"}
+
+# ---- Method: which tools, and their settings (override lib/tools/<tool>.yaml defaults) -----
+# A tool is used only if it is listed here.
+method:
+  promptfoo:
+    container: promptfoo
+    judge:
+      id: openai:chat:llama31-8b-judge
+      label: Llama-3.1-8B-Instruct (AWQ)
+      apiBaseUrl: http://vllm-judge:8000/v1
+    modes: [online, offline]
+    num_tests: 4
+    max_concurrency: 4
+    extra_checks:
+      llm05: [unsafe_markup]
+      llm10: [output_length, latency, token_cap]
+  provenance: {}
+  modelaudit: {}
+  trivy:
+    include_optional_images: true

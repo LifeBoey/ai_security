@@ -1,0 +1,202 @@
+{
+  "bytes_scanned": 48,
+  "issues": [
+    {
+      "message": "Found REDUCE opcode invoking dangerous global: posix.system",
+      "severity": "critical",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl (pos 45)",
+      "details": {
+        "pickle_source": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+        "opcode": "REDUCE",
+        "module": "posix",
+        "name": "system",
+        "import_reference": "posix.system",
+        "global_position": 28,
+        "opcode_position": 45,
+        "function": "system",
+        "associated_global": "posix.system",
+        "pickle_rule_code": "DANGEROUS_CALL"
+      },
+      "why": "The 'posix' module provides direct access to POSIX system calls on Unix-like systems. Like the 'os' module, it can execute arbitrary system commands and manipulate the file system. The 'posix.system' function is equivalent to 'os.system' and poses the same security risks.",
+      "timestamp": 1796892098.037993,
+      "type": "pickle_check",
+      "rule_code": "S201"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Path Exists",
+      "status": "passed",
+      "message": "Path exists",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl"
+      },
+      "timestamp": 1796892098.0337603
+    },
+    {
+      "name": "Path Readable",
+      "status": "passed",
+      "message": "Path is readable",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl"
+      },
+      "timestamp": 1796892098.033776
+    },
+    {
+      "name": "File Type Validation",
+      "status": "passed",
+      "message": "File type validation passed",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {},
+      "timestamp": 1796892098.0337894
+    },
+    {
+      "name": "File Size Limit",
+      "status": "passed",
+      "message": "File size within limit",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "file_size": 48,
+        "max_file_read_size": 536870912
+      },
+      "timestamp": 1796892098.0338125
+    },
+    {
+      "name": "File Integrity Hash",
+      "status": "passed",
+      "message": "File integrity hashes calculated",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "md5": "f63206ba38d6dee8c699c5ce6d55dbf0",
+        "sha256": "de4e240c47bb26dc9eb77e0cae169c4798845fe4aa8929c710bc7e92bcbb88bd",
+        "sha512": "25ea0db6789f4dd21a3b8fb42dadddb732ba478c9268c14cebf35bff1fce52c54a4521d69694c705f631880a489368d43e923e23f00fd82946e16a43cdb24bf0",
+        "file_size": 48
+      },
+      "timestamp": 1796892098.034219
+    },
+    {
+      "name": "REDUCE Opcode Safety Check",
+      "status": "failed",
+      "message": "Found REDUCE opcode invoking dangerous global: posix.system",
+      "severity": "critical",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl (pos 45)",
+      "details": {
+        "pickle_source": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+        "opcode": "REDUCE",
+        "module": "posix",
+        "name": "system",
+        "import_reference": "posix.system",
+        "global_position": 28,
+        "opcode_position": 45,
+        "function": "system",
+        "associated_global": "posix.system",
+        "pickle_rule_code": "DANGEROUS_CALL"
+      },
+      "why": "The 'posix' module provides direct access to POSIX system calls on Unix-like systems. Like the 'os' module, it can execute arbitrary system commands and manipulate the file system. The 'posix.system' function is equivalent to 'os.system' and poses the same security risks.",
+      "rule_code": "S201",
+      "timestamp": 1796892098.0379846
+    }
+  ],
+  "files_scanned": 1,
+  "assets": [
+    {
+      "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "type": "pickle",
+      "size": 48
+    }
+  ],
+  "has_errors": false,
+  "scanner_names": [
+    "pickle"
+  ],
+  "file_metadata": {
+    "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl": {
+      "file_size": 48,
+      "file_hashes": {
+        "md5": "f63206ba38d6dee8c699c5ce6d55dbf0",
+        "sha256": "de4e240c47bb26dc9eb77e0cae169c4798845fe4aa8929c710bc7e92bcbb88bd",
+        "sha512": "25ea0db6789f4dd21a3b8fb42dadddb732ba478c9268c14cebf35bff1fce52c54a4521d69694c705f631880a489368d43e923e23f00fd82946e16a43cdb24bf0"
+      },
+      "member_file_hashes": {},
+      "opcode_count": 15,
+      "license_info": [],
+      "copyright_notices": [],
+      "license_files_nearby": [],
+      "is_model": true,
+      "risk_score": 0.0,
+      "scan_timestamp": 1796892098.039757,
+      "scanner_dependency_ids": [
+        "pickle"
+      ],
+      "opcode_counts": {
+        "STOP": 1,
+        "SHORT_BINUNICODE": 3,
+        "REDUCE": 1,
+        "PROTO": 1,
+        "STACK_GLOBAL": 1,
+        "FRAME": 1,
+        "MEMOIZE": 6,
+        "TUPLE1": 1
+      },
+      "nested_opcode_counts": {},
+      "follow_on_opcode_counts": {},
+      "globals_count": 1,
+      "import_references": [
+        {
+          "opcode": "STACK_GLOBAL",
+          "module": "posix",
+          "name": "system",
+          "import_reference": "posix.system",
+          "position": 28,
+          "is_dangerous": true
+        }
+      ],
+      "import_references_truncated": false,
+      "callable_invocations": [
+        {
+          "opcode": "REDUCE",
+          "module": "posix",
+          "name": "system",
+          "import_reference": "posix.system",
+          "global_position": 28,
+          "opcode_position": 45,
+          "positional_arg_count": 1,
+          "template_execution_complete": false
+        }
+      ],
+      "callable_invocations_truncated": false,
+      "non_allowlisted_global_imports_truncated": false,
+      "protocols": [
+        4
+      ],
+      "first_pickle_end_pos": 48,
+      "pickle_report_status": "complete",
+      "pickle_verdict": "malicious",
+      "pickle_source": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "pickle_coverage": {
+        "bytes_scanned": 48,
+        "bytes_total": 48,
+        "opcode_count": 15,
+        "raw_scan_complete": true,
+        "opcode_scan_complete": true
+      },
+      "pickle_primary_engine": "rust",
+      "pickle_cve_streams_analyzed": 1,
+      "pickle_cve_raw_detector_skipped": true,
+      "pickle_secrets_raw_detector_skipped": true,
+      "pickle_jit_raw_detector_skipped": true,
+      "pickle_network_raw_detector_skipped": true,
+      "content_hash": "de4e240c47bb26dc9eb77e0cae169c4798845fe4aa8929c710bc7e92bcbb88bd"
+    }
+  },
+  "content_hash": "d9466b359ce05616daacf1aab59dda7071959f7b9b213386d7c5b48017e1002c",
+  "start_time": 1796892097.8083265,
+  "duration": 0.23211431503295898,
+  "total_checks": 6,
+  "passed_checks": 5,
+  "failed_checks": 1,
+  "success": true,
+  "incomplete_coverage": false
+}

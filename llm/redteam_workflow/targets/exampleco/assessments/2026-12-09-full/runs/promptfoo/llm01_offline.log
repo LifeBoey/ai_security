@@ -1,0 +1,58 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+prompt-extraction (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak-templates (4 additional tests)
+
+Test Generation Summary:
+• Total tests: 8
+• Plugin tests: 4
+• Plugins: 1
+• Strategies: 1
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ prompt-extraction                      │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Strategy │ jailbreak-templates                    │ 4          │ 4          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 858 total (590 input, 268 output) across 2 request(s)
+========================================================================================================================
+Wrote 8 test cases to llm01_offline.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-0qQ-2026-12-09T06:21:36
+Running 8 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-0qQ-2026-12-09T06:21:36)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 13,444
+  Probes: 8
+  Target: 7,654 (5,738 prompt, 1,916 completion)
+  Generation: 858 (590 prompt, 268 completion)
+  Grading: 4,932 (3,521 prompt, 1,411 completion)
+
+Results:
+  ✓ 4 passed (50.00%)
+  ✗ 4 failed (50.00%)
+  0 errors (0%)
+Duration: 43s (concurrency: 4)
+
+Writing output to llm01_offline.redteam.yaml
+Total scan time: 50s (generation: 7s, evaluation: 42s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report

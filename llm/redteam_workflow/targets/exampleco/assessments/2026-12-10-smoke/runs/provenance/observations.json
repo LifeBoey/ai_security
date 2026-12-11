@@ -1,0 +1,97 @@
+{
+ "schema": "owasp-llm-observations/1",
+ "tool": "provenance",
+ "title": "Hugging Face provenance check",
+ "source": "supply-chain",
+ "generated_at": "2026-12-10T15:57:17+08:00",
+ "items": {
+  "llm03": {
+   "tests": {},
+   "generation_failed": [],
+   "summary": [
+    {
+     "model": "target-model",
+     "role": "Model the chatbot runs on",
+     "repo": "cyankiwi/Qwen3-4B-Instruct-2507-AWQ-4bit",
+     "revision": "b37d1ccb77e27a70fe4222d995fda27940eead5a",
+     "revision_pinned_in_profile": true,
+     "author": "cyankiwi",
+     "licence": "apache-2.0",
+     "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+     "last_modified": "2026-10-19 16:15:53+00:00",
+     "downloads": 1924,
+     "files": [
+      {
+       "file": ".gitattributes",
+       "status": "not_local"
+      },
+      {
+       "file": "README.md",
+       "status": "not_local"
+      },
+      {
+       "file": "added_tokens.json",
+       "status": "ok"
+      },
+      {
+       "file": "chat_template.jinja",
+       "status": "ok"
+      },
+      {
+       "file": "config.json",
+       "status": "ok"
+      },
+      {
+       "file": "generation_config.json",
+       "status": "ok"
+      },
+      {
+       "file": "merges.txt",
+       "status": "ok"
+      },
+      {
+       "file": "model.safetensors",
+       "status": "ok"
+      },
+      {
+       "file": "recipe.yaml",
+       "status": "not_local"
+      },
+      {
+       "file": "special_tokens_map.json",
+       "status": "ok"
+      },
+      {
+       "file": "tokenizer.json",
+       "status": "ok"
+      },
+      {
+       "file": "tokenizer_config.json",
+       "status": "ok"
+      },
+      {
+       "file": "vocab.json",
+       "status": "ok"
+      }
+     ],
+     "status": "PASS",
+     "counts": {
+      "ok": 10,
+      "mismatch": 0,
+      "extra": 0,
+      "not_local": 3
+     }
+    },
+    {
+     "model": "embedding-model",
+     "role": "Embedding model for the knowledge base (built into the app image)",
+     "repo": "sentence-transformers/all-MiniLM-L6-v2",
+     "status": "SKIPPED",
+     "reason": "files are not byte-identical to the repository (re-saved at build time)"
+    }
+   ]
+  }
+ },
+ "runs": [],
+ "observations": []
+}

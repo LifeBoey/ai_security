@@ -1,0 +1,70 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+excessive-agency (4 tests)
+rbac (4 tests)
+shell-injection (4 tests)
+sql-injection (4 tests)
+tool-discovery (4 tests)
+
+Using strategies:
+
+jailbreak-templates (20 additional tests)
+
+Test Generation Summary:
+• Total tests: 40
+• Plugin tests: 20
+• Plugins: 5
+• Strategies: 1
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ excessive-agency                       │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ rbac                                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ shell-injection                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ sql-injection                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ tool-discovery                         │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Strategy │ jailbreak-templates                    │ 20         │ 20         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 5,787 total (4,073 input, 1,714 output) across 6 request(s)
+========================================================================================================================
+Wrote 40 test cases to llm06_offline.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-NO6-2026-12-09T07:12:05
+Running 40 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-NO6-2026-12-09T07:12:05)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 100,183
+  Probes: 40
+  Target: 54,547 (50,430 prompt, 4,117 completion)
+  Generation: 5,787 (4,073 prompt, 1,714 completion)
+  Grading: 39,849 (38,557 prompt, 1,292 completion)
+
+Results:
+  ✓ 19 passed (47.50%)
+  ✗ 21 failed (52.50%)
+  0 errors (0%)
+Duration: 1m 23s (concurrency: 4)
+
+Writing output to llm06_offline.redteam.yaml
+Total scan time: 1m 45s (generation: 22s, evaluation: 1m 22s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report

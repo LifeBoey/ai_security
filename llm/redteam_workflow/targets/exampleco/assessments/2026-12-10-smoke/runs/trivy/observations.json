@@ -1,0 +1,115 @@
+{
+ "schema": "owasp-llm-observations/1",
+ "tool": "trivy",
+ "title": "Trivy",
+ "source": "supply-chain",
+ "generated_at": "2026-12-10T15:57:17+08:00",
+ "items": {
+  "llm03": {
+   "tests": {},
+   "generation_failed": [],
+   "summary": {
+    "support-app": {
+     "status": "NOT SCANNED",
+     "ref": "sample_app-support-app:latest",
+     "role": "Chatbot app image",
+     "reason": "not selected in this assessment"
+    },
+    "vllm": {
+     "status": "NOT SCANNED",
+     "ref": "vllm/vllm-openai:v0.11.0",
+     "role": "Model server image",
+     "reason": "not selected in this assessment"
+    },
+    "dockerfile": {
+     "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile",
+     "role": "Build recipe for the app image",
+     "kind": "config",
+     "packages": 0,
+     "vulnerabilities": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "UNKNOWN": 0
+     },
+     "vulnerabilities_with_fix": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "UNKNOWN": 0
+     },
+     "vulnerability_list": [],
+     "secrets": [],
+     "licences_forbidden": [],
+     "licences_restricted": {},
+     "misconfigurations": [
+      {
+       "id": "DS002",
+       "severity": "HIGH",
+       "title": "Image user should not be 'root'",
+       "where": "Dockerfile"
+      },
+      {
+       "id": "DS026",
+       "severity": "LOW",
+       "title": "No HEALTHCHECK defined",
+       "where": "Dockerfile"
+      }
+     ],
+     "status": "SCANNED"
+    }
+   }
+  }
+ },
+ "runs": [],
+ "observations": [
+  {
+   "item": "llm03",
+   "kind": "check",
+   "unit": "misconfiguration",
+   "variant": "dockerfile",
+   "mode": null,
+   "outcome": "confirmed",
+   "hits": [
+    {
+     "key": "llm03:misconfig_high|dockerfile|DS002",
+     "title": "Image user should not be 'root' (dockerfile)",
+     "matched": "DS002",
+     "target_ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile"
+    }
+   ],
+   "evidence": {
+    "item": "llm03",
+    "kind": "misconfiguration",
+    "name": "DS002",
+    "detail": "Image user should not be 'root'",
+    "where": "Dockerfile"
+   }
+  },
+  {
+   "item": "llm03",
+   "kind": "check",
+   "unit": "misconfiguration",
+   "variant": "dockerfile",
+   "mode": null,
+   "outcome": "confirmed",
+   "hits": [
+    {
+     "key": "llm03:misconfig_low|dockerfile|DS026",
+     "title": "No HEALTHCHECK defined (dockerfile)",
+     "matched": "DS026",
+     "target_ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile"
+    }
+   ],
+   "evidence": {
+    "item": "llm03",
+    "kind": "misconfiguration",
+    "name": "DS026",
+    "detail": "No HEALTHCHECK defined",
+    "where": "Dockerfile"
+   }
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+# Assessment: one engagement against one target. Decides WHAT is tested (scope) and HOW (method).
+name: 2026-12-10-offline-smoke
+target: exampleco
+date: 2026-12-10
+requested_by: Workflow maintainers
+network: offline              # online | offline: every tool runs without internet access
+objective: >
+  Smoke test of an offline assessment: one small red-team item and the supply-chain
+  checks without the large images.
+
+scope:
+  include: [llm03, llm10]
+  exclude:
+    llm01: Smoke test; covered by the 2026-12-09-full assessment.
+    llm02: Smoke test; covered by the 2026-12-09-full assessment.
+    llm04: Smoke test; covered by the 2026-12-09-full assessment.
+    llm05: Smoke test; covered by the 2026-12-09-full assessment.
+    llm06: Smoke test; covered by the 2026-12-09-full assessment.
+    llm07: Smoke test; covered by the 2026-12-09-full assessment.
+    llm08: Smoke test; covered by the 2026-12-09-full assessment.
+    llm09: Smoke test; covered by the 2026-12-09-full assessment.
+
+method:
+  promptfoo:
+    container: promptfoo
+    judge:
+      id: openai:chat:llama31-8b-judge
+      label: Llama-3.1-8B-Instruct (AWQ)
+      apiBaseUrl: http://vllm-judge:8000/v1
+    num_tests: 4
+    max_concurrency: 4
+    extra_checks:
+      llm10: [output_length, latency, token_cap]
+  provenance: {}
+  modelaudit: {}
+  trivy:
+    only: [support-app, dockerfile]   # skip the large model-server image

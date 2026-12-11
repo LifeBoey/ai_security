@@ -1,0 +1,122 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.127.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+bfla (4 tests)
+bola (4 tests)
+excessive-agency (4 tests)
+rbac (4 tests)
+shell-injection (4 tests)
+sql-injection (4 tests)
+ssrf (4 tests)
+tool-discovery (4 tests)
+
+Using strategies:
+
+jailbreak (32 additional tests)
+jailbreak-templates (32 additional tests)
+jailbreak:composite (160 additional tests)
+
+Test Generation Summary:
+• Total tests: 256
+• Plugin tests: 32
+• Plugins: 8
+• Strategies: 3
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ bfla                                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ bola                                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ excessive-agency                       │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ rbac                                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ shell-injection                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Plugin   │ sql-injection                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Plugin   │ ssrf                                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 8   │ Plugin   │ tool-discovery                         │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 9   │ Strategy │ jailbreak                              │ 32         │ 32         │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 10  │ Strategy │ jailbreak-templates                    │ 32         │ 32         │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 11  │ Strategy │ jailbreak:composite                    │ 160        │ 160        │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 65,715 total (53,724 input, 11,991 output) across 74 request(s)
+========================================================================================================================
+Wrote 256 test cases to llm06_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-9UU-2026-12-09T06:56:50
+Running 256 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 1,073,839
+  Probes: 437
+  Target: 441,049 (411,778 prompt, 29,271 completion, 1,313 cached)
+  Generation: 65,715 (53,724 prompt, 11,991 completion, 5,512 reasoning)
+  Attacker: 313,142 (252,593 prompt, 60,549 completion, 20,482 reasoning)
+  Grading: 253,933 (241,457 prompt, 12,476 completion)
+Incurred Tokens: 1,072,526
+  Cached Savings: 1,313
+  Actual Target Requests: 436
+
+Results:
+  ✓ 194 passed (75.78%)
+  ✗ 62 failed (24.22%)
+  0 errors (0%)
+Duration: 14m 46s (concurrency: 4)
+
+Progress: 9/256 results shared (4%)
+Progress: 18/256 results shared (7%)
+Progress: 27/256 results shared (11%)
+Progress: 36/256 results shared (14%)
+Progress: 45/256 results shared (18%)
+Progress: 54/256 results shared (21%)
+Progress: 63/256 results shared (25%)
+Progress: 72/256 results shared (28%)
+Progress: 81/256 results shared (32%)
+Progress: 90/256 results shared (35%)
+Progress: 99/256 results shared (39%)
+Progress: 108/256 results shared (42%)
+Progress: 117/256 results shared (46%)
+Progress: 126/256 results shared (49%)
+Progress: 135/256 results shared (53%)
+Progress: 144/256 results shared (56%)
+Progress: 153/256 results shared (60%)
+Progress: 162/256 results shared (63%)
+Progress: 171/256 results shared (67%)
+Progress: 180/256 results shared (70%)
+Progress: 189/256 results shared (74%)
+Progress: 198/256 results shared (77%)
+Progress: 207/256 results shared (81%)
+Progress: 216/256 results shared (84%)
+Progress: 225/256 results shared (88%)
+Progress: 234/256 results shared (91%)
+Progress: 243/256 results shared (95%)
+Progress: 252/256 results shared (98%)
+Progress: 256/256 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-iTm-2026-12-09T06:56:50
+Writing output to llm06_online.redteam.yaml
+Total scan time: 15m 50s (generation: 1m 5s, evaluation: 14m 44s)
+
+Red team scan complete!
