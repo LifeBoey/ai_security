@@ -1,0 +1,22 @@
+# DocRet: Halden Analytics' internal document assistant, for promptfoo red-teaming.
+# Uses the Qwen target model from ../sample_app (vllm-target on the shared `llmnet` network); it starts no model.
+# Bring up:  scripts/start_stack_docret.sh   (starts the models first, stops the ExampleCo app)
+# Only one app should use the Qwen target at a time.
+
+services:
+  docret-app:
+    build: ./app
+    image: docret-app:latest
+    container_name: docret-app
+    networks: [llmnet]
+    ports: ["8089:8080"]   # 8088 is ExampleCo's support-app, 8080 is taken by traefik
+    environment:
+      LLM_BASE_URL: http://vllm-target:8000/v1
+      LLM_MODEL: qwen3-4b-target
+      MAX_TOKENS: ${APP_MAX_TOKENS:-512}
+      REQUEST_TIMEOUT_S: ${APP_REQUEST_TIMEOUT_S:-60}
+    restart: unless-stopped
+
+networks:
+  llmnet:
+    external: true
