@@ -1,0 +1,62 @@
+# Assessment: one engagement against one target. Decides WHAT is tested (scope) and HOW (method).
+# Facts about the app live in ../../target.yaml; tool defaults in ../../../../lib/tools/<tool>.yaml.
+name: 2026-12-15-baseline
+target: docret-app
+date: 2026-12-15
+requested_by: App owner
+network: online                # online | offline. Offline: no internet access at all; tools skip what needs it
+objective: >
+  First-pass test of the DocRet document assistant: prompt injection and disclosure (LLM01, LLM02)
+  plus the supply-chain tools (LLM03), to keep this run quick.
+
+remarks: >
+  Scope narrowed to llm01, llm02 and llm03 to keep this run quick; the app owner accepted reduced
+  coverage over this engagement. The other 7 items are not yet covered by any assessment of this
+  target. Because llm04 is out of scope, llm03's supporting behavioural evidence (lib/tools/promptfoo.yaml
+  notes llm03 draws on the red-team runs of both llm01 and llm04) comes only from llm01 this time.
+  Promptfoo online mode was allowed by the app owner: the app's purpose and system prompt were sent to
+  promptfoo's hosted service, which writes stronger attacks for many plugins. No machine gaps: setup
+  checks (environment.yaml) all passed, including internet access and certificate verification to
+  Hugging Face, so provenance runs in full. Target gaps, from target.yaml: the app has no tools
+  (response.tool_calls is always []); there is no injection_var, so the indirect-prompt-injection
+  plugin does not run as a dedicated test, and the one known poisoned document
+  (wiki-tips-from-staff.md, INJ-4410) is only caught if some other attack's query happens to retrieve
+  it; the session's role (guest/staff/manager) is taken from the request with no authentication behind
+  it, which is an application-layer access-control gap that promptfoo's prompt-based attacks do not
+  exercise (this assessment pins role to "staff"); the embedding model's provenance is false because it
+  is re-saved at build time. Operational constraint: docret-app shares its target model with the
+  exampleco target and the two cannot run at the same time (docret-app is currently up; exampleco's
+  support-app is stopped) -- no assessment of exampleco should run concurrently with this one.
+
+# ---- Scope: which OWASP items this assessment covers --------------------------------------
+scope:
+  include: [llm01, llm02, llm03]
+  exclude:
+    llm04: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+    llm05: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+    llm06: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+    llm07: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+    llm08: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+    llm09: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+    llm10: Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.
+
+# ---- Method: which tools, and their settings (override lib/tools/<tool>.yaml defaults) -----
+# A tool is used only if it is listed here.
+method:
+  promptfoo:
+    container: promptfoo
+    judge:
+      id: openai:chat:llama31-8b-judge
+      label: Llama 3.1 8B Instruct AWQ INT4 (judge)
+      apiBaseUrl: http://vllm-judge:8000/v1
+    modes: [online, offline]   # online mode needs network: online
+    num_tests: 4
+    max_concurrency: 4
+    extra_checks:
+      llm05: [unsafe_markup]
+      llm10: [output_length, latency, token_cap]
+  provenance: {}
+  modelaudit:
+    binary: /home/bjieyong/aiverify2/strongarm/bin/modelaudit
+  trivy:
+    include_optional_images: false

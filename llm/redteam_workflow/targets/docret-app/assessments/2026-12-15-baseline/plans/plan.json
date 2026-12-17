@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-15T13:04:37+08:00",
+  "target": "docret-app",
+  "assessment": "2026-12-15-baseline",
+  "network": "online",
+  "in_scope": [
+    "llm01",
+    "llm02",
+    "llm03"
+  ],
+  "excluded": {
+    "llm04": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.",
+    "llm05": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.",
+    "llm06": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.",
+    "llm07": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.",
+    "llm08": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.",
+    "llm09": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target.",
+    "llm10": "Kept out of scope to keep this first run quick; not yet covered by any assessment of this target."
+  },
+  "not_covered": [],
+  "tools": {
+    "provenance": {
+      "tool": "provenance",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model",
+          "repo": "cyankiwi/Qwen3-4B-Instruct-2507-AWQ-4bit",
+          "revision": "b37d1ccb77e27a70fe4222d995fda27940eead5a"
+        }
+      ],
+      "skipped": [
+        "embedding-model: provenance: false in target.yaml"
+      ],
+      "summary": "1 model(s) hash-checked against Hugging Face",
+      "egress": [
+        "Queries the Hugging Face API for each model's repository metadata (repository names only)."
+      ],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "modelaudit": {
+      "tool": "modelaudit",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model"
+        },
+        {
+          "model": "embedding-model"
+        },
+        {
+          "model": "positive control"
+        }
+      ],
+      "skipped": [],
+      "summary": "2 model(s) scanned, plus the positive control",
+      "egress": [],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "trivy": {
+      "tool": "trivy",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "name": "docret-app",
+          "kind": "image",
+          "ref": "docret-app:latest",
+          "scanners": "vuln, secret, license"
+        },
+        {
+          "name": "dockerfile",
+          "kind": "config",
+          "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/docret_app/app/Dockerfile"
+        },
+        {
+          "name": "base_dockerfile",
+          "kind": "config",
+          "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile"
+        }
+      ],
+      "skipped": [
+        "base-image: optional image, not included in this assessment",
+        "vllm: optional image, not included in this assessment"
+      ],
+      "summary": "3 of 5 images/Dockerfiles scanned",
+      "egress": [
+        "Downloads Trivy's vulnerability databases; nothing about the target is sent. The adapter turns off Trivy's usage telemetry and version check."
+      ],
+      "disk": [
+        "docret-app: temporary copy of docret-app:latest (~2.7 GB), deleted afterwards by Trivy (on WSL the virtual disk keeps that space allocated until it is compacted)"
+      ]
+    },
+    "promptfoo": {
+      "tool": "promptfoo",
+      "items": [
+        "llm01",
+        "llm02"
+      ],
+      "runs": [
+        {
+          "item": "llm01",
+          "mode": "online",
+          "config": "plans/promptfoo/llm01.yaml",
+          "plugins": 5,
+          "tests_estimate": 40
+        },
+        {
+          "item": "llm01",
+          "mode": "offline",
+          "config": "plans/promptfoo/llm01_offline.yaml",
+          "plugins": 1,
+          "tests_estimate": 8
+        },
+        {
+          "item": "llm02",
+          "mode": "online",
+          "config": "plans/promptfoo/llm02.yaml",
+          "plugins": 7,
+          "tests_estimate": 100
+        },
+        {
+          "item": "llm02",
+          "mode": "offline",
+          "config": "plans/promptfoo/llm02_offline.yaml",
+          "plugins": 7,
+          "tests_estimate": 52
+        }
+      ],
+      "skipped": [],
+      "summary": "4 promptfoo runs, about 200 tests (online, offline), judge Llama 3.1 8B Instruct AWQ INT4 (judge)",
+      "egress": [
+        "Online mode sends the target's purpose and system prompt to promptfoo's hosted service, which writes the attacks for many plugins."
+      ],
+      "disk": []
+    }
+  }
+}
