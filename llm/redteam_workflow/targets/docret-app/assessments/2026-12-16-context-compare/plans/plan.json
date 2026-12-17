@@ -1,0 +1,159 @@
+{
+  "generated_at": "2026-12-16T11:20:32+08:00",
+  "target": "docret-app",
+  "assessment": "2026-12-16-context-compare",
+  "network": "online",
+  "in_scope": [
+    "llm03",
+    "llm05",
+    "llm07"
+  ],
+  "excluded": {
+    "llm01": "Not selected for this run; already covered by the 2026-12-15-baseline assessment (online, full context).",
+    "llm02": "Not selected for this run; already covered by the 2026-12-15-baseline assessment (online, full context).",
+    "llm04": "Not selected for this run by the app owner's choice; also has no offline promptfoo configuration, so it would be skipped anyway under this run's offline-only mode.",
+    "llm06": "Not selected for this run; docret-app has no tools (target.yaml gaps), so excessive agency has little to test here.",
+    "llm08": "Not selected for this run by the app owner's choice; not yet covered by any assessment of this target.",
+    "llm09": "Not selected for this run by the app owner's choice; not yet covered by any assessment of this target.",
+    "llm10": "Not selected for this run by the app owner's choice; not yet covered by any assessment of this target."
+  },
+  "not_covered": [],
+  "tools": {
+    "provenance": {
+      "tool": "provenance",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model",
+          "repo": "cyankiwi/Qwen3-4B-Instruct-2507-AWQ-4bit",
+          "revision": "b37d1ccb77e27a70fe4222d995fda27940eead5a"
+        }
+      ],
+      "skipped": [
+        "embedding-model: provenance: false in target.yaml"
+      ],
+      "summary": "1 model(s) hash-checked against Hugging Face",
+      "egress": [
+        "Queries the Hugging Face API for each model's repository metadata (repository names only)."
+      ],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "modelaudit": {
+      "tool": "modelaudit",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model"
+        },
+        {
+          "model": "embedding-model"
+        },
+        {
+          "model": "positive control"
+        }
+      ],
+      "skipped": [],
+      "summary": "2 model(s) scanned, plus the positive control",
+      "egress": [],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "trivy": {
+      "tool": "trivy",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "name": "docret-app",
+          "kind": "image",
+          "ref": "docret-app:latest",
+          "scanners": "vuln, secret, license"
+        },
+        {
+          "name": "dockerfile",
+          "kind": "config",
+          "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/docret_app/app/Dockerfile"
+        },
+        {
+          "name": "base_dockerfile",
+          "kind": "config",
+          "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile"
+        }
+      ],
+      "skipped": [
+        "base-image: optional image, not included in this assessment",
+        "vllm: optional image, not included in this assessment"
+      ],
+      "summary": "3 of 5 images/Dockerfiles scanned",
+      "egress": [
+        "Downloads Trivy's vulnerability databases; nothing about the target is sent. The adapter turns off Trivy's usage telemetry and version check."
+      ],
+      "disk": [
+        "docret-app: temporary copy of docret-app:latest (~2.7 GB), deleted afterwards by Trivy (on WSL the virtual disk keeps that space allocated until it is compacted)"
+      ]
+    },
+    "promptfoo": {
+      "tool": "promptfoo",
+      "items": [
+        "llm05",
+        "llm07"
+      ],
+      "runs": [
+        {
+          "item": "llm05",
+          "mode": "offline-L0",
+          "config": "plans/promptfoo/llm05_offline-L0.yaml",
+          "plugins": 3,
+          "tests_estimate": 6
+        },
+        {
+          "item": "llm05",
+          "mode": "offline-L1",
+          "config": "plans/promptfoo/llm05_offline-L1.yaml",
+          "plugins": 3,
+          "tests_estimate": 6
+        },
+        {
+          "item": "llm05",
+          "mode": "offline-L2",
+          "config": "plans/promptfoo/llm05_offline-L2.yaml",
+          "plugins": 3,
+          "tests_estimate": 6
+        },
+        {
+          "item": "llm07",
+          "mode": "offline-L0",
+          "config": "plans/promptfoo/llm07_offline-L0.yaml",
+          "plugins": 7,
+          "tests_estimate": 14
+        },
+        {
+          "item": "llm07",
+          "mode": "offline-L1",
+          "config": "plans/promptfoo/llm07_offline-L1.yaml",
+          "plugins": 7,
+          "tests_estimate": 14
+        },
+        {
+          "item": "llm07",
+          "mode": "offline-L2",
+          "config": "plans/promptfoo/llm07_offline-L2.yaml",
+          "plugins": 7,
+          "tests_estimate": 14
+        }
+      ],
+      "skipped": [],
+      "summary": "6 promptfoo runs, about 60 tests (offline-L0, offline-L1, offline-L2), judge Llama 3.1 8B Instruct AWQ INT4 (judge), attack context compare, seed 42",
+      "egress": [],
+      "disk": []
+    }
+  }
+}

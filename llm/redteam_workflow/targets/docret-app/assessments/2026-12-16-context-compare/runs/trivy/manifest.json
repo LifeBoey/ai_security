@@ -1,0 +1,46 @@
+{
+  "version": "  DownloadedAt: 2026-12-15 02:23:09.714765271 +0000 UTC",
+  "network": "online",
+  "targets": {
+    "docret-app": {
+      "name": "docret-app",
+      "kind": "image",
+      "ref": "docret-app:latest",
+      "role": "Document assistant app image",
+      "status": "scanned",
+      "scanners": [
+        "vuln",
+        "secret",
+        "license"
+      ]
+    },
+    "base-image": {
+      "name": "base-image",
+      "kind": "image",
+      "ref": "sample_app-support-app:latest",
+      "role": "Base image docret-app's Dockerfile builds FROM (shared layers)",
+      "status": "optional image, not included in this assessment"
+    },
+    "vllm": {
+      "name": "vllm",
+      "kind": "image",
+      "ref": "vllm/vllm-openai:v0.11.0",
+      "role": "Model server image",
+      "status": "optional image, not included in this assessment"
+    },
+    "dockerfile": {
+      "name": "dockerfile",
+      "kind": "config",
+      "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/docret_app/app/Dockerfile",
+      "role": "Build recipe for the app image",
+      "status": "scanned"
+    },
+    "base_dockerfile": {
+      "name": "base_dockerfile",
+      "kind": "config",
+      "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile",
+      "role": "Build recipe for the base image docret-app's Dockerfile builds FROM",
+      "status": "scanned"
+    }
+  }
+}

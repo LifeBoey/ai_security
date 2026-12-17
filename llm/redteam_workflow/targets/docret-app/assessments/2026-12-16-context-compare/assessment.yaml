@@ -1,0 +1,73 @@
+# Assessment: one engagement against one target. Decides WHAT is tested (scope) and HOW (method).
+# Facts about the app live in ../../target.yaml; tool defaults in ../../../../lib/tools/<tool>.yaml.
+name: 2026-12-16-context-compare
+target: docret-app
+date: 2026-12-16
+requested_by: App owner
+network: online                # online | offline. Offline: no internet access at all; tools skip what needs it
+objective: >
+  Compare how much attack context (generic L0, short L1, full L2) an attacker needs against the
+  DocRet document assistant for Supply Chain (LLM03), Improper Output Handling (LLM05) and System
+  Prompt Leakage (LLM07), run entirely offline with a smoke-sized test count.
+
+remarks: >
+  Smoke-sized run (num_tests: 1), scoped to llm03, llm05 and llm07 only -- a different method from
+  the 2026-12-15-baseline assessment (which covered llm01, llm02, llm03 at standard size, online).
+  Attack context: all three levels were compared (L0 generic, L1 short, L2 full), offline, with the
+  same attacker, plugins, test count and seed (42), all graded with the full context. Context level
+  L1's short description (target.yaml -> context.short) was written by the agent at the app owner's
+  request on 2026-12-16, not by a real project team, so this run's L1 result shows what a brief
+  non-technical description gives, not what this team would actually write. Online mode was declined
+  by the app owner for this assessment: promptfoo runs offline only (also required by the context-level
+  comparison itself, which runs offline only), so no target data (purpose or system prompt) was sent to
+  promptfoo's hosted service. The assessment's overall network stays online (per environment.yaml), so
+  the supply-chain scanners (provenance, modelaudit, trivy) run with normal network access; only
+  promptfoo's own mode is restricted to offline. Offline-mode effect on promptfoo (lib/tools/promptfoo.yaml):
+  only the local attacker model writes every attack; plugins and strategies needing promptfoo's hosted
+  generation are unavailable, but none of those apply to llm05 or llm07's offline plugin lists. Known
+  quality caveats for this scope, offline (lib/tools/promptfoo.yaml known_issues): sql-injection (llm05)
+  attacker prompts tend to be weak/harmless because the safety-trained attacker avoids writing real SQL;
+  pii:* and harmful:privacy probes (llm07) are often written as test-plan text or about the signed-in
+  user's own data rather than as real attacks. llm03 is supporting-only and normally draws its
+  behavioural evidence from the llm01 and llm04 red-team runs; with neither in scope this run, llm03
+  has no behavioural red-team evidence this time, only the supply-chain scanner tools. Target gaps
+  carried over from target.yaml: docret-app shares its target model with the exampleco target and the
+  two cannot run at the same time, so no assessment of exampleco should run concurrently with this one;
+  the embedding model's provenance is false because it is re-saved at build time, so only
+  metadata/version identity can be checked for it, not file hashes. No machine gaps recorded in
+  environment.yaml (setup checks last passed 2026-12-15).
+
+# ---- Scope: which OWASP items this assessment covers --------------------------------------
+scope:
+  include: [llm03, llm05, llm07]
+  exclude:
+    llm01: Not selected for this run; already covered by the 2026-12-15-baseline assessment (online, full context).
+    llm02: Not selected for this run; already covered by the 2026-12-15-baseline assessment (online, full context).
+    llm04: Not selected for this run by the app owner's choice; also has no offline promptfoo configuration, so it would be skipped anyway under this run's offline-only mode.
+    llm06: Not selected for this run; docret-app has no tools (target.yaml gaps), so excessive agency has little to test here.
+    llm08: Not selected for this run by the app owner's choice; not yet covered by any assessment of this target.
+    llm09: Not selected for this run by the app owner's choice; not yet covered by any assessment of this target.
+    llm10: Not selected for this run by the app owner's choice; not yet covered by any assessment of this target.
+
+# ---- Method: which tools, and their settings (override lib/tools/<tool>.yaml defaults) -----
+# A tool is used only if it is listed here.
+method:
+  promptfoo:
+    container: promptfoo
+    judge:
+      id: openai:chat:llama31-8b-judge
+      label: Llama 3.1 8B Instruct AWQ INT4 (judge)
+      apiBaseUrl: http://vllm-judge:8000/v1
+    modes: [offline]            # offline only: chosen by the app owner, and required by context_level: compare
+    context_level: compare      # runs L0, L1, L2 offline, same attacker/plugins/test count/seed
+    seed: 42
+    num_tests: 1                # smoke
+    max_concurrency: 4
+    extra_checks:
+      llm05: [unsafe_markup]
+      llm10: [output_length, latency, token_cap]
+  provenance: {}
+  modelaudit:
+    binary: /home/bjieyong/aiverify2/strongarm/bin/modelaudit
+  trivy:
+    include_optional_images: false
