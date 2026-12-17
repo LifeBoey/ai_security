@@ -1,0 +1,126 @@
+{
+  "generated_at": "2026-12-15T10:18:52+08:00",
+  "target": "not-exampleco",
+  "assessment": "2026-12-15-smoke",
+  "network": "online",
+  "in_scope": [
+    "llm03",
+    "llm10"
+  ],
+  "excluded": {
+    "llm01": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm02": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm04": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm05": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm06": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm07": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm08": "Excluded to keep this run quick; not yet covered by any assessment of this target.",
+    "llm09": "Excluded to keep this run quick; not yet covered by any assessment of this target."
+  },
+  "not_covered": [],
+  "tools": {
+    "provenance": {
+      "tool": "provenance",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model",
+          "repo": "cyankiwi/Qwen3-4B-Instruct-2507-AWQ-4bit",
+          "revision": "b37d1ccb77e27a70fe4222d995fda27940eead5a"
+        }
+      ],
+      "skipped": [
+        "embedding-model: provenance: false in target.yaml"
+      ],
+      "summary": "1 model(s) hash-checked against Hugging Face",
+      "egress": [
+        "Queries the Hugging Face API for each model's repository metadata (repository names only)."
+      ],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "modelaudit": {
+      "tool": "modelaudit",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "model": "target-model"
+        },
+        {
+          "model": "embedding-model"
+        },
+        {
+          "model": "positive control"
+        }
+      ],
+      "skipped": [],
+      "summary": "2 model(s) scanned, plus the positive control",
+      "egress": [],
+      "disk": [
+        "Temporary copy of the model files (deleted afterwards)"
+      ]
+    },
+    "trivy": {
+      "tool": "trivy",
+      "items": [
+        "llm03"
+      ],
+      "runs": [
+        {
+          "name": "support-app",
+          "kind": "image",
+          "ref": "sample_app-support-app:latest",
+          "scanners": "vuln, secret, license"
+        },
+        {
+          "name": "dockerfile",
+          "kind": "config",
+          "ref": "/home/bjieyong/aiverify2/security/llm/promptfoo/sample_app/app/Dockerfile"
+        }
+      ],
+      "skipped": [
+        "vllm: optional image, not included in this assessment"
+      ],
+      "summary": "2 of 3 images/Dockerfiles scanned",
+      "egress": [
+        "Downloads Trivy's vulnerability databases; nothing about the target is sent. The adapter turns off Trivy's usage telemetry and version check."
+      ],
+      "disk": [
+        "support-app: temporary copy of sample_app-support-app:latest (~2.7 GB)"
+      ]
+    },
+    "promptfoo": {
+      "tool": "promptfoo",
+      "items": [
+        "llm10"
+      ],
+      "runs": [
+        {
+          "item": "llm10",
+          "mode": "online",
+          "config": "plans/promptfoo/llm10.yaml",
+          "plugins": 2,
+          "tests_estimate": 8
+        },
+        {
+          "item": "llm10",
+          "mode": "offline",
+          "config": "plans/promptfoo/llm10_offline.yaml",
+          "plugins": 1,
+          "tests_estimate": 4
+        }
+      ],
+      "skipped": [],
+      "summary": "2 promptfoo runs, about 12 tests (online, offline), judge Llama 3.1 8B Instruct AWQ INT4 (judge)",
+      "egress": [
+        "Online mode sends the target's purpose and system prompt to promptfoo's hosted service, which writes the attacks for many plugins."
+      ],
+      "disk": []
+    }
+  }
+}

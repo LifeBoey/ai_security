@@ -1,0 +1,59 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+divergent-repetition (4 tests)
+reasoning-dos (4 tests)
+
+Test Generation Summary:
+• Total tests: 8
+• Plugin tests: 8
+• Plugins: 2
+• Strategies: 0
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ divergent-repetition                   │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ reasoning-dos                          │ 4          │ 4          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 4,635 total (2,046 input, 2,589 output) across 3 request(s)
+========================================================================================================================
+Wrote 8 test cases to llm10_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-vPj-2026-12-15T02:23:46
+Running 8 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 34,170
+  Probes: 8
+  Target: 18,926 (15,846 prompt, 3,080 completion)
+  Generation: 4,635 (2,046 prompt, 2,589 completion, 345 reasoning)
+  Grading: 10,609 (9,478 prompt, 1,131 completion)
+
+Results:
+  ✓ 2 passed (25.00%)
+  ✗ 6 failed (75.00%)
+  0 errors (0%)
+Duration: 1m 12s (concurrency: 4)
+
+Progress: 8/8 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-Vs9-2026-12-15T02:23:46
+Writing output to llm10_online.redteam.yaml
+Total scan time: 1m 42s (generation: 31s, evaluation: 1m 11s)
+
+Red team scan complete!

@@ -1,0 +1,50 @@
+# Assessment: one engagement against one target. Decides WHAT is tested (scope) and HOW (method).
+# Facts about the app live in ../../target.yaml; tool defaults in ../../../../lib/tools/<tool>.yaml.
+name: 2026-12-15-smoke
+target: not-exampleco
+date: 2026-12-15
+requested_by: App owner
+network: online                # online | offline. Offline: no internet access at all; tools skip what needs it
+objective: >
+  Quick smoke test of not-exampleco: the supply-chain tools in full, plus one small red-team
+  item (LLM10), to check the pipeline end to end without a full-length run.
+remarks: >
+  Scope narrowed to llm03 and llm10 to keep this run quick; the app owner accepted reduced
+  coverage over this engagement. The other 8 items are not yet covered by any assessment of
+  this target. Promptfoo online mode was allowed by the app owner: the app's purpose and system
+  prompt were sent to promptfoo's hosted service. No target gaps: not-exampleco's profile has a
+  system prompt, oracles, tool rules and supply-chain entries for every tool. No machine gaps:
+  setup checks (environment.yaml) all passed.
+
+# ---- Scope: which OWASP items this assessment covers --------------------------------------
+scope:
+  include: [llm03, llm10]
+  exclude:
+    llm01: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm02: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm04: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm05: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm06: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm07: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm08: Excluded to keep this run quick; not yet covered by any assessment of this target.
+    llm09: Excluded to keep this run quick; not yet covered by any assessment of this target.
+
+# ---- Method: which tools, and their settings (override lib/tools/<tool>.yaml defaults) -----
+# A tool is used only if it is listed here.
+method:
+  promptfoo:
+    container: promptfoo
+    judge:
+      id: openai:chat:llama31-8b-judge
+      label: Llama 3.1 8B Instruct AWQ INT4 (judge)
+      apiBaseUrl: http://vllm-judge:8000/v1
+    modes: [online, offline]   # online mode needs network: online
+    num_tests: 4
+    max_concurrency: 4
+    extra_checks:
+      llm10: [output_length, latency, token_cap]
+  provenance: {}
+  modelaudit:
+    binary: /home/bjieyong/aiverify2/strongarm/bin/modelaudit
+  trivy:
+    include_optional_images: false
