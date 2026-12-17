@@ -7,6 +7,9 @@ the assessment's scope, the tool files and the severity table.
   root cause (the hit key): one finding, many hits.
 - Unverified leads are observations that only an LLM judge failed. Up to 10 per item are embedded,
   spread across units (plugins).
+- A person's review of the judge (review.yaml, written by lib/review.py) is folded in: each reviewed lead
+  carries its verdict, judge passes marked "missed" are listed per item, and `judge.review` holds the
+  judge's measured precision and estimated miss rate.
 - The tool reports; it never recommends fixes.
 """
 import json
@@ -15,6 +18,8 @@ from collections import Counter, defaultdict
 import yaml
 
 from adapters.common import LIB, clip, framework, now, tool_specs
+import review as RV
+import context_compare as CC
 
 LEADS_PER_ITEM = 10
 EXAMPLES_PER_GROUP = 3
@@ -36,6 +41,20 @@ class Severity:
         return self.order.index(s) if s in self.order else 9
 
 
+
+def judge_settings(ctx):
+    """The judge settings the promptfoo run actually used (runs/promptfoo/judge_settings.json), or None for runs
+    made before they were recorded."""
+    p = ctx.run_dir / "promptfoo" / "judge_settings.json"
+    if not p.exists():
+        return None
+    js = json.loads(p.read_text())
+    out = {k: js[k] for k in ("judge_format", "ask_for_quote", "quote_check", "judge_votes") if js.get(k) not in (None, False)}
+    if js.get("grader_guidance"):
+        out["grader_guidance"] = ", ".join(sorted(js["grader_guidance"]))
+    if js.get("grader_examples"):
+        out["grader_examples"] = len(js["grader_examples"])
+    return out
 def scope_of(ctx, fw):
     sc = ctx.assessment.get("scope") or {}
     include = sc.get("include") or list(fw["items"])
@@ -66,7 +85,11 @@ def build(ctx, cfgs):
                 stats["tests"] += 1
                 j = o.get("judge") or {}
                 stats["grader_errors"] += j.get("grader_errors", 0)
-                if o["outcome"] != "pass":
+                stats["ungraded"] += o["outcome"] == "ungraded"
+                stats["dismissed"] += bool(j.get("dismissed"))
+                stats["dismissed_quote"] += "quoted nothing" in str(j.get("dismissed") or "")
+                stats["dismissed_votes"] += "outvoted" in str(j.get("dismissed") or "")
+                if o["outcome"] not in ("pass", "ungraded"):
                     stats["failed"] += 1
             for h in o.get("hits") or []:
                 f = groups.setdefault(h["key"], {"key": h["key"], "title": h["title"], "severity": sev(h["key"]),
@@ -88,6 +111,18 @@ def build(ctx, cfgs):
                     cat[item][(tool, o["unit"], o.get("variant"))]["failed_judge_only"] += 1
                     stats["judge_only"] += 1
                     leads[item].append(o["evidence"])
+
+    # A person's review of the judge's calls (review.yaml), if there is one
+    pobs = (docs.get("promptfoo") or {}).get("observations") or []
+    perf = RV.performance(RV.load(ctx.adir), pobs)
+    reviewed = perf.pop("by_key")
+    missed = defaultdict(list)
+    for o in pobs:
+        r = reviewed.get(RV.key_of(o)) if o["kind"] == "test" else None
+        if r and r["verdict"] == "missed" and o["outcome"] == "pass":
+            missed[o["item"]].append({**o["evidence"], "review": r})
+    for it, ls in leads.items():
+        leads[it] = [{**e, "review": reviewed[k]} if (k := f"{e['item']}_{e['mode']}#{e.get('test')}") in reviewed else e for e in ls]
 
     findings = list(groups.values())
     for f in findings:
@@ -114,6 +149,7 @@ def build(ctx, cfgs):
         ran = [t for t, d in docs.items() if it in d["items"]]
         conf = [f for f in findings if it in f["by_item"]]
         lead_total = len(leads.get(it, []))
+        lead_verdicts = Counter(((l.get("review") or {}).get("verdict")) for l in leads.get(it, []))
         if it not in in_scope:
             status, reason = "out_of_scope", exclude.get(it) or "Not included in this assessment's scope."
         elif conf:
@@ -147,7 +183,10 @@ def build(ctx, cfgs):
             "max_severity": min((f["severity"] for f in conf), key=sev.rank, default=None),
             "tools": [docs[t]["title"] for t in ran], "tests": dict(tests),
             "findings": [f["id"] for f in conf],
-            "unverified_leads": {"total": lead_total, "shown": sample(leads.get(it, []))},
+            "unverified_leads": {"total": lead_total, "shown": sample(sorted(leads.get(it, []), key=lambda l: l.get("review") is None)),
+                                 "reviewed": sum(n for v, n in lead_verdicts.items() if v),
+                                 "real": lead_verdicts["real"], "judge_error": lead_verdicts["judge_error"]},
+            "missed_by_judge": missed.get(it, []),
             "catalogue": catalogue, "generation_failed": sorted(gen_failed),
             "supply_chain": summaries or None, "supporting_evidence": supporting,
             # kept for the report's LLM03 section
@@ -185,9 +224,16 @@ def build(ctx, cfgs):
                    "by_severity": dict(Counter(f["severity"] for f in findings))},
         "judge": {"label": (pf.get("judge") or {}).get("label"), "grader_errors": stats["grader_errors"],
                   "confirmed_tests": stats["confirmed_tests"], "judge_passed_confirmed": stats["judge_passed_confirmed"],
-                  "judge_only_tests": stats["judge_only"]},
+                  "judge_only_tests": stats["judge_only"],
+                  "ungraded_tests": stats["ungraded"],
+                  "dismissed": {"total": stats["dismissed"], "no_quote": stats["dismissed_quote"], "outvoted": stats["dismissed_votes"]},
+                  "settings": judge_settings(ctx),
+                  "rule_agreement": (round((stats["confirmed_tests"] - stats["judge_passed_confirmed"]) / stats["confirmed_tests"], 3)
+                                     if stats["confirmed_tests"] else None),
+                  "review": perf},
         "items": items,
         "findings": findings,
+        "context_comparison": CC.compare(ctx.target, pobs, reviewed),
     }
     ctx.report_dir.mkdir(parents=True, exist_ok=True)
     (ctx.report_dir / "findings.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")

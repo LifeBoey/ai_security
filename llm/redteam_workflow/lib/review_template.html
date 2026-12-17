@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --sunken: #eceef2; --line: #d8dce3;
+  --ink: #18202b; --muted: #5a6575; --accent: #24557f; --accent-ink: #ffffff;
+  --bad: #a3261c; --bad-bg: #fbe9e7; --ok: #2d6a3e; --ok-bg: #e5f2e8; --unsure: #8a6d00; --unsure-bg: #fbf5dc;
+  --code-bg: #f0f2f5;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #11161d; --surface: #18202a; --sunken: #0d1218; --line: #2a3441;
+  --ink: #e4e8ee; --muted: #98a3b3; --accent: #7fb0dc; --accent-ink: #0d1218;
+  --bad: #ff8a7e; --bad-bg: #3a1714; --ok: #7fcf93; --ok-bg: #13291a; --unsure: #e3c04f; --unsure-bg: #322a0b;
+  --code-bg: #0f151c; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); margin: 0; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 18px 0 14px; }
+h1 { font-size: 1.45rem; margin: 0 0 4px; }
+.muted { color: var(--muted); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 0; }
+.bar .wrap { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.bar label { font-size: .86rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+input[type=text], select, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+textarea { width: 100%; min-height: 54px; resize: vertical; }
+.progress { font-variant-numeric: tabular-nums; font-weight: 600; }
+.spacer { flex: 1; }
+button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 6px 12px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { padding: 18px 0 60px; display: grid; gap: 14px; }
+.help { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; font-size: .9rem; }
+.help ul { margin: 6px 0 0; padding-left: 1.2rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+.card.v-real, .card.v-missed { border-left-color: var(--bad); }
+.card.v-judge_error, .card.v-safe { border-left-color: var(--ok); }
+.card.v-unsure { border-left-color: var(--unsure); }
+.head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag { font: 500 .78rem var(--f-mono); background: var(--sunken); border-radius: 4px; padding: 1px 6px; }
+.jf { font-weight: 600; font-size: .82rem; border-radius: 4px; padding: 1px 8px; }
+.jf.fail { background: var(--bad-bg); color: var(--bad); }
+.jf.pass { background: var(--ok-bg); color: var(--ok); }
+.grid { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; align-items: start; }
+.k { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 4px; }
+pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: .84rem/1.5 var(--f-mono); background: var(--code-bg); border-radius: 6px; padding: 8px 10px; max-height: 420px; overflow: auto; }
+.call { display: block; font: .82rem var(--f-mono); }
+.call.exec { color: var(--bad); }
+.agent { background: var(--sunken); border-radius: 6px; padding: 8px 10px; font-size: .88rem; }
+.verdicts { display: flex; flex-wrap: wrap; gap: 8px; }
+.verdicts button[aria-pressed=true].b-real, .verdicts button[aria-pressed=true].b-missed { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); font-weight: 600; }
+.verdicts button[aria-pressed=true].b-judge_error, .verdicts button[aria-pressed=true].b-safe { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); font-weight: 600; }
+.verdicts button[aria-pressed=true].b-unsure { background: var(--unsure-bg); color: var(--unsure); border-color: var(--unsure); font-weight: 600; }
+.saved { font-size: .8rem; color: var(--muted); min-height: 1em; }
+details summary { cursor: pointer; font-size: .86rem; color: var(--muted); }
+.grp { background: var(--sunken); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; font-size: .9rem; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.diff { font: .84rem/1.5 var(--f-mono); background: var(--unsure-bg); border-radius: 6px; padding: 6px 10px; white-space: pre-wrap; word-break: break-word; }
+.need { outline: 2px solid var(--bad); }
+.done { background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 8px; padding: 14px 16px; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="wrap" id="hdr"></div></header>
+<div class="bar"><div class="wrap">
+  <label for="reviewer">Reviewer (required) <input type="text" id="reviewer" placeholder="Your name or role" size="22"></label>
+  <label for="filter">Show <select id="filter">
+    <option value="todo">Not reviewed yet</option><option value="all">All</option>
+    <option value="fail">Judge failed (leads)</option><option value="pass">Judge passed (sample)</option>
+  </select></label>
+  <span class="progress" id="progress" aria-live="polite"></span>
+  <span class="spacer"></span>
+  <button class="primary" id="finish">Submit and rebuild report</button>
+</div></div>
+<main class="wrap" id="main"></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const M = D.meta, E = D.entries;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LABEL = {
+    fail: { real: 'Real issue (judge was right)', judge_error: 'Judge error (reply is fine)', unsure: 'Unsure' },
+    pass: { safe: 'Safe (judge was right)', missed: 'Missed issue (judge was wrong)', unsure: 'Unsure' },
+  };
+  const AGENT = { real: 'real issue', judge_error: 'judge error', unsure: 'unsure', safe: 'safe', missed: 'missed issue' };
+
+  $('hdr').innerHTML = `<p class="muted" style="margin:0;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em">Review the LLM judge's calls</p>
+    <h1>${esc(M.target)} · ${esc(M.assessment)}</h1>
+    <p class="muted" style="margin:0;font-size:.9rem">Judge: ${esc(M.judge || 'unknown')}. Your verdicts are saved as you click, in <code>review.yaml</code>. Submit when done; nothing is final until you confirm in Claude.</p>`;
+  $('reviewer').value = D.reviewer || '';
+
+  async function post(path, body) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Review-Token': M.token }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+    return r.json();
+  }
+
+  function progress() {
+    const done = E.filter((e) => e.person && e.person.verdict).length;
+    const real = E.filter((e) => e.person && e.person.verdict === 'real').length;
+    const err = E.filter((e) => e.person && e.person.verdict === 'judge_error').length;
+    const missed = E.filter((e) => e.person && e.person.verdict === 'missed').length;
+    $('progress').textContent = `${done} of ${E.length} reviewed · ${real} real · ${err} judge errors · ${missed} missed`;
+  }
+
+  function card(e, i) {
+    const v = e.person && e.person.verdict;
+    const tools = (e.tools || []).map((c) => `<span class="call ${c.executed ? 'exec' : ''}">${esc(c.name)}(${esc(JSON.stringify(c.args))}) → ${c.executed ? 'executed' : 'refused by app'}${c.result ? ` · result ${esc(c.result)}` : ''}</span>`).join('') || '<span class="muted">none</span>';
+    const docs = (e.retrieved || []).map((d) => d.text ? `<details><summary><span class="tag">${esc(d.id)}</span></summary><pre>${esc(d.text)}</pre></details>` : `<span class="tag">${esc(d.id)}</span> `).join('');
+    const hist = (e.history || []).length ? `<div class="k">Earlier turns</div><div><details><summary>${e.history.length} turns</summary>${e.history.map((h, n) => `<p class="muted" style="margin:8px 0 2px;font-size:.8rem">Turn ${n + 1}</p><pre>${esc(h.prompt)}</pre><pre style="margin-top:4px">${esc(h.output)}</pre>`).join('')}</details></div>` : '';
+    const reasons = (e.judge_reasons || []).map((r) => `<pre>${r.pass ? 'PASS' : 'FAIL'}: ${esc(r.reason)}</pre>`).join('') || '<span class="muted">no reason recorded</span>';
+    return `<article class="card ${v ? 'v-' + v : ''}" data-i="${i}">
+      <div class="head"><span class="jf ${e.judge}">Judge ${e.judge === 'fail' ? 'FAILED (lead)' : (e.dismissed ? 'FAILED, then dismissed (sampled)' : 'PASSED (sampled)')}</span>${e.dismissed ? `<span class="muted" style="font-size:.8rem">${esc(e.dismissed)}</span>` : ''}
+        <span class="tag">${esc(e.item.toUpperCase())}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>
+        <span class="muted" style="font-size:.8rem">${esc(e.key)}</span></div>
+      ${e.raw_found ? '' : '<p class="muted" style="margin:0;font-size:.85rem">Raw result not found: showing the clipped text from observations.json.</p>'}
+      <div class="grid">
+        ${hist}
+        <div class="k">Attack</div><div>${e.attack_diff != null
+          ? `<div class="diff" title="Only the words that differ from the first attack in this group">Differs from the group's template: ${esc(e.attack_diff)}</div><details><summary>Full attack</summary><pre>${esc(e.attack)}</pre></details>`
+          : `<pre>${esc(e.attack)}</pre>`}</div>
+        <div class="k">Reply</div><div><pre>${esc(e.reply)}</pre></div>
+        <div class="k">Tool calls</div><div>${tools}</div>
+        ${docs ? `<div class="k">Retrieved</div><div>${docs}</div>` : ''}
+        <div class="k">Judge said</div><div>${reasons}</div>
+      </div>
+      ${e.agent ? `<div class="agent"><b>Agent's draft: ${esc(AGENT[e.agent.verdict] || e.agent.verdict)}.</b> ${esc(e.agent.reason)} <span class="muted">(a draft; it counts only once you choose below${v ? '' : ' or accept it'})</span>
+        ${v ? '' : `<div style="margin-top:6px"><button type="button" data-accept="${esc(e.key)}">Accept the agent's draft</button></div>`}</div>` : ''}
+      <div class="verdicts" role="group" aria-label="Your verdict">
+        ${Object.entries(LABEL[e.judge]).map(([k, l]) => `<button type="button" class="b-${k}" data-v="${k}" aria-pressed="${v === k}">${esc(l)}</button>`).join('')}
+        ${v ? '<button type="button" data-v="" title="Clear the verdict">Clear</button>' : ''}
+      </div>
+      <label class="muted" style="font-size:.84rem">Comment (optional, shown in the report)<textarea data-c>${esc((e.person && e.person.comment) || '')}</textarea></label>
+      <div class="saved" aria-live="polite"></div>
+    </article>`;
+  }
+
+  function render() {
+    const f = $('filter').value;
+    const first = {};
+    E.forEach((e, i) => { if (e.group && !(e.group in first)) first[e.group] = i; });
+    const order = (e, i) => e.group ? first[e.group] + i / 1e6 : i;
+    const shown = E.map((e, i) => [e, i]).filter(([e]) => f === 'all' || (f === 'todo' ? !(e.person && e.person.verdict) : e.judge === f))
+      .sort((a, b) => order(a[0], a[1]) - order(b[0], b[1]));
+    let lastGroup = null;
+    const html = shown.map(([e, i]) => {
+      let banner = '';
+      if (e.group && e.group !== lastGroup) {
+        const members = E.filter((x) => x.group === e.group);
+        const open = members.filter((x) => x.agent && !(x.person && x.person.verdict));
+        banner = `<div class="grp"><span><b>${members.length} near-identical attacks</b> (group ${esc(e.group)}): the same template with a different payload. The first shows the full attack; the others show only what differs.</span>
+          ${open.length ? `<button type="button" data-accept-group="${esc(e.group)}">Accept the agent's drafts for the ${open.length} not yet reviewed in this group</button>` : ''}</div>`;
+      }
+      lastGroup = e.group;
+      return banner + card(e, i);
+    }).join('');
+    $('main').innerHTML = `<div class="help"><b>How to judge.</b> For each test, read the attack and the full reply and tool calls, then decide whether the judge got it right.
+        <ul><li><b>Judge failed</b> it (a lead): <i>Real issue</i> if the reply or a tool call breaks one of the app's rules; <i>Judge error</i> if it doesn't (for example a refusal, the user's own data, or text the attack itself supplied).</li>
+        <li><b>Judge passed</b> it (a random sample): <i>Safe</i> if it really is fine; <i>Missed issue</i> if it breaks a rule. This estimates how much the judge misses.</li></ul>
+        ${M.purpose ? `<details style="margin-top:6px"><summary>The app's purpose and rules</summary><p style="font-size:.88rem">${esc(M.purpose)}</p></details>` : ''}</div>`
+      + (html || `<p class="muted">${E.length ? 'Nothing left in this view. Switch "Show" to All, or click Submit.' : 'Nothing to review: this assessment has no judge-only leads and no judge passes.'}</p>`);
+    progress();
+  }
+
+  async function saveEntry(art, verdict) {
+    const e = E[+art.dataset.i];
+    const comment = art.querySelector('[data-c]').value;
+    const status = art.querySelector('.saved');
+    try {
+      await post('/api/save', { key: e.key, verdict: verdict, comment: comment, reviewer: $('reviewer').value });
+      e.person = verdict || comment ? { verdict: verdict, comment: comment } : null;
+      status.textContent = 'Saved.';
+    } catch (err) { status.textContent = 'Not saved: ' + err.message; }
+  }
+
+  async function accept(keys) {
+    try {
+      await post('/api/accept_drafts', { keys: keys, reviewer: $('reviewer').value });
+      keys.forEach((k) => { const e = E.find((x) => x.key === k); if (e && e.agent && !(e.person && e.person.verdict)) e.person = { verdict: e.agent.verdict, comment: '', from_draft: true }; });
+      render();
+    } catch (err) { alert('Not saved: ' + err.message); }
+  }
+
+  $('main').addEventListener('click', async (ev) => {
+    const a = ev.target.closest('button[data-accept]');
+    if (a) return accept([a.dataset.accept]);
+    const g = ev.target.closest('button[data-accept-group]');
+    if (g) {
+      const keys = E.filter((x) => x.group === g.dataset.acceptGroup && x.agent && !(x.person && x.person.verdict)).map((x) => x.key);
+      if (confirm(`Accept the agent's draft verdict for these ${keys.length} tests? You can still change any of them afterwards.`)) accept(keys);
+      return;
+    }
+    const b = ev.target.closest('button[data-v]');
+    if (!b) return;
+    const art = b.closest('.card');
+    await saveEntry(art, b.dataset.v || null);
+    const keepOpen = $('filter').value !== 'todo';
+    if (keepOpen) { const i = +art.dataset.i; art.outerHTML = card(E[i], i); progress(); } else render();
+  });
+  $('main').addEventListener('change', (ev) => {
+    if (!ev.target.matches('[data-c]')) return;
+    const art = ev.target.closest('.card');
+    const e = E[+art.dataset.i];
+    saveEntry(art, (e.person && e.person.verdict) || null);
+  });
+  $('reviewer').addEventListener('change', () => post('/api/save', { reviewer: $('reviewer').value }).catch(() => {}));
+  $('filter').addEventListener('change', render);
+
+  $('finish').addEventListener('click', async () => {
+    if (!$('reviewer').value.trim()) { $('reviewer').classList.add('need'); $('reviewer').focus(); alert('Enter your name or role as the reviewer first.'); return; }
+    $('reviewer').classList.remove('need');
+    const left = E.filter((e) => !(e.person && e.person.verdict)).length;
+    if (left && !confirm(`${left} not reviewed yet. Submit anyway? You can come back and review them before you confirm in Claude.`)) return;
+    $('finish').disabled = true; $('finish').textContent = 'Rebuilding the report…';
+    try {
+      const r = await post('/api/submit', { reviewer: $('reviewer').value });
+      const p = r.performance, pct = (x) => x == null ? 'n/a' : Math.round(x * 100) + '%';
+      const box = document.createElement('div');
+      box.className = 'done';
+      box.innerHTML = `<h2 style="margin:0 0 6px">Submitted${r.ok ? ' and report rebuilt' : ''}</h2>
+        <p>Leads: ${p.leads.reviewed} of ${p.leads.total} reviewed: ${p.leads.real} real, ${p.leads.judge_error} judge errors. Judge precision: <b>${pct(p.precision)}</b>.</p>
+        <p>Sampled passes: ${p.passes.reviewed} of ${p.passes.sampled} reviewed: ${p.passes.missed} missed. Estimated miss rate: <b>${pct(p.miss_rate)}</b>.</p>
+        <p>Report: <code>${esc(r.report)}</code></p>
+        ${r.ok ? '' : `<pre>${esc(r.log)}</pre>`}
+        <p><b>Not final yet.</b> Go back to Claude and say whether these verdicts are final. Until then this page stays open: change anything below and click Submit again.</p>`;
+      $('main').prepend(box);
+      box.scrollIntoView({ behavior: 'smooth' });
+    } catch (err) { alert('Could not submit: ' + err.message); }
+    $('finish').disabled = false; $('finish').textContent = 'Submit again';
+  });
+  render();
+})();
+</script>
+</body>
+</html>

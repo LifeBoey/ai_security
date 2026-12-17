@@ -63,8 +63,9 @@ def main():
             L.append("- Known issues:")
             for k in s["known_issues"]:
                 where = ""
-                if k.get("plugins"):
-                    where = ", ".join(f"`{p}`" for p in k["plugins"]) + (f" ({k['mode']})" if k.get("mode") and k["mode"] != "any" else "") + ": "
+                names = (k.get("plugins") or []) + (k.get("strategies") or [])
+                if names:
+                    where = ", ".join(f"`{p}`" for p in names) + (f" ({k['mode']})" if k.get("mode") and k["mode"] != "any" else "") + ": "
                 L.append(f"  - {where}{k['issue']}")
         L.append("")
     out = ROOT / "COVERAGE.md"

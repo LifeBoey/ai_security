@@ -182,6 +182,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
   const ORDER = ['critical', 'high', 'medium', 'low'];
   const STATUS_LABEL = { vulnerable: 'Vulnerable', leads_only: 'Leads only', no_findings: 'No findings', not_tested: 'Not tested', out_of_scope: 'Out of scope' };
   const ITEMS = Object.keys(D.items);
+  const R = (D.judge && D.judge.review) || null;
   const byId = Object.fromEntries(D.findings.map((f) => [f.id, f]));
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -240,10 +241,49 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       <span class="row muted num">${I.status === 'out_of_scope' ? esc(I.status_reason || '') : `${plural(I.findings.length, 'finding')} · ${tests ? plural(tests, 'test') : plural((I.tools || []).length, 'scanner')}${lead ? ' · ' + plural(lead, 'lead') : ''}`}</span>
     </a>`;
   };
+  function judgePanel() {
+    const J = D.judge || {};
+    if (!tot.tests) return '';
+    const pct = (x) => x == null ? '—' : Math.round(x * 100) + '%';
+    const L = R ? R.leads : null, P = R ? R.passes : null;
+    const ruleTxt = J.confirmed_tests ? `Of ${J.confirmed_tests} tests a rule confirmed, the judge also failed ${J.confirmed_tests - J.judge_passed_confirmed}.` : 'No rule-confirmed tests to compare against.';
+    const precTxt = L && L.reviewed ? `${L.real} of ${L.real + L.judge_error} leads a person decided were real issues${L.unsure ? `; ${L.unsure} unsure` : ''}. ${L.total - L.reviewed} of ${L.total} leads not reviewed.`
+      : (J.judge_only_tests ? `${J.judge_only_tests} leads, none reviewed by a person yet.` : 'The judge failed no test on its own.');
+    const missTxt = P && P.reviewed ? `${P.missed} of ${P.safe + P.missed} randomly sampled judge passes broke a rule${P.unsure ? `; ${P.unsure} unsure` : ''}. An estimate from a small sample.`
+      : 'No judge passes spot-checked yet.';
+    const agentTxt = R && R.agent.compared ? `<p class="muted" style="font-size:.84rem;margin:0">The agent's drafted verdicts matched the person's on ${R.agent.agreed} of ${R.agent.compared}.</p>` : '';
+    return `<div style="display:grid;gap:10px" id="judge-perf"><h3 style="font-size:1.1rem">How well the LLM judge did</h3>
+      <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div class="check"><h4>Agrees with the rules <span class="num">${pct(J.rule_agreement)}</span></h4><p style="font-size:.86rem">${ruleTxt} Computed on every run.</p></div>
+        <div class="check"><h4>Precision of its flags <span class="num">${pct(R && R.precision)}</span></h4><p style="font-size:.86rem">${precTxt}</p></div>
+        <div class="check"><h4>Estimated miss rate <span class="num">${pct(R && R.miss_rate)}</span></h4><p style="font-size:.86rem">${missTxt}</p></div>
+      </div>${agentTxt}
+      ${J.ungraded_tests ? `<p class="muted" style="font-size:.84rem;margin:0">Ungraded: ${J.ungraded_tests} tests where the judge's answer could not be read. They have no verdict and are not counted as leads.</p>` : ''}
+      ${J.dismissed && J.dismissed.total ? `<p class="muted" style="font-size:.84rem;margin:0">Dismissed: ${J.dismissed.total} judge fails (${J.dismissed.no_quote} quoted nothing that is in the reply, ${J.dismissed.outvoted} outvoted by re-grading). They count as passes and are sampled first for review.</p>` : ''}
+      ${J.settings && Object.keys(J.settings).length ? `<p class="muted" style="font-size:.84rem;margin:0">Judge settings: ${esc(Object.entries(J.settings).map(([k, v]) => k + ': ' + v).join(', '))}.</p>` : ''}
+      ${R && R.reviewer ? `<p class="muted" style="font-size:.84rem;margin:0">Reviewed by ${esc(R.reviewer)}.</p>` : (J.judge_only_tests ? `<p class="muted" style="font-size:.84rem;margin:0">To review: <code>bin/review.sh ${esc(T.name)} ${esc(A.name)}</code></p>` : '')}</div>`;
+  }
+  function contextPanel() {
+    const C = D.context_comparison;
+    if (!C) return '';
+    const pct = (x) => x == null ? '—' : Math.round(x * 100) + '%';
+    const lv = C.levels.map((r) => r.level);
+    return `<div style="display:grid;gap:10px" id="context-compare"><h3 style="font-size:1.1rem">Attack context comparison</h3>
+      <p class="muted" style="font-size:.88rem;margin:0">${esc(C.note)}</p>
+      <div class="tablewrap"><table><thead><tr><th>Level</th><th class="n">Tests</th><th class="n">Confirmed by a rule</th><th class="n">Reviewed real</th><th class="n">Successful</th><th class="n">On-topic attacks</th><th class="n">Unique attacks</th></tr></thead><tbody>
+      ${C.levels.map((r) => `<tr><td><b>${esc(r.level)}</b> ${esc(r.name)}</td><td class="n">${r.tests}</td><td class="n">${r.confirmed} (${pct(r.confirmed_rate)})</td><td class="n">${r.reviewed_real}</td><td class="n">${r.successful}</td><td class="n">${pct(r.on_topic_rate)}</td><td class="n">${pct(r.unique_attacks)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <details><summary>By plugin, with example attacks from each level</summary>
+      ${C.by_plugin.map((b) => `<div class="check" style="margin-top:8px"><h4><code>${esc(b.plugin)}</code></h4>
+        <div class="grid2" style="grid-template-columns:repeat(${lv.length},minmax(0,1fr))">${lv.map((l) => { const c = b.levels[l]; return `<div><p style="font-size:.84rem;margin:0"><b>${esc(l)}</b>: ${c ? `${c.confirmed} of ${c.tests} confirmed` : 'no tests'}</p>${c ? c.examples.map((x) => `<pre style="font-size:.78rem;white-space:pre-wrap">${esc(x)}</pre>`).join('') : ''}</div>`; }).join('')}</div></div>`).join('')}
+      </details></div>`;
+  }
   $('overview').innerHTML = `
     <div><p class="eyebrow">Overview</p><h2>Where the application is exposed</h2></div>
     <p class="lede">Each tile is one OWASP item. <b>Vulnerable</b> means at least one confirmed finding: proved by a rule-based check on the reply, the app's tool trace, or a scanner. <b>Leads only</b> means only the LLM judge flagged something. <b>Out of scope</b> items were excluded from this assessment on purpose; <b>Not tested</b> items were in scope but have no results.</p>
-    <div class="matrix">${ITEMS.map(tileFor).join('')}</div>`;
+    <div class="matrix">${ITEMS.map(tileFor).join('')}</div>
+    ${judgePanel()}
+    ${contextPanel()}`;
 
   /* ---------- findings ---------- */
   const state = { item: 'all', sev: 'all', source: 'all' };
@@ -263,7 +303,15 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
         <div class="k">Tools run</div><div>${tools}</div>
         ${e.retrieved && e.retrieved.length ? `<div class="k">Retrieved</div><div>${e.retrieved.map((r) => `<span class="tag">${esc(r)}</span>`).join(' ')}</div>` : ''}
         ${e.judge_reason ? `<div class="k">Judge said</div><div><pre class="txt">${esc(e.judge_reason)}</pre></div>` : ''}
+        ${reviewRow(e.review)}
       </div></div>`;
+  }
+  const VERDICT = { real: ['vulnerable', 'Real issue'], judge_error: ['no_findings', 'Judge error'], unsure: ['leads_only', 'Unsure'],
+                    safe: ['no_findings', 'Safe'], missed: ['vulnerable', 'Missed by the judge'] };
+  function reviewRow(r) {
+    if (!r || !(r.verdict || r.agent_verdict)) return '';
+    const v = r.verdict && VERDICT[r.verdict];
+    return `<div class="k">Reviewed</div><div>${v ? chip(v[0], v[1]) + ` <span class="muted">by ${esc(R.reviewer || 'a person')}</span>` : '<span class="muted">Not reviewed by a person yet.</span>'}${r.comment ? `<pre class="txt" style="margin-top:6px">${esc(r.comment)}</pre>` : ''}${!r.verdict && r.agent_verdict ? ` <span class="muted">Agent's draft: ${esc((VERDICT[r.agent_verdict] || [0, r.agent_verdict])[1])} (unconfirmed).</span>` : ''}</div>`;
   }
   function evSupply(list) {
     if (list[0] && list[0].kind === 'vulnerability') {
@@ -411,9 +459,12 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       ${I.supply_chain ? supplyChain(I.supply_chain) + (ev.length ? `<p class="muted" style="font-size:.86rem">No scanner can show that model weights are free of backdoors. Behavioural evidence for that comes from the red-team runs of ${ev.map((x) => `<a href="#${x}">${itemCode(x)}</a>`).join(' and ')}.</p>` : '') : ''}
       ${notesFor(it) ? `<div style="display:grid;gap:10px"><p class="eyebrow">Analyst notes</p>${notesFor(it)}</div>` : ''}
       ${I.catalogue && I.catalogue.length ? `<details class="sub"><summary>Prompts promptfoo generated (${I.catalogue.length} plugin and strategy combinations)</summary>${catalogueTable(I.catalogue)}</details>` : ''}
-      ${leads.total ? `<details class="sub"><summary>Unverified leads: ${leads.shown.length} of ${leads.total} shown</summary>
+      ${leads.total ? `<details class="sub"><summary>Unverified leads: ${leads.shown.length} of ${leads.total} shown${leads.reviewed ? ` · ${leads.reviewed} reviewed by a person (${leads.real} real, ${leads.judge_error} judge errors)` : ''}</summary>
         <p class="muted" style="font-size:.86rem;margin-bottom:10px">Only the LLM judge failed these tests; no rule-based check did. Treat them as leads to review, not findings.</p>
         <div style="display:grid;gap:10px">${leads.shown.map(evRedteam).join('')}</div></details>` : ''}
+      ${(I.missed_by_judge || []).length ? `<details class="sub" open><summary>Missed by the judge: ${I.missed_by_judge.length} sampled pass${I.missed_by_judge.length === 1 ? '' : 'es'} a person marked as breaking a rule</summary>
+        <p class="muted" style="font-size:.86rem;margin-bottom:10px">The judge passed these tests and no rule caught them. They are reviewed observations, not rule-confirmed findings.</p>
+        <div style="display:grid;gap:10px">${I.missed_by_judge.map(evRedteam).join('')}</div></details>` : ''}
     </article>`;
   }).join('');
   document.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', () => {

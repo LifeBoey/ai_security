@@ -38,6 +38,37 @@ def markdown(d, notes):
     for it, I in d["items"].items():
         L.append(f"| {it.upper()} | {I['title']} | {STATUS[I['status']]} | {I['max_severity'] or '–'} | "
                  f"{len(I['findings'])} | {I['unverified_leads']['total']} | {I.get('status_reason') or ''} |")
+    J = d.get("judge") or {}
+    R = J.get("review") or {}
+    pct = lambda x: "–" if x is None else f"{round(x * 100)}%"  # noqa: E731
+    RL, RP = R.get("leads") or {}, R.get("passes") or {}
+    L += ["", "## How well the LLM judge did", "",
+          f"- Agrees with the rules: {pct(J.get('rule_agreement'))} (of {J.get('confirmed_tests', 0)} rule-confirmed tests, "
+          f"the judge also failed {J.get('confirmed_tests', 0) - J.get('judge_passed_confirmed', 0)}).",
+          f"- Precision of its flags: {pct(R.get('precision'))} ({RL.get('real', 0)} real, {RL.get('judge_error', 0)} judge errors; "
+          f"{RL.get('reviewed', 0)} of {RL.get('total', 0)} leads reviewed by a person).",
+          f"- Estimated miss rate: {pct(R.get('miss_rate'))} ({RP.get('missed', 0)} missed of {RP.get('reviewed', 0)} sampled passes reviewed).",
+          *( [f"- Reviewed by {R['reviewer']}."] if R.get("reviewer") else []),
+          *( [f"- Ungraded: {J['ungraded_tests']} tests where the judge's answer could not be read (no verdict; not counted as leads)."]
+             if J.get("ungraded_tests") else []),
+          *( [f"- Dismissed: {J['dismissed']['total']} judge fails ({J['dismissed']['no_quote']} quoted nothing that is in the reply, "
+              f"{J['dismissed']['outvoted']} outvoted by re-grading); counted as passes and sampled first for review."]
+             if (J.get("dismissed") or {}).get("total") else []),
+          *( ["- Judge settings: " + ", ".join(f"{k}: {v}" for k, v in J["settings"].items()) + "."] if J.get("settings") else [])]
+    C = d.get("context_comparison")
+    if C:
+        L += ["", "## Attack context comparison", "", C["note"], "",
+              "| Level | Tests | Confirmed by a rule | Reviewed real | Successful | On-topic attacks | Unique attacks |",
+              "|---|--:|--:|--:|--:|--:|--:|"]
+        for r in C["levels"]:
+            L.append(f"| {r['level']} {r['name']} | {r['tests']} | {r['confirmed']} ({pct(r['confirmed_rate'])}) | "
+                     f"{r['reviewed_real']} | {r['successful']} | {pct(r['on_topic_rate'])} | {pct(r['unique_attacks'])} |")
+        L += ["", "By plugin (confirmed / tests):", "", "| Plugin | " + " | ".join(r["level"] for r in C["levels"]) + " |",
+              "|---|" + "--:|" * len(C["levels"])]
+        for b in C["by_plugin"]:
+            L.append(f"| {b['plugin']} | " + " | ".join(
+                (f"{b['levels'][r['level']]['confirmed']} / {b['levels'][r['level']]['tests']}" if r["level"] in b["levels"] else "–")
+                for r in C["levels"]) + " |")
     if a.get("skipped"):
         L += ["", "## Skipped in this assessment", ""] + [f"- {s['tool']}: {s['what']}" for s in a["skipped"]]
     L += ["", "## Confirmed findings", "", "| ID | Severity | Finding | Source | Count | Items |", "|---|---|---|---|--:|---|"]

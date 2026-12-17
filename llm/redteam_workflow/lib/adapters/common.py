@@ -13,7 +13,7 @@ observations.json (schema owasp-llm-observations/1) is the only thing the findin
   {schema, tool, title, source, generated_at,
    items: {<item>: {tests: {<mode>: n}, generation_failed: [], summary: {...}}},
    runs: [{item, mode, file, tests, timestamp, eval_id}],
-   observations: [{item, kind: test|check, unit, variant, mode, outcome: confirmed|lead|pass|error,
+   observations: [{item, kind: test|check, unit, variant, mode, outcome: confirmed|lead|pass|ungraded|error,
                    hits: [{key, title, matched, target_ref?}], judge: {...}?, evidence: {...}}]}
 """
 import datetime

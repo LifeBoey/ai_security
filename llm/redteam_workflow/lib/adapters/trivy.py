@@ -8,6 +8,7 @@ Only whether a fixed version exists is kept for each vulnerability, not which ve
 (the workflow reports; it does not recommend fixes). Misconfiguration "Resolution" text is dropped.
 """
 import json
+from pathlib import Path
 import subprocess
 
 from adapters.common import egress_for, hit, sh, tool_specs, tool_version, write_observations
@@ -49,13 +50,24 @@ def _image_size(ref):
     return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
 
 
+_WSL_NOTE = " (on WSL the virtual disk keeps that space allocated until it is compacted)"
+
+
+def _on_wsl():
+    try:
+        return "microsoft" in Path("/proc/version").read_text().lower()
+    except OSError:
+        return False
+
+
 def plan(ctx, cfg, items):
     ts = _targets(ctx, cfg)
     disk = []
     for t in ts:
         if t["kind"] == "image" and t["status"] == "scan":
             size = _image_size(t["ref"])
-            disk.append(f"{t['name']}: temporary copy of {t['ref']}" + (f" (~{size / 1e9:.1f} GB)" if size else ""))
+            disk.append(f"{t['name']}: temporary copy of {t['ref']}" + (f" (~{size / 1e9:.1f} GB)" if size else "")
+                        + ", deleted afterwards by Trivy" + (_WSL_NOTE if _on_wsl() else ""))
     skipped = [f"{t['name']}: {t['status']}" for t in ts if t["status"] != "scan"]
     if cfg.get("network") == "offline" and any(t["kind"] == "image" and t["status"] == "scan" for t in ts):
         skipped.append("vulnerability scans of images: no vulnerability database (the network is offline)")

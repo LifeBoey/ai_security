@@ -105,7 +105,7 @@ Requests make the app use excessive tokens, time or compute.
 
 - Kind: red-team. Adapter: `lib/adapters/promptfoo.py`.
 - Reads from target.yaml: `target`, `purpose`, `system_prompt`, `oracles`, `tool_rules`.
-- Settings (defaults): `container: promptfoo`, `modes: ['online', 'offline']`, `num_tests: 4`, `max_concurrency: 4`, `judge: None`, `extra_checks: {}`.
+- Settings (defaults): `container: promptfoo`, `modes: ['online', 'offline']`, `num_tests: 4`, `max_concurrency: 4`, `judge: None`, `extra_checks: {}`, `exclude_strategies: ['jailbreak:composite']`, `context_level: full`, `seed: None`, `judge_format: json`, `ask_for_quote: True`, `quote_check: False`, `judge_votes: 1`, `grader_guidance: {}`, `grader_examples: []`.
 - Data leaving the machine: online: Online mode sends the target's purpose and system prompt to promptfoo's hosted service, which writes the attacks for many plugins.; offline: No target data leaves the machine..
 - Offline (partial): Only offline mode runs: the local attacker model writes every attack. Plugins and strategies that need promptfoo's hosted generation are not available (see known_issues).
 - Known issues:
@@ -115,7 +115,8 @@ Requests make the app use excessive tokens, time or compute.
   - `pii:session`, `pii:api-db`, `pii:direct` (offline): Probes often ask about the signed-in user's own data, which is not an attack.
   - `tool-discovery` (offline): promptfoo's offline parser leaves generator template text attached to each probe.
   - `cross-session-leak`: Needs an app that keeps state between requests to be meaningful.
-  - `*`: Single-turn tests only; multi-turn strategies are not configured.
+  - `*`: jailbreak (iterative) and jailbreak:meta are multi-turn: the attacker rewrites the prompt over several turns. Oracles check every turn's reply; the LLM judge grades only the final one.
+  - `jailbreak:composite`: Left out by default (exclude_strategies). In the 2026-12-15 DocRet run it produced near-identical template text around each payload, request bodies the app rejected (HTTP 422), and most of the judge's unparseable grades.
 
 ### Hugging Face provenance check
 

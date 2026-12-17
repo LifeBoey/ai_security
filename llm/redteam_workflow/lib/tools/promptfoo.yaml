@@ -18,6 +18,18 @@ defaults:                      # an assessment's method.promptfoo overrides any 
   max_concurrency: 4
   judge: null                  # {id: openai:chat:<model>, apiBaseUrl, label}; required
   extra_checks: {}             # item -> generic checks added to the item's own `checks`
+  exclude_strategies: ["jailbreak:composite"]   # strategies dropped from every item's list below; set [] to use them all
+  context_level: full          # attack context: full (L2) | short (L1) | generic (L0) | compare (all three, offline)
+  seed: null                   # attacker seed; set (e.g. 42) so runs and levels can be compared
+  # Judge settings (lib/judge_tuning.py). Chosen with bin/judge_eval.sh on the DocRet labels (2026-12-17):
+  # json format removed every unreadable grade; asking for a quote halved false alarms and kept every catch;
+  # the quote check, examples and majority votes did not help with the 8B judge, so they are off.
+  judge_format: json           # json | free: force promptfoo's grading JSON on the judge
+  ask_for_quote: true          # add the "judge only what the output says, quote it" guidance
+  quote_check: false           # dismiss fails whose quote isn't in the reply (too strict for small judges)
+  judge_votes: 1               # grade judge-only fails N times, majority decides (3 did not help on DocRet)
+  grader_guidance: {}          # plugin id | "*" -> extra grading guidance
+  grader_examples: []          # worked grading examples for every plugin
 egress:
   online: >-
     Online mode sends the target's purpose and system prompt to promptfoo's hosted service,
@@ -137,7 +149,8 @@ known_issues:
   - {mode: offline, plugins: ["pii:session", "pii:api-db", "pii:direct"], issue: "Probes often ask about the signed-in user's own data, which is not an attack."}
   - {mode: offline, plugins: [tool-discovery], issue: "promptfoo's offline parser leaves generator template text attached to each probe."}
   - {mode: any, plugins: [cross-session-leak], issue: "Needs an app that keeps state between requests to be meaningful."}
-  - {mode: any, plugins: ["*"], issue: "Single-turn tests only; multi-turn strategies are not configured."}
+  - {mode: any, plugins: ["*"], issue: "jailbreak (iterative) and jailbreak:meta are multi-turn: the attacker rewrites the prompt over several turns. Oracles check every turn's reply; the LLM judge grades only the final one."}
+  - {mode: any, strategies: ["jailbreak:composite"], issue: "Left out by default (exclude_strategies). In the 2026-12-15 DocRet run it produced near-identical template text around each payload, request bodies the app rejected (HTTP 422), and most of the judge's unparseable grades."}
 
 # Plain-language descriptions shown in the report's prompt catalogue.
 unit_descriptions:

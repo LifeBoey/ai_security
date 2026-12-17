@@ -1,0 +1,31 @@
+# Machine profile: facts about the machine that runs the workflow. Written by the owasp-llm-preflight
+# skill as environment.yaml (one per machine, not committed) and reused by every assessment on it.
+# The workflow code doesn't read this file; the agent copies the network and judge into each
+# assessment.yaml, which is what the code reads.
+
+network: online                    # online | offline. Offline: no internet at all, nothing downloaded beforehand
+# promptfoo's online mode is NOT a machine setting: it sends the app's purpose and system prompt to
+# promptfoo's hosted service, so owasp-llm-scope asks it afresh for every assessment.
+
+platform: linux                    # linux | wsl | macos | windows-gitbash | windows-powershell (detected)
+run_prefix: ""                     # what every command is wrapped in; empty unless Claude runs on Windows and the
+                                   # toolkit lives in WSL, e.g. MSYS_NO_PATHCONV=1 wsl.exe --cd /home/me/redteam_workflow bash -lc
+
+python: /path/to/venv/bin/python   # runs bin/run_all.sh and bin/review.sh; needs pyyaml and huggingface_hub,
+                                   # and ideally modelaudit too (one environment for everything)
+
+promptfoo:
+  container: promptfoo             # Docker container that runs promptfoo, on the same network as the app
+
+judge:                             # attacker/judge model behind an OpenAI-compatible API
+  id: openai:chat:<served-model-name>
+  label: <readable model name>
+  apiBaseUrl: http://<judge-host>:8000/v1   # as seen from the promptfoo container
+
+modelaudit: /path/to/venv/bin/modelaudit    # optional; for scanning model files. Same environment as python
+
+checked_at: null                   # when the setup checks last passed
+gaps: []                           # one line per missing piece, or per check that passed only with a workaround,
+                                   # and what it costs. For example:
+                                   # "Trivy not installed: no image or Dockerfile scans (LLM03)."
+                                   # "HTTPS works only without certificate checks: provenance will likely fail."
