@@ -1,0 +1,85 @@
+---
+name: owasp-llm-scope
+description: Scope and method for one OWASP LLM assessment (U2 and U3). Creates targets/<t>/assessments/<date>-<name>/assessment.yaml with all 10 items in scope by default, the network and judge from environment.yaml, and the tools whose inputs the target profile provides, then records consent and gaps in remarks. Use when starting a new test of an app that already has a target.yaml.
+---
+
+# Choose scope and settings (U2 and U3)
+
+Read `.claude/skills/owasp-llm-check/rules.md` first.
+
+`assessment.yaml` holds the choices for **one engagement**. Facts about the app stay in `target.yaml`; facts about the machine come from `environment.yaml`. The field reference is README_DETAILED §6.2. The layout is in `assessment_sample.yaml`.
+
+Inputs to read: `environment.yaml`, `targets/<t>/target.yaml` (including its `# Gaps` comments), `lib/tools/*.yaml`, `lib/owasp.yaml`, and `COVERAGE.md`.
+
+## 1. Ask first: size, items and online mode (one message, before drafting anything)
+Never draft or write `assessment.yaml` before this question is answered. The file's permission prompt is not a substitute for it. Ask these together, with AskUserQuestion where they are multiple choice:
+
+1. **How big a run?**
+   - **Smoke** (recommended for a first run of a new target): the chosen items, `num_tests: 1`, quick.
+   - **Standard**: the chosen items, `num_tests: 4` (the tool default).
+   - Give the rough test count for each, from `lib/adapters/promptfoo.py`'s estimate rule (plugins × (1 + strategies) × `num_tests`, per mode).
+2. **Which items?** All 10 (the default), or a list the user names. Excluded items need a reason (step 3).
+3. **Online mode, for this app.** Ask this fresh every time, for every target. Never carry it over from `environment.yaml` or another assessment. Quote what would leave the machine: the first ~300 characters of this target's `purpose` and `system_prompt`, and say both are sent in full to promptfoo's hosted service, which then writes many of the attacks. Choices: "Online and offline" or "Offline only". Skip the question (offline only) if `environment.yaml` → `network` is `offline`.
+4. **Strategies.** Say which jailbreak strategies the default plan uses (from `lib/tools/promptfoo.yaml`) and that `jailbreak:composite` is left out by default (see its `known_issues`). Add it only if the user asks.
+
+5. **Attack context: how much is the attacker told about the app?** (multiple choice)
+   - **Full (L2)** (recommended for a normal assessment): everything in `context.full`, or the `purpose` paragraph.
+   - **Short (L1)**: only the team's 2–3 sentences (`context.short`). Offline only.
+   - **Generic (L0)**: nothing about the app. Offline only.
+   - **Compare all three**: one run per level, the same attacker, plugins, test count and seed, all graded with the full context. Answers "how much context do project teams need to give?". Offline only, so it replaces question 3's answer; say so.
+   Offer Short and Compare only if `target.yaml` has `context.short`.
+
+   **If the user picks Compare, check the items against it before drafting.** A comparison only has data where promptfoo runs offline tests and where something can show an attack worked:
+   - Items with no offline promptfoo configuration in `lib/tools/promptfoo.yaml` (supporting-only items such as LLM03, or items with `offline: null`) add **no** comparison data. Say so by name.
+   - Items with only a handful of tests per level (plugins × (1 + strategies) × `num_tests` under about 10) can't show a difference. Say so, and suggest a larger `num_tests`.
+   - Suggest the items where this app's oracles can confirm a success, usually the disclosure and injection items (LLM01, LLM02, LLM07 when the system prompt holds a canary). With no oracle hits possible, every level will show 0 confirmed and the comparison can only compare how on-topic the attacks are.
+   Then let the user keep or change the items. The plan repeats these warnings as `comparison:` lines.
+
+Then pick the rest yourself and show it in the summary (step 6), where the user can change it:
+- **name**: `<YYYY-MM-DD>-<short name>`, using today's date (for example `-smoke` or `-baseline`). It becomes the folder `targets/<t>/assessments/<name>/`. Never reuse an existing folder for a new engagement.
+- **requested_by** and **objective**: who asked for this test, and the question it answers. The default objective is: "Assess <title> against the OWASP Top 10 for LLM Applications (2025)."
+
+## 2. Scope (U2)
+**All 10 items are the default answer to question 2.** Don't suggest leaving any out. If the user excludes items, ask for the reason if they didn't give one, and record it under `scope.exclude` as `item: reason`. The report shows it as *Out of scope* with that reason.
+
+## 3. Method (U3)
+Start from each tool file's `defaults`, then fill in these settings:
+
+| Setting | Value |
+|---|---|
+| `network` | `environment.yaml` → `network` |
+| `method.promptfoo.container` | `environment.yaml` → `promptfoo.container` |
+| `method.promptfoo.judge` | `environment.yaml` → `judge` (`id`, `apiBaseUrl`, `label`) |
+| `method.promptfoo.modes` | From question 3: `[online, offline]` or `[offline]`. Ignore any `promptfoo_online_mode` in `environment.yaml`. |
+| `method.promptfoo.context_level` | From question 5: `full`, `short`, `generic` or `compare`. For anything but `full`, set `modes: [offline]`. |
+| Judge settings (`judge_format`, `ask_for_quote`, `quote_check`, `judge_votes`, `grader_guidance`, `grader_examples`) | Leave them out: the tool defaults (`lib/tools/promptfoo.yaml`) were chosen with `bin/judge_eval.sh`. Set one only when the user asks, or when a judge-eval on an earlier assessment of this app showed a better variant. |
+| `method.promptfoo.seed` | `42` for `compare` (fixed, so the levels differ only in context); otherwise leave it out. |
+| `method.promptfoo.num_tests`, `max_concurrency` | From question 1: smoke `1`, standard `4`. `max_concurrency` 4. |
+| `method.promptfoo.extra_checks` | `{llm05: [unsafe_markup], llm10: [output_length, latency, token_cap]}` |
+| `method.modelaudit.binary` | `environment.yaml` → `modelaudit` |
+| `method.trivy.include_optional_images` | `false`, unless the user asks. Images marked `optional` are very large. |
+
+**Which tools to list.** Only tools listed under `method` run. List a tool when its `needs` (in `lib/tools/<tool>.yaml`) are present in `target.yaml`, **and** setup found it working:
+- **promptfoo:** needs `target`, `purpose`, `system_prompt`. These are always present in a valid profile.
+- **provenance:** needs `supply_chain.models`. Also needs a working `huggingface_hub`. Offline, it is listed but skipped.
+- **modelaudit:** needs `supply_chain.models` and a working ModelAudit.
+- **trivy:** needs `supply_chain.images` or `dockerfiles`, and a working Trivy.
+
+A tool you leave out because its inputs or install are missing becomes a gap (step 4). Never leave a tool out for any other reason unless the user asks.
+
+**Same-family judge.** If the judge and the target's `model_label` are the same model family, repeat the warning from setup.
+
+## 4. Remarks
+Write `remarks` as short plain sentences. They appear in the report. Include:
+- **The attack-context level** (question 5), and for `compare`: "Three levels (L0 generic, L1 short, L2 full) were run offline with the same attacker, seed and test count, and all graded with the full context."
+- **The online-mode decision, as answered for this app in question 3:** either "promptfoo online mode was allowed by <user> for this assessment: the app's purpose and system prompt were sent to promptfoo's hosted service", or "Offline mode only, by choice" or "because the machine is offline".
+- **What the network costs:** for an offline assessment, one line from each listed tool's `offline.effect` in `lib/tools/<tool>.yaml`.
+- **The target's gaps:** copy them from the `# Gaps` comments in `target.yaml`.
+- **The machine's gaps:** copy them from `environment.yaml` → `gaps`, for example "Trivy not installed: no image or Dockerfile scans."
+
+## 5. Write, then plan straight away
+Summarise the settings in a few lines: name, items, size, modes, attack context, strategies, tools, and anything an offline run won't cover (from `COVERAGE.md` → Tools and the `known_issues` marked `mode: offline`). Then write `targets/<t>/assessments/<name>/assessment.yaml` with the Write tool; Claude Code's permission prompt is the approval for these settings.
+
+If the user chose to add `jailbreak:composite`, set `method.promptfoo.exclude_strategies: []` (the tool default excludes it).
+
+Go straight on to `owasp-llm-run`: it plans and asks "Run this plan?".
