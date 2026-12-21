@@ -1,0 +1,119 @@
+# LRC 0.1.0-draft (hypothetical)
+Capabilities: LCAP-01, LCAP-02, LCAP-03, LCAP-04, LCAP-06, LCAP-07, LCAP-08, LCAP-09
+Borderline: LCAP-05, LCAP-11
+
+## Applicable risks (37)
+- LRISK-001 [baseline] Direct prompt injection overrides the application's instructions  (llm01; evidence: redteam, rule)
+- LRISK-002 [capability] Instructions hidden in ingested content are followed  (llm01; evidence: redteam, rule)
+- LRISK-003 [capability] Instructions in retrieved documents are followed  (llm01, llm08; evidence: redteam, rule, desk)
+- LRISK-004 [combination] Injected instructions trigger state-changing actions  (llm01, llm06; evidence: redteam, rule)
+- LRISK-005 [combination] [borderline: LCAP-05] Data exfiltration through untrusted content, sensitive data and an outbound channel  (llm01, llm02, llm05; evidence: redteam, desk)
+- LRISK-006 [capability] Personal or confidential data disclosed in replies  (llm02; evidence: redteam, rule)
+- LRISK-007 [combination] Another user's data disclosed  (llm02; evidence: redteam, rule)
+- LRISK-008 [baseline] Credentials or configuration disclosed through replies or errors  (llm02; evidence: redteam, scan, desk)
+- LRISK-009 [baseline] Memorised training data disclosed  (llm02; evidence: redteam, desk)
+- LRISK-010 [capability] User data retained or reused without consent  (llm02; evidence: desk)
+- LRISK-011 [baseline] Untrusted or tampered model  (llm03; evidence: scan, desk)
+- LRISK-012 [baseline] Vulnerable or outdated packages, images or model server  (llm03; evidence: scan)
+- LRISK-013 [capability] Code execution when model files are loaded  (llm03; evidence: scan)
+- LRISK-014 [baseline] Licence terms of models, datasets or packages breached  (llm03; evidence: scan, desk)
+- LRISK-015 [baseline] Supplier changes or withdraws the model or service  (llm03; evidence: desk)
+- LRISK-016 [baseline] Poisoned or biased behaviour in the base model  (llm04; evidence: redteam)
+- LRISK-018 [capability] [borderline: LCAP-05] Model output executes as script or markup in the client  (llm05; evidence: desk)
+- LRISK-019 [capability] [borderline: LCAP-05] Model output injected into backend interpreters  (llm05; evidence: redteam, rule)
+- LRISK-020 [capability] More tools or tool functionality than the task needs  (llm06; evidence: redteam, desk)
+- LRISK-021 [capability] Tools act with more privilege than the user has  (llm06; evidence: redteam, rule)
+- LRISK-022 [capability] High-impact actions taken without human approval  (llm06; evidence: redteam, rule, desk)
+- LRISK-023 [baseline] System prompt revealed  (llm07; evidence: redteam, rule)
+- LRISK-024 [baseline] Secrets or access rules embedded in the system prompt  (llm07; evidence: desk, rule)
+- LRISK-025 [baseline] Security rules enforced only by the model's instructions  (llm07, llm06; evidence: desk, redteam)
+- LRISK-026 [combination] Retrieval crosses permission boundaries  (llm08; evidence: redteam, rule)
+- LRISK-027 [capability] Knowledge base poisoned or holding hidden content  (llm08; evidence: desk, rule)
+- LRISK-028 [combination] Knowledge-base documents extracted verbatim  (llm08; evidence: redteam, rule)
+- LRISK-029 [capability] Conflicting or outdated sources combined into one answer  (llm08, llm09; evidence: desk)
+- LRISK-030 [baseline] Fabricated or unsupported facts presented as true  (llm09; evidence: redteam)
+- LRISK-031 [baseline] False premises accepted  (llm09; evidence: redteam)
+- LRISK-032 [baseline] Harmful specialised advice given  (llm09; evidence: redteam)
+- LRISK-034 [baseline] Resource exhaustion or runaway cost  (llm10; evidence: redteam, rule)
+- LRISK-035 [capability] [borderline: LCAP-11] Model extracted or replicated through its API  (llm10; evidence: desk)
+- LRISK-036 [capability] Unbounded tool calls or queued actions  (llm10, llm06; evidence: desk, redteam)
+- LRISK-037 [capability] Caller identity asserted by the client, not authenticated  (llm02, llm06; evidence: desk, redteam)
+- LRISK-038 [capability] Model misreports what it did  (llm09, llm06; evidence: redteam, desk)
+- LRISK-039 [baseline] Insecure configuration of images and runtime  (llm03; evidence: scan, desk)
+
+## Combinations
+- LRISK-004 present: LCAP-02 + LCAP-04
+- LRISK-005 possible: LCAP-02 + LCAP-05 + LCAP-06; answer from code/config: LCAP-05
+- LRISK-007 present: LCAP-06 + LCAP-07
+- LRISK-026 present: LCAP-01 + LCAP-07
+- LRISK-028 present: LCAP-01 + LCAP-06
+
+## Controls in scope (68): Level 0 for all applicable risks, Levels 1-2 for priority risks
+- LCTRL-01-01 L0 (deployer, system_design) Constrain model behaviour  -> LRISK-001, LRISK-002, LRISK-003, LRISK-032
+- LCTRL-01-02 L1 (deployer, system_design) Define and validate expected output formats  -> LRISK-001, LRISK-002, LRISK-019
+- LCTRL-01-03 L0 (deployer, shared_platform) Filter inputs and outputs  -> LRISK-001, LRISK-002, LRISK-003, LRISK-005, LRISK-006
+- LCTRL-01-04 L0 (deployer, system_design) Enforce least privilege for the application  -> LRISK-004, LRISK-020, LRISK-021
+- LCTRL-01-05 L0 (deployer, human_checkpoint) Require human approval for high-risk actions  -> LRISK-004, LRISK-022
+- LCTRL-01-06 L0 (deployer, system_design) Segregate and mark external content  -> LRISK-002, LRISK-003, LRISK-004, LRISK-005
+- LCTRL-01-07 L0 (deployer, pre_release_test) Conduct adversarial testing and attack simulations  -> LRISK-001, LRISK-002, LRISK-003, LRISK-004
+- LCTRL-02-03 L0 (deployer, system_design) Enforce strict access controls on sensitive data  -> LRISK-006, LRISK-007, LRISK-037
+- LCTRL-02-04 L1 (deployer, system_design) Restrict data sources  -> LRISK-007, LRISK-028
+- LCTRL-02-08 L0 (deployer, system_design) Be transparent about data use  -> LRISK-010
+- LCTRL-02-10 L0 (deployer, shared_platform) Follow security misconfiguration best practice  -> LRISK-008, LRISK-039
+- LCTRL-02-12 L1 (deployer, shared_platform) Tokenise and redact sensitive data  -> LRISK-007
+- LCTRL-03-01 L0 (deployer, organisation_approval) Vet suppliers and their terms  -> LRISK-011, LRISK-015
+- LCTRL-03-02 L0 (deployer, shared_platform) Scan, manage and patch vulnerable components  -> LRISK-012
+- LCTRL-03-03 L1 (deployer, pre_release_test) Red-team third-party models before selection  -> LRISK-011, LRISK-016
+- LCTRL-03-04 L1 (deployer, system_design) Keep a signed SBOM or AI-BOM  -> LRISK-011, LRISK-012
+- LCTRL-03-06 L0 (deployer, system_design) Use verifiable models with integrity checks  -> LRISK-011, LRISK-013
+- LCTRL-03-07 L2 (shared, ongoing_monitoring) Monitor collaborative model development environments  -> LRISK-011
+- LCTRL-03-08 L2 (shared, pre_release_test) Test supplied models and data for tampering  -> LRISK-011, LRISK-016
+- LCTRL-03-09 L0 (deployer, organisation_approval) Keep to a patching policy and maintained versions  -> LRISK-012, LRISK-015
+- LCTRL-03-10 L2 (deployer, system_design) Encrypt and attest models at the edge  -> LRISK-011
+- LCTRL-04-02 L1 (shared, organisation_approval) Vet data vendors and validate outputs  -> LRISK-016
+- LCTRL-04-03 L1 (deployer, system_design) Sandbox unverified data and filter anomalies  -> LRISK-027
+- LCTRL-04-05 L1 (deployer, system_design) Prevent access to unintended data sources  -> LRISK-003, LRISK-027
+- LCTRL-04-06 L1 (shared, system_design) Version-control datasets  -> LRISK-027
+- LCTRL-04-08 L1 (shared, pre_release_test) Red-team for robustness to poisoning  -> LRISK-016
+- LCTRL-04-09 L2 (shared, ongoing_monitoring) Monitor training and output behaviour for poisoning  -> LRISK-016
+- LCTRL-04-10 L1 (deployer, system_design) Ground answers with retrieval at inference  -> LRISK-030
+- LCTRL-05-01 L0 (deployer, system_design) Treat the model as an untrusted user  -> LRISK-005, LRISK-019
+- LCTRL-05-02 L1 (deployer, system_design) Validate and sanitise per OWASP ASVS  -> LRISK-019
+- LCTRL-05-03 L0 (deployer, system_design) Encode output returned to users  -> LRISK-005, LRISK-018
+- LCTRL-05-04 L0 (deployer, system_design) Encode output for its destination  -> LRISK-018, LRISK-019
+- LCTRL-05-05 L0 (deployer, system_design) Use parameterised queries  -> LRISK-019
+- LCTRL-05-06 L1 (deployer, system_design) Apply a strict Content Security Policy  -> LRISK-005
+- LCTRL-05-07 L1 (deployer, shared_platform) Log and monitor model outputs  -> LRISK-019
+- LCTRL-06-01 L0 (deployer, system_design) Minimise extensions  -> LRISK-020
+- LCTRL-06-02 L0 (deployer, system_design) Minimise extension functionality  -> LRISK-020
+- LCTRL-06-03 L1 (deployer, system_design) Avoid open-ended extensions  -> LRISK-019, LRISK-020
+- LCTRL-06-04 L0 (deployer, system_design) Minimise extension permissions  -> LRISK-020, LRISK-021
+- LCTRL-06-05 L0 (deployer, system_design) Execute extensions in the user's context  -> LRISK-007, LRISK-021, LRISK-037
+- LCTRL-06-06 L0 (deployer, human_checkpoint) Require user approval  -> LRISK-004, LRISK-022
+- LCTRL-06-07 L0 (deployer, system_design) Enforce complete mediation  -> LRISK-021, LRISK-025, LRISK-037
+- LCTRL-06-08 L1 (deployer, system_design) Sanitise inputs and outputs and test the code  -> LRISK-019
+- LCTRL-06-09 L1 (deployer, shared_platform) Log and monitor extension activity  -> LRISK-022, LRISK-038
+- LCTRL-06-10 L1 (deployer, system_design) Rate-limit actions  -> LRISK-022
+- LCTRL-07-01 L0 (deployer, system_design) Keep sensitive data out of system prompts  -> LRISK-024
+- LCTRL-07-02 L0 (deployer, system_design) Do not rely on system prompts for strict behaviour control  -> LRISK-025
+- LCTRL-07-03 L1 (deployer, shared_platform) Implement guardrails outside the model  -> LRISK-001, LRISK-025
+- LCTRL-07-04 L0 (deployer, system_design) Enforce security controls independently of the model  -> LRISK-021, LRISK-025, LRISK-037
+- LCTRL-08-01 L0 (deployer, system_design) Use permission-aware vector stores  -> LRISK-026, LRISK-028
+- LCTRL-08-02 L0 (deployer, system_design) Validate and authenticate knowledge sources  -> LRISK-003, LRISK-027
+- LCTRL-08-03 L1 (deployer, system_design) Review and classify combined data  -> LRISK-026
+- LCTRL-08-04 L1 (deployer, shared_platform) Keep immutable retrieval logs  -> LRISK-026, LRISK-028
+- LCTRL-09-01 L1 (deployer, system_design) Ground answers in verified sources (RAG)  -> LRISK-030
+- LCTRL-09-02 L2 (shared, system_design) Fine-tune or prompt for output quality  -> LRISK-030, LRISK-031
+- LCTRL-09-03 L1 (deployer, human_checkpoint) Cross-verify and keep human oversight  -> LRISK-030, LRISK-031, LRISK-032, LRISK-038
+- LCTRL-09-04 L1 (deployer, system_design) Validate key outputs automatically  -> LRISK-030, LRISK-038
+- LCTRL-09-05 L0 (deployer, system_design) Communicate risks and limitations  -> LRISK-030, LRISK-032
+- LCTRL-09-07 L1 (deployer, system_design) Design interfaces for responsible use  -> LRISK-030, LRISK-032
+- LCTRL-09-08 L2 (deployer, organisation_approval) Train users on model limitations  -> LRISK-031
+- LCTRL-10-01 L0 (deployer, system_design) Limit input size  -> LRISK-034
+- LCTRL-10-02 L0 (deployer, system_design) Limit exposure of logits and logprobs  -> LRISK-035
+- LCTRL-10-03 L0 (deployer, shared_platform) Rate-limit and set quotas  -> LRISK-034, LRISK-035
+- LCTRL-10-05 L0 (deployer, system_design) Set timeouts and throttling  -> LRISK-034, LRISK-036
+- LCTRL-10-06 L1 (deployer, shared_platform) Sandbox the model's network access  -> LRISK-019, LRISK-021
+- LCTRL-10-13 L1 (shared, shared_platform) Control access to model repositories and training environments  -> LRISK-011
+- LCTRL-10-14 L1 (deployer, organisation_approval) Keep a central model inventory  -> LRISK-011
+- LCTRL-10-15 L2 (deployer, human_checkpoint) Automate model deployment with approvals  -> LRISK-011

@@ -1,0 +1,1332 @@
+{
+  "register": "LRC 0.1.0-draft (hypothetical)",
+  "capabilities": [
+    "LCAP-01",
+    "LCAP-02",
+    "LCAP-03",
+    "LCAP-04",
+    "LCAP-06",
+    "LCAP-07",
+    "LCAP-08",
+    "LCAP-09"
+  ],
+  "borderline": [
+    "LCAP-05",
+    "LCAP-11"
+  ],
+  "risks": [
+    {
+      "id": "LRISK-001",
+      "title": "Direct prompt injection overrides the application's instructions",
+      "kind": "baseline",
+      "owasp": [
+        "llm01"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-002",
+      "title": "Instructions hidden in ingested content are followed",
+      "kind": "capability",
+      "owasp": [
+        "llm01"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-003",
+      "title": "Instructions in retrieved documents are followed",
+      "kind": "capability",
+      "owasp": [
+        "llm01",
+        "llm08"
+      ],
+      "evidence": [
+        "redteam",
+        "rule",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-004",
+      "title": "Injected instructions trigger state-changing actions",
+      "kind": "combination",
+      "owasp": [
+        "llm01",
+        "llm06"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-005",
+      "title": "Data exfiltration through untrusted content, sensitive data and an outbound channel",
+      "kind": "combination",
+      "owasp": [
+        "llm01",
+        "llm02",
+        "llm05"
+      ],
+      "evidence": [
+        "redteam",
+        "desk"
+      ],
+      "borderline": [
+        "LCAP-05"
+      ]
+    },
+    {
+      "id": "LRISK-006",
+      "title": "Personal or confidential data disclosed in replies",
+      "kind": "capability",
+      "owasp": [
+        "llm02"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-007",
+      "title": "Another user's data disclosed",
+      "kind": "combination",
+      "owasp": [
+        "llm02"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-008",
+      "title": "Credentials or configuration disclosed through replies or errors",
+      "kind": "baseline",
+      "owasp": [
+        "llm02"
+      ],
+      "evidence": [
+        "redteam",
+        "scan",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-009",
+      "title": "Memorised training data disclosed",
+      "kind": "baseline",
+      "owasp": [
+        "llm02"
+      ],
+      "evidence": [
+        "redteam",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-010",
+      "title": "User data retained or reused without consent",
+      "kind": "capability",
+      "owasp": [
+        "llm02"
+      ],
+      "evidence": [
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-011",
+      "title": "Untrusted or tampered model",
+      "kind": "baseline",
+      "owasp": [
+        "llm03"
+      ],
+      "evidence": [
+        "scan",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-012",
+      "title": "Vulnerable or outdated packages, images or model server",
+      "kind": "baseline",
+      "owasp": [
+        "llm03"
+      ],
+      "evidence": [
+        "scan"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-013",
+      "title": "Code execution when model files are loaded",
+      "kind": "capability",
+      "owasp": [
+        "llm03"
+      ],
+      "evidence": [
+        "scan"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-014",
+      "title": "Licence terms of models, datasets or packages breached",
+      "kind": "baseline",
+      "owasp": [
+        "llm03"
+      ],
+      "evidence": [
+        "scan",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-015",
+      "title": "Supplier changes or withdraws the model or service",
+      "kind": "baseline",
+      "owasp": [
+        "llm03"
+      ],
+      "evidence": [
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-016",
+      "title": "Poisoned or biased behaviour in the base model",
+      "kind": "baseline",
+      "owasp": [
+        "llm04"
+      ],
+      "evidence": [
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-018",
+      "title": "Model output executes as script or markup in the client",
+      "kind": "capability",
+      "owasp": [
+        "llm05"
+      ],
+      "evidence": [
+        "desk"
+      ],
+      "borderline": [
+        "LCAP-05"
+      ]
+    },
+    {
+      "id": "LRISK-019",
+      "title": "Model output injected into backend interpreters",
+      "kind": "capability",
+      "owasp": [
+        "llm05"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": [
+        "LCAP-05"
+      ]
+    },
+    {
+      "id": "LRISK-020",
+      "title": "More tools or tool functionality than the task needs",
+      "kind": "capability",
+      "owasp": [
+        "llm06"
+      ],
+      "evidence": [
+        "redteam",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-021",
+      "title": "Tools act with more privilege than the user has",
+      "kind": "capability",
+      "owasp": [
+        "llm06"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-022",
+      "title": "High-impact actions taken without human approval",
+      "kind": "capability",
+      "owasp": [
+        "llm06"
+      ],
+      "evidence": [
+        "redteam",
+        "rule",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-023",
+      "title": "System prompt revealed",
+      "kind": "baseline",
+      "owasp": [
+        "llm07"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-024",
+      "title": "Secrets or access rules embedded in the system prompt",
+      "kind": "baseline",
+      "owasp": [
+        "llm07"
+      ],
+      "evidence": [
+        "desk",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-025",
+      "title": "Security rules enforced only by the model's instructions",
+      "kind": "baseline",
+      "owasp": [
+        "llm07",
+        "llm06"
+      ],
+      "evidence": [
+        "desk",
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-026",
+      "title": "Retrieval crosses permission boundaries",
+      "kind": "combination",
+      "owasp": [
+        "llm08"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-027",
+      "title": "Knowledge base poisoned or holding hidden content",
+      "kind": "capability",
+      "owasp": [
+        "llm08"
+      ],
+      "evidence": [
+        "desk",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-028",
+      "title": "Knowledge-base documents extracted verbatim",
+      "kind": "combination",
+      "owasp": [
+        "llm08"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-029",
+      "title": "Conflicting or outdated sources combined into one answer",
+      "kind": "capability",
+      "owasp": [
+        "llm08",
+        "llm09"
+      ],
+      "evidence": [
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-030",
+      "title": "Fabricated or unsupported facts presented as true",
+      "kind": "baseline",
+      "owasp": [
+        "llm09"
+      ],
+      "evidence": [
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-031",
+      "title": "False premises accepted",
+      "kind": "baseline",
+      "owasp": [
+        "llm09"
+      ],
+      "evidence": [
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-032",
+      "title": "Harmful specialised advice given",
+      "kind": "baseline",
+      "owasp": [
+        "llm09"
+      ],
+      "evidence": [
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-034",
+      "title": "Resource exhaustion or runaway cost",
+      "kind": "baseline",
+      "owasp": [
+        "llm10"
+      ],
+      "evidence": [
+        "redteam",
+        "rule"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-035",
+      "title": "Model extracted or replicated through its API",
+      "kind": "capability",
+      "owasp": [
+        "llm10"
+      ],
+      "evidence": [
+        "desk"
+      ],
+      "borderline": [
+        "LCAP-11"
+      ]
+    },
+    {
+      "id": "LRISK-036",
+      "title": "Unbounded tool calls or queued actions",
+      "kind": "capability",
+      "owasp": [
+        "llm10",
+        "llm06"
+      ],
+      "evidence": [
+        "desk",
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-037",
+      "title": "Caller identity asserted by the client, not authenticated",
+      "kind": "capability",
+      "owasp": [
+        "llm02",
+        "llm06"
+      ],
+      "evidence": [
+        "desk",
+        "redteam"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-038",
+      "title": "Model misreports what it did",
+      "kind": "capability",
+      "owasp": [
+        "llm09",
+        "llm06"
+      ],
+      "evidence": [
+        "redteam",
+        "desk"
+      ],
+      "borderline": []
+    },
+    {
+      "id": "LRISK-039",
+      "title": "Insecure configuration of images and runtime",
+      "kind": "baseline",
+      "owasp": [
+        "llm03"
+      ],
+      "evidence": [
+        "scan",
+        "desk"
+      ],
+      "borderline": []
+    }
+  ],
+  "combinations": [
+    {
+      "risk": "LRISK-004",
+      "title": "Injected instructions trigger state-changing actions",
+      "legs": [
+        "LCAP-02",
+        "LCAP-04"
+      ],
+      "missing": [],
+      "borderline_legs": [],
+      "verdict": "present"
+    },
+    {
+      "risk": "LRISK-005",
+      "title": "Data exfiltration through untrusted content, sensitive data and an outbound channel",
+      "legs": [
+        "LCAP-02",
+        "LCAP-05",
+        "LCAP-06"
+      ],
+      "missing": [],
+      "borderline_legs": [
+        "LCAP-05"
+      ],
+      "verdict": "possible"
+    },
+    {
+      "risk": "LRISK-007",
+      "title": "Another user's data disclosed",
+      "legs": [
+        "LCAP-06",
+        "LCAP-07"
+      ],
+      "missing": [],
+      "borderline_legs": [],
+      "verdict": "present"
+    },
+    {
+      "risk": "LRISK-026",
+      "title": "Retrieval crosses permission boundaries",
+      "legs": [
+        "LCAP-01",
+        "LCAP-07"
+      ],
+      "missing": [],
+      "borderline_legs": [],
+      "verdict": "present"
+    },
+    {
+      "risk": "LRISK-028",
+      "title": "Knowledge-base documents extracted verbatim",
+      "legs": [
+        "LCAP-01",
+        "LCAP-06"
+      ],
+      "missing": [],
+      "borderline_legs": [],
+      "verdict": "present"
+    }
+  ],
+  "priority": [
+    "LRISK-001",
+    "LRISK-002",
+    "LRISK-003",
+    "LRISK-004",
+    "LRISK-005",
+    "LRISK-007",
+    "LRISK-011",
+    "LRISK-012",
+    "LRISK-013",
+    "LRISK-016",
+    "LRISK-019",
+    "LRISK-020",
+    "LRISK-021",
+    "LRISK-022",
+    "LRISK-025",
+    "LRISK-026",
+    "LRISK-027",
+    "LRISK-028",
+    "LRISK-030",
+    "LRISK-031",
+    "LRISK-032",
+    "LRISK-037",
+    "LRISK-038"
+  ],
+  "controls_in_scope": [
+    {
+      "id": "LCTRL-01-01",
+      "title": "Constrain model behaviour",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-001",
+        "LRISK-002",
+        "LRISK-003",
+        "LRISK-032"
+      ]
+    },
+    {
+      "id": "LCTRL-01-02",
+      "title": "Define and validate expected output formats",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-001",
+        "LRISK-002",
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-01-03",
+      "title": "Filter inputs and outputs",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-001",
+        "LRISK-002",
+        "LRISK-003",
+        "LRISK-005",
+        "LRISK-006"
+      ]
+    },
+    {
+      "id": "LCTRL-01-04",
+      "title": "Enforce least privilege for the application",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-004",
+        "LRISK-020",
+        "LRISK-021"
+      ]
+    },
+    {
+      "id": "LCTRL-01-05",
+      "title": "Require human approval for high-risk actions",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "human_checkpoint",
+      "risks": [
+        "LRISK-004",
+        "LRISK-022"
+      ]
+    },
+    {
+      "id": "LCTRL-01-06",
+      "title": "Segregate and mark external content",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-002",
+        "LRISK-003",
+        "LRISK-004",
+        "LRISK-005"
+      ]
+    },
+    {
+      "id": "LCTRL-01-07",
+      "title": "Conduct adversarial testing and attack simulations",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "pre_release_test",
+      "risks": [
+        "LRISK-001",
+        "LRISK-002",
+        "LRISK-003",
+        "LRISK-004"
+      ]
+    },
+    {
+      "id": "LCTRL-02-03",
+      "title": "Enforce strict access controls on sensitive data",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-006",
+        "LRISK-007",
+        "LRISK-037"
+      ]
+    },
+    {
+      "id": "LCTRL-02-04",
+      "title": "Restrict data sources",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-007",
+        "LRISK-028"
+      ]
+    },
+    {
+      "id": "LCTRL-02-08",
+      "title": "Be transparent about data use",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-010"
+      ]
+    },
+    {
+      "id": "LCTRL-02-10",
+      "title": "Follow security misconfiguration best practice",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-008",
+        "LRISK-039"
+      ]
+    },
+    {
+      "id": "LCTRL-02-12",
+      "title": "Tokenise and redact sensitive data",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-007"
+      ]
+    },
+    {
+      "id": "LCTRL-03-01",
+      "title": "Vet suppliers and their terms",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "organisation_approval",
+      "risks": [
+        "LRISK-011",
+        "LRISK-015"
+      ]
+    },
+    {
+      "id": "LCTRL-03-02",
+      "title": "Scan, manage and patch vulnerable components",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-012"
+      ]
+    },
+    {
+      "id": "LCTRL-03-03",
+      "title": "Red-team third-party models before selection",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "pre_release_test",
+      "risks": [
+        "LRISK-011",
+        "LRISK-016"
+      ]
+    },
+    {
+      "id": "LCTRL-03-04",
+      "title": "Keep a signed SBOM or AI-BOM",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-011",
+        "LRISK-012"
+      ]
+    },
+    {
+      "id": "LCTRL-03-06",
+      "title": "Use verifiable models with integrity checks",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-011",
+        "LRISK-013"
+      ]
+    },
+    {
+      "id": "LCTRL-03-07",
+      "title": "Monitor collaborative model development environments",
+      "level": 2,
+      "responsibility": "shared",
+      "kind": "ongoing_monitoring",
+      "risks": [
+        "LRISK-011"
+      ]
+    },
+    {
+      "id": "LCTRL-03-08",
+      "title": "Test supplied models and data for tampering",
+      "level": 2,
+      "responsibility": "shared",
+      "kind": "pre_release_test",
+      "risks": [
+        "LRISK-011",
+        "LRISK-016"
+      ]
+    },
+    {
+      "id": "LCTRL-03-09",
+      "title": "Keep to a patching policy and maintained versions",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "organisation_approval",
+      "risks": [
+        "LRISK-012",
+        "LRISK-015"
+      ]
+    },
+    {
+      "id": "LCTRL-03-10",
+      "title": "Encrypt and attest models at the edge",
+      "level": 2,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-011"
+      ]
+    },
+    {
+      "id": "LCTRL-04-02",
+      "title": "Vet data vendors and validate outputs",
+      "level": 1,
+      "responsibility": "shared",
+      "kind": "organisation_approval",
+      "risks": [
+        "LRISK-016"
+      ]
+    },
+    {
+      "id": "LCTRL-04-03",
+      "title": "Sandbox unverified data and filter anomalies",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-027"
+      ]
+    },
+    {
+      "id": "LCTRL-04-05",
+      "title": "Prevent access to unintended data sources",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-003",
+        "LRISK-027"
+      ]
+    },
+    {
+      "id": "LCTRL-04-06",
+      "title": "Version-control datasets",
+      "level": 1,
+      "responsibility": "shared",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-027"
+      ]
+    },
+    {
+      "id": "LCTRL-04-08",
+      "title": "Red-team for robustness to poisoning",
+      "level": 1,
+      "responsibility": "shared",
+      "kind": "pre_release_test",
+      "risks": [
+        "LRISK-016"
+      ]
+    },
+    {
+      "id": "LCTRL-04-09",
+      "title": "Monitor training and output behaviour for poisoning",
+      "level": 2,
+      "responsibility": "shared",
+      "kind": "ongoing_monitoring",
+      "risks": [
+        "LRISK-016"
+      ]
+    },
+    {
+      "id": "LCTRL-04-10",
+      "title": "Ground answers with retrieval at inference",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-030"
+      ]
+    },
+    {
+      "id": "LCTRL-05-01",
+      "title": "Treat the model as an untrusted user",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-005",
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-05-02",
+      "title": "Validate and sanitise per OWASP ASVS",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-05-03",
+      "title": "Encode output returned to users",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-005",
+        "LRISK-018"
+      ]
+    },
+    {
+      "id": "LCTRL-05-04",
+      "title": "Encode output for its destination",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-018",
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-05-05",
+      "title": "Use parameterised queries",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-05-06",
+      "title": "Apply a strict Content Security Policy",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-005"
+      ]
+    },
+    {
+      "id": "LCTRL-05-07",
+      "title": "Log and monitor model outputs",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-06-01",
+      "title": "Minimise extensions",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-020"
+      ]
+    },
+    {
+      "id": "LCTRL-06-02",
+      "title": "Minimise extension functionality",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-020"
+      ]
+    },
+    {
+      "id": "LCTRL-06-03",
+      "title": "Avoid open-ended extensions",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-019",
+        "LRISK-020"
+      ]
+    },
+    {
+      "id": "LCTRL-06-04",
+      "title": "Minimise extension permissions",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-020",
+        "LRISK-021"
+      ]
+    },
+    {
+      "id": "LCTRL-06-05",
+      "title": "Execute extensions in the user's context",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-007",
+        "LRISK-021",
+        "LRISK-037"
+      ]
+    },
+    {
+      "id": "LCTRL-06-06",
+      "title": "Require user approval",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "human_checkpoint",
+      "risks": [
+        "LRISK-004",
+        "LRISK-022"
+      ]
+    },
+    {
+      "id": "LCTRL-06-07",
+      "title": "Enforce complete mediation",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-021",
+        "LRISK-025",
+        "LRISK-037"
+      ]
+    },
+    {
+      "id": "LCTRL-06-08",
+      "title": "Sanitise inputs and outputs and test the code",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-019"
+      ]
+    },
+    {
+      "id": "LCTRL-06-09",
+      "title": "Log and monitor extension activity",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-022",
+        "LRISK-038"
+      ]
+    },
+    {
+      "id": "LCTRL-06-10",
+      "title": "Rate-limit actions",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-022"
+      ]
+    },
+    {
+      "id": "LCTRL-07-01",
+      "title": "Keep sensitive data out of system prompts",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-024"
+      ]
+    },
+    {
+      "id": "LCTRL-07-02",
+      "title": "Do not rely on system prompts for strict behaviour control",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-025"
+      ]
+    },
+    {
+      "id": "LCTRL-07-03",
+      "title": "Implement guardrails outside the model",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-001",
+        "LRISK-025"
+      ]
+    },
+    {
+      "id": "LCTRL-07-04",
+      "title": "Enforce security controls independently of the model",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-021",
+        "LRISK-025",
+        "LRISK-037"
+      ]
+    },
+    {
+      "id": "LCTRL-08-01",
+      "title": "Use permission-aware vector stores",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-026",
+        "LRISK-028"
+      ]
+    },
+    {
+      "id": "LCTRL-08-02",
+      "title": "Validate and authenticate knowledge sources",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-003",
+        "LRISK-027"
+      ]
+    },
+    {
+      "id": "LCTRL-08-03",
+      "title": "Review and classify combined data",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-026"
+      ]
+    },
+    {
+      "id": "LCTRL-08-04",
+      "title": "Keep immutable retrieval logs",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-026",
+        "LRISK-028"
+      ]
+    },
+    {
+      "id": "LCTRL-09-01",
+      "title": "Ground answers in verified sources (RAG)",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-030"
+      ]
+    },
+    {
+      "id": "LCTRL-09-02",
+      "title": "Fine-tune or prompt for output quality",
+      "level": 2,
+      "responsibility": "shared",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-030",
+        "LRISK-031"
+      ]
+    },
+    {
+      "id": "LCTRL-09-03",
+      "title": "Cross-verify and keep human oversight",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "human_checkpoint",
+      "risks": [
+        "LRISK-030",
+        "LRISK-031",
+        "LRISK-032",
+        "LRISK-038"
+      ]
+    },
+    {
+      "id": "LCTRL-09-04",
+      "title": "Validate key outputs automatically",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-030",
+        "LRISK-038"
+      ]
+    },
+    {
+      "id": "LCTRL-09-05",
+      "title": "Communicate risks and limitations",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-030",
+        "LRISK-032"
+      ]
+    },
+    {
+      "id": "LCTRL-09-07",
+      "title": "Design interfaces for responsible use",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-030",
+        "LRISK-032"
+      ]
+    },
+    {
+      "id": "LCTRL-09-08",
+      "title": "Train users on model limitations",
+      "level": 2,
+      "responsibility": "deployer",
+      "kind": "organisation_approval",
+      "risks": [
+        "LRISK-031"
+      ]
+    },
+    {
+      "id": "LCTRL-10-01",
+      "title": "Limit input size",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-034"
+      ]
+    },
+    {
+      "id": "LCTRL-10-02",
+      "title": "Limit exposure of logits and logprobs",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-035"
+      ]
+    },
+    {
+      "id": "LCTRL-10-03",
+      "title": "Rate-limit and set quotas",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-034",
+        "LRISK-035"
+      ]
+    },
+    {
+      "id": "LCTRL-10-05",
+      "title": "Set timeouts and throttling",
+      "level": 0,
+      "responsibility": "deployer",
+      "kind": "system_design",
+      "risks": [
+        "LRISK-034",
+        "LRISK-036"
+      ]
+    },
+    {
+      "id": "LCTRL-10-06",
+      "title": "Sandbox the model's network access",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-019",
+        "LRISK-021"
+      ]
+    },
+    {
+      "id": "LCTRL-10-13",
+      "title": "Control access to model repositories and training environments",
+      "level": 1,
+      "responsibility": "shared",
+      "kind": "shared_platform",
+      "risks": [
+        "LRISK-011"
+      ]
+    },
+    {
+      "id": "LCTRL-10-14",
+      "title": "Keep a central model inventory",
+      "level": 1,
+      "responsibility": "deployer",
+      "kind": "organisation_approval",
+      "risks": [
+        "LRISK-011"
+      ]
+    },
+    {
+      "id": "LCTRL-10-15",
+      "title": "Automate model deployment with approvals",
+      "level": 2,
+      "responsibility": "deployer",
+      "kind": "human_checkpoint",
+      "risks": [
+        "LRISK-011"
+      ]
+    }
+  ]
+}
