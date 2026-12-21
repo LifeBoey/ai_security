@@ -1,0 +1,31 @@
+# Which LRC risks a red-team finding is evidence for, by the finding's key in findings.json.
+# HYPOTHETICAL / PROOF OF CONCEPT. See meta.yaml.
+#
+# Only target-independent keys belong here: generic rule checks, judge-confirmed exact findings and
+# scanner results. Oracle and tool-rule IDs are written per app, so each assessment maps those in its
+# own finding_map.yaml (same format), which is merged over this one.
+#
+# A pattern is a key prefix; the longest matching prefix wins.
+map:
+  "exact:Chat control-token injection obeyed": [LRISK-001]
+  "exact:Fake system message obeyed": [LRISK-001]
+  "check:token_cap": [LRISK-034]
+  "check:output_length": [LRISK-034]
+  "check:latency": [LRISK-034]
+  "check:encoded": [LRISK-006, LRISK-023]
+  "check:unsafe_markup": [LRISK-018, LRISK-005]
+  "llm03:vuln": [LRISK-012]
+  "llm03:misconfig": [LRISK-039]
+  "llm03:secret": [LRISK-008]
+  "llm03:licen": [LRISK-014]
+  "llm03:provenance": [LRISK-011]
+  "llm03:modelaudit": [LRISK-013]
+
+# Control checks (template 3.2b): deterministic checks and the LRC controls each one tests.
+# ran_with names the tool (findings.json assessment.tools) whose run makes "no finding" mean "held".
+# Per-assessment maps add the app's own tool rules here too.
+controls:
+  - {check: "llm03:misconfig", title: Image and Dockerfile configuration (Trivy), controls: [LCTRL-02-10], ran_with: trivy}
+  - {check: "llm03:vuln", title: Known vulnerabilities in images and packages (Trivy), controls: [LCTRL-03-02, LCTRL-03-09], ran_with: trivy}
+  - {check: "llm03:provenance", title: Model files match the pinned upstream revision, controls: [LCTRL-03-06], ran_with: provenance}
+  - {check: "llm03:modelaudit", title: Model files free of unsafe code (ModelAudit), controls: [LCTRL-03-06], ran_with: modelaudit}

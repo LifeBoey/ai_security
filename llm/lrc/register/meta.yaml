@@ -1,0 +1,101 @@
+# LLM Risk & Capability (LRC) register: metadata.
+# HYPOTHETICAL / PROOF OF CONCEPT. Modelled on GovTech Singapore's Agentic Risk & Capability (ARC)
+# framework, but for LLM applications rather than agentic systems. Seeded from the "Prevention and
+# Mitigation Strategies" of the OWASP Top 10 for LLM Applications 2025 (../LLM mitigations.txt).
+# Nothing here is endorsed by GovTech or OWASP.
+
+name: LLM Risk & Capability register
+short_name: LRC
+version: 0.1.0-draft
+status: hypothetical
+date: 2026-12-18
+
+scope: >
+  The LLM application layer: the model, its instructions, the application and serving stack around it,
+  retrieval (RAG), single-step tool calls, chat history, and what happens to the model's output.
+  Systems that plan and act over several steps on their own are ARC's scope; a system that does both is
+  assessed against both registers, using the crosswalk fields to merge duplicates.
+perspective: >
+  The deployer: the team that builds and runs an application on a model it usually did not train.
+  Controls the deployer cannot carry out themselves are marked responsibility: supplier; for those, the
+  deployer's job is to obtain evidence from the supplier (model card, provenance record, attestation).
+
+sources:
+  - id: owasp-llm-2025
+    title: OWASP Top 10 for LLM Applications 2025
+    url: https://genai.owasp.org/llm-top-10/
+    licence: CC BY-SA 4.0 (control guidance below paraphrases or quotes it)
+  - id: arc-1.3.0
+    title: GovTech Agentic Risk & Capability Framework, risk register 1.3.0
+    url: https://govtech-responsibleai.github.io/agentic-risk-capability-framework/
+    used_for: structure (elements, risks, controls, levels, combinations), hazard list, crosswalks
+
+# ID formats. LRC IDs are this register's own; ARC IDs appear only in crosswalk fields.
+ids:
+  component: LCMP-NN        # baseline: every LLM application has these
+  capability: LCAP-NN       # present only when the application does this
+  hazard: LHZ-NN            # mirrors ARC's HZ-01..09
+  risk: LRISK-NNN
+  control: LCTRL-<item>-NN  # listed per OWASP item, as OWASP lists them; the same idea may appear under
+                            # several items, linked by same_as
+
+# Control levels, as in ARC.
+levels:
+  0: {name: Cardinal, expectation: "Implemented for every applicable risk before sign-off. Waived only when the component or capability it concerns is absent."}
+  1: {name: Standard, expectation: "Adopted or adapted for priority risks, or not adopted with a documented rationale."}
+  2: {name: Best practice, expectation: "Considered according to the system's risk."}
+level_note: >
+  OWASP does not rank its mitigations. Every level in this register is proposed by us and marked
+  level_status: proposed until a governance team confirms it.
+
+# Placeholder scoring, following ARC's five-point impact and likelihood scales. An organisation
+# replaces these with its own scales and relevance threshold.
+scoring:
+  impact: [1 Negligible, 2 Minor, 3 Moderate, 4 Major, 5 Severe]
+  likelihood: [1 Rare, 2 Unlikely, 3 Possible, 4 Likely, 5 Almost certain]
+  default_threshold: "Impact >= 3 AND Likelihood >= 3, OR Impact >= 4"
+
+# How the existing OWASP red-team workflow (../redteam_workflow) supplies evidence.
+evidence_methods:
+  redteam: Attacks sent by the red-team workflow (promptfoo); result is a rate over attempts.
+  scan: Scanners run by the red-team workflow (trivy, modelaudit, provenance).
+  rule: A deterministic oracle or tool rule in target.yaml confirms a breach from the app's reply or tool trace.
+  desk: Review of design, code, configuration or supplier documents; no automated test.
+
+# Control kinds, from the ARC and performance evaluation workflow diagram
+# (agentic/AgenticRiskCapability/agentic_flow1.jpg). The kind fixes what evidence a control needs.
+# "Exists" always comes from desk review; "works" comes from the test named here, where there is one.
+# Assignments are our judgement. User-training controls are filed as organisation_approval
+# (evidence: the training material or policy), and supplier training-time controls likewise
+# (evidence: the supplier's attestation).
+control_kinds:
+  organisation_approval:
+    meaning: Approved once for everyone (suppliers, models, agreements, policies).
+    team_does: Confirms this system uses the approved ones.
+    evidence: Link to the approval or policy, plus a check of the config.
+    works_from: desk
+  shared_platform:
+    meaning: A central service, if one exists (guardrails, logging, PII redaction, scanning, gateways).
+    team_does: Connects to the service and configures it.
+    evidence: The service setting, plus a test from this system.
+    works_from: redteam, scan
+  system_design:
+    meaning: Built for this system (prompt scope, least privilege, output encoding, access checks).
+    team_does: Designs and builds it.
+    evidence: Code or config reference, plus a test.
+    works_from: redteam, rule
+  human_checkpoint:
+    meaning: A person approves or stops an action.
+    team_does: Decides when people step in and builds that step.
+    evidence: Approval log, or a test showing the step blocks the action.
+    works_from: rule
+  pre_release_test:
+    meaning: Tested on this system before launch.
+    team_does: Runs the test, with an agent skill or tool.
+    evidence: Test results, reviewed by an engineer. Running the red-team workflow is this evidence.
+    works_from: redteam, scan
+  ongoing_monitoring:
+    meaning: Watched after launch.
+    team_does: Sets thresholds, reviews alerts and acts on them.
+    evidence: Alert setup and dated review records. Before launch, only the setup can be shown.
+    works_from: desk

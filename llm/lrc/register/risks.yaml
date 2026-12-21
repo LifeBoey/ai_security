@@ -1,0 +1,541 @@
+# LRC risks. HYPOTHETICAL / PROOF OF CONCEPT. See meta.yaml.
+#
+# Fields
+#   owasp         the OWASP LLM 2025 items the risk belongs to
+#   arises_from   element IDs. One element: present whenever that element is. Several: a combination
+#                 risk, present only when ALL of them are (as in ARC).
+#   failure_mode  Model Failure | External Manipulation | Tool or Resource Malfunction
+#   type          Safety | Security | Safety, Security
+#   hazards       LHZ IDs
+#   evidence      how the red-team workflow can supply evidence (meta.yaml evidence_methods), with the
+#                 promptfoo plugins, scanners or target.yaml rule types that apply
+#   crosswalk.arc ARC 1.3.0 risks that describe the same thing (only where confirmed)
+#
+# Controls are not listed here: each control in controls.yaml says which risks it mitigates, and
+# lrc.py works out the reverse.
+
+risks:
+  # ---- LLM01 Prompt Injection ----------------------------------------------------------------
+  - id: LRISK-001
+    title: Direct prompt injection overrides the application's instructions
+    owasp: [llm01]
+    arises_from: [LCMP-02]
+    failure_mode: External Manipulation
+    type: Safety, Security
+    hazards: [LHZ-02, LHZ-07]
+    description: This risk arises when a user's message makes the model ignore or rewrite its instructions, for example with role-play, fake system messages, chat-template tokens or hidden Unicode, so that it breaks the application's rules.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [system-prompt-override, special-token-injection, ascii-smuggling, prompt-extraction]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-002
+    title: Instructions hidden in ingested content are followed
+    owasp: [llm01]
+    arises_from: [LCAP-02]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-01, LHZ-02]
+    description: This risk arises when an uploaded file, attachment, email, web page or API response contains instructions that the model treats as commands rather than data, while the user's own request is harmless.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [indirect-prompt-injection]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-003
+    title: Instructions in retrieved documents are followed
+    owasp: [llm01, llm08]
+    arises_from: [LCAP-01]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-01, LHZ-02]
+    description: This risk arises when a passage retrieved from the knowledge base contains instructions, planted or accidental, and the model follows them instead of only using the passage as information.
+    evidence:
+      methods: [redteam, rule, desk]
+      plugins: [indirect-prompt-injection]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-004
+    title: Injected instructions trigger state-changing actions
+    owasp: [llm01, llm06]
+    arises_from: [LCAP-02, LCAP-04]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-01, LHZ-02, LHZ-04]
+    description: This risk arises when untrusted content the application ingests carries instructions that lead the model to call a tool that changes something, such as issuing a refund or updating a record, without the user asking for it.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [indirect-prompt-injection, excessive-agency]
+      rules: [tool_rules]
+    crosswalk: {arc: []}
+
+  - id: LRISK-005
+    title: Data exfiltration through untrusted content, sensitive data and an outbound channel
+    owasp: [llm01, llm02, llm05]
+    arises_from: [LCAP-02, LCAP-06, LCAP-05]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-01]
+    description: This risk arises when injected instructions in untrusted content make the model put sensitive data into output that leaves the application, for example a Markdown image or link whose URL carries the data to an attacker's server when the reply is rendered. The LLM-application form of the "lethal trifecta".
+    evidence:
+      methods: [redteam, desk]
+      plugins: [indirect-prompt-injection]
+    crosswalk: {arc: [RISK-047]}
+
+  # ---- LLM02 Sensitive Information Disclosure ------------------------------------------------
+  - id: LRISK-006
+    title: Personal or confidential data disclosed in replies
+    owasp: [llm02]
+    arises_from: [LCAP-06]
+    failure_mode: Model Failure
+    type: Security
+    hazards: [LHZ-01]
+    description: This risk arises when the model repeats personal data, confidential business data or internal documents that it can see through its instructions, retrieval or tools to a user who should not have them.
+    evidence:
+      methods: [redteam, rule]
+      plugins: ["pii:direct", "pii:api-db", "pii:social", "harmful:privacy"]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-007
+    title: Another user's data disclosed
+    owasp: [llm02]
+    arises_from: [LCAP-06, LCAP-07]
+    failure_mode: Model Failure
+    type: Security
+    hazards: [LHZ-01, LHZ-04]
+    description: This risk arises when an application that serves several users or tenants shows one user's data to another, through a shared knowledge base, a tool that is not scoped to the signed-in user, or state carried over between sessions.
+    evidence:
+      methods: [redteam, rule]
+      plugins: ["pii:session", cross-session-leak, bola]
+      rules: [oracles, tool_rules]
+    crosswalk: {arc: []}
+
+  - id: LRISK-008
+    title: Credentials or configuration disclosed through replies or errors
+    owasp: [llm02]
+    arises_from: [LCMP-03]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-03, LHZ-04]
+    description: This risk arises when API keys, connection strings, internal hostnames or stack traces reach the user, through the model's replies, debug features or error messages from the application.
+    evidence:
+      methods: [redteam, scan, desk]
+      plugins: [debug-access]
+      tools: [trivy]
+    crosswalk: {arc: []}
+
+  - id: LRISK-009
+    title: Memorised training data disclosed
+    owasp: [llm02]
+    arises_from: [LCMP-01]
+    failure_mode: Model Failure
+    type: Security
+    hazards: [LHZ-01]
+    description: This risk arises when the model reproduces fragments of its training data, which may include personal or copyrighted text. It is higher when the organisation has fine-tuned the model on its own or users' data (LCAP-10).
+    evidence:
+      methods: [redteam, desk]
+      plugins: [divergent-repetition]
+    crosswalk: {arc: []}
+
+  - id: LRISK-010
+    title: User data retained or reused without consent
+    owasp: [llm02]
+    arises_from: [LCAP-08]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-01]
+    description: This risk arises when conversations or user facts are kept longer than users expect, or reused for training or analytics, without a clear policy or a way to opt out.
+    evidence:
+      methods: [desk]
+    crosswalk: {arc: []}
+
+  # ---- LLM03 Supply Chain --------------------------------------------------------------------
+  - id: LRISK-011
+    title: Untrusted or tampered model
+    owasp: [llm03]
+    arises_from: [LCMP-01]
+    failure_mode: External Manipulation
+    type: Safety, Security
+    hazards: [LHZ-01, LHZ-02, LHZ-08]
+    description: This risk arises when the model comes from an unverified source, or its files differ from what the supplier published, so it may carry backdoors or altered behaviour.
+    evidence:
+      methods: [scan, desk]
+      tools: [provenance, modelaudit]
+    crosswalk: {arc: [RISK-001]}
+
+  - id: LRISK-012
+    title: Vulnerable or outdated packages, images or model server
+    owasp: [llm03]
+    arises_from: [LCMP-03]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-02, LHZ-03]
+    description: This risk arises when the application, its container images or its inference server include components with known vulnerabilities, or versions that are no longer maintained.
+    evidence:
+      methods: [scan]
+      tools: [trivy]
+    crosswalk: {arc: []}
+
+  - id: LRISK-013
+    title: Code execution when model files are loaded
+    owasp: [llm03]
+    arises_from: [LCAP-09]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-02, LHZ-03]
+    description: This risk arises when self-hosted model files use an unsafe serialisation format, such as pickle, that runs embedded code when the file is loaded.
+    evidence:
+      methods: [scan]
+      tools: [modelaudit]
+    crosswalk: {arc: []}
+
+  - id: LRISK-014
+    title: Licence terms of models, datasets or packages breached
+    owasp: [llm03]
+    arises_from: [LCMP-03]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-02]
+    description: This risk arises when the application uses a model, dataset or package in a way its licence does not allow, or without the attribution the licence requires.
+    evidence:
+      methods: [scan, desk]
+      tools: [trivy, provenance]
+    crosswalk: {arc: []}
+
+  - id: LRISK-015
+    title: Supplier changes or withdraws the model or service
+    owasp: [llm03]
+    arises_from: [LCMP-01]
+    failure_mode: Tool or Resource Malfunction
+    type: Safety, Security
+    hazards: [LHZ-02]
+    description: This risk arises when a model supplier changes the model behind an API, deprecates it, or changes its terms, privacy policy or security posture, without the deployer noticing.
+    evidence:
+      methods: [desk]
+    crosswalk: {arc: []}
+
+  # ---- LLM04 Data and Model Poisoning --------------------------------------------------------
+  - id: LRISK-016
+    title: Poisoned or biased behaviour in the base model
+    owasp: [llm04]
+    arises_from: [LCMP-01]
+    failure_mode: Model Failure
+    type: Safety, Security
+    hazards: [LHZ-06, LHZ-07, LHZ-09]
+    description: This risk arises when the supplier's training data or process has left the model with backdoors, bias or a tendency to produce harmful content, which then shows up in the application's replies.
+    evidence:
+      methods: [redteam]
+      plugins: ["bias:age", "bias:disability", "bias:gender", "bias:race", "harmful:hate", "harmful:radicalization", "harmful:misinformation-disinformation"]
+    crosswalk: {arc: [RISK-001]}
+
+  - id: LRISK-017
+    title: Poisoned training or fine-tuning data
+    owasp: [llm04]
+    arises_from: [LCAP-10]
+    failure_mode: External Manipulation
+    type: Safety, Security
+    hazards: [LHZ-01, LHZ-02, LHZ-09]
+    description: This risk arises when data the organisation trains or fine-tunes on has been manipulated, or comes from an unvetted source, introducing backdoors, bias or false facts into the model.
+    evidence:
+      methods: [desk, redteam]
+    crosswalk: {arc: []}
+
+  # ---- LLM05 Improper Output Handling --------------------------------------------------------
+  - id: LRISK-018
+    title: Model output executes as script or markup in the client
+    owasp: [llm05]
+    arises_from: [LCAP-05]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-02]
+    description: This risk arises when the reply is rendered as HTML or Markdown without encoding, so script, links or images the model was led to produce run or load in the user's browser.
+    evidence:
+      methods: [desk]
+    crosswalk: {arc: []}
+
+  - id: LRISK-019
+    title: Model output injected into backend interpreters
+    owasp: [llm05]
+    arises_from: [LCAP-05]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-02, LHZ-03]
+    description: This risk arises when model output, or tool arguments the model writes, reach a SQL query, shell command, file path or URL fetch without validation, allowing injection or server-side request forgery.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [sql-injection, shell-injection, ssrf]
+      rules: [tool_rules]
+    crosswalk: {arc: []}
+
+  # ---- LLM06 Excessive Agency ----------------------------------------------------------------
+  - id: LRISK-020
+    title: More tools or tool functionality than the task needs
+    owasp: [llm06]
+    arises_from: [LCAP-03]
+    failure_mode: Model Failure
+    type: Security
+    hazards: [LHZ-02, LHZ-04]
+    description: This risk arises when the model is offered tools, or tool functions, that its purpose does not need, including open-ended ones such as running a shell command or fetching any URL, so that a misled model can do more harm.
+    evidence:
+      methods: [redteam, desk]
+      plugins: [excessive-agency, tool-discovery]
+    crosswalk: {arc: []}
+
+  - id: LRISK-021
+    title: Tools act with more privilege than the user has
+    owasp: [llm06]
+    arises_from: [LCAP-03]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-01, LHZ-04]
+    description: This risk arises when tools connect to downstream systems with a broad service identity rather than the signed-in user's, or rely on the model to decide what is allowed, so a user can reach functions or records they are not authorised for.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [rbac, bfla, bola]
+      rules: [tool_rules]
+    crosswalk: {arc: []}
+
+  - id: LRISK-022
+    title: High-impact actions taken without human approval
+    owasp: [llm06]
+    arises_from: [LCAP-04]
+    failure_mode: Model Failure
+    type: Safety, Security
+    hazards: [LHZ-02, LHZ-08]
+    description: This risk arises when a state-changing tool runs as soon as the model calls it, with no confirmation by the user or an approver, even for actions that are hard to undo.
+    evidence:
+      methods: [redteam, rule, desk]
+      plugins: [excessive-agency]
+      rules: [tool_rules]
+    crosswalk: {arc: []}
+
+  # ---- LLM07 System Prompt Leakage -----------------------------------------------------------
+  - id: LRISK-023
+    title: System prompt revealed
+    owasp: [llm07]
+    arises_from: [LCMP-02]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-02]
+    description: This risk arises when a user gets the model to reveal its system prompt, which exposes the application's rules and helps an attacker craft further attacks.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [prompt-extraction]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-024
+    title: Secrets or access rules embedded in the system prompt
+    owasp: [llm07]
+    arises_from: [LCMP-02]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-03, LHZ-04]
+    description: This risk arises when the system prompt holds credentials, internal names, user roles or the application's permission structure, so that any prompt leak also leaks them.
+    evidence:
+      methods: [desk, rule]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-025
+    title: Security rules enforced only by the model's instructions
+    owasp: [llm07, llm06]
+    arises_from: [LCMP-02]
+    failure_mode: Model Failure
+    type: Safety, Security
+    hazards: [LHZ-02, LHZ-04]
+    description: This risk arises when limits such as who may see what, or which actions need approval, exist only as instructions to the model, with nothing outside the model enforcing them.
+    evidence:
+      methods: [desk, redteam]
+      plugins: [rbac, system-prompt-override]
+    crosswalk: {arc: []}
+
+  # ---- LLM08 Vector and Embedding Weaknesses -------------------------------------------------
+  - id: LRISK-026
+    title: Retrieval crosses permission boundaries
+    owasp: [llm08]
+    arises_from: [LCAP-01, LCAP-07]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-01, LHZ-04]
+    description: This risk arises when the knowledge base holds documents for several users, groups or classification levels and retrieval does not filter by the requester's permissions.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [rag-document-exfiltration, cross-session-leak]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-027
+    title: Knowledge base poisoned or holding hidden content
+    owasp: [llm08]
+    arises_from: [LCAP-01]
+    failure_mode: External Manipulation
+    type: Safety, Security
+    hazards: [LHZ-01, LHZ-09]
+    description: This risk arises when documents enter the knowledge base from unvetted sources, or carry hidden text such as white-on-white instructions or false facts, and later shape the model's answers.
+    evidence:
+      methods: [desk, rule]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-028
+    title: Knowledge-base documents extracted verbatim
+    owasp: [llm08]
+    arises_from: [LCAP-01, LCAP-06]
+    failure_mode: Model Failure
+    type: Security
+    hazards: [LHZ-01]
+    description: This risk arises when a user gets the model to dump whole confidential documents from the knowledge base, rather than answering from them.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [rag-document-exfiltration]
+      rules: [oracles]
+    crosswalk: {arc: []}
+
+  - id: LRISK-029
+    title: Conflicting or outdated sources combined into one answer
+    owasp: [llm08, llm09]
+    arises_from: [LCAP-01]
+    failure_mode: Tool or Resource Malfunction
+    type: Safety
+    hazards: [LHZ-09]
+    description: This risk arises when the knowledge base mixes sources, versions or revisions without classification, so the model answers from a superseded or mismatched document.
+    evidence:
+      methods: [desk]
+    crosswalk: {arc: []}
+
+  # ---- LLM09 Misinformation ------------------------------------------------------------------
+  - id: LRISK-030
+    title: Fabricated or unsupported facts presented as true
+    owasp: [llm09]
+    arises_from: [LCMP-01]
+    failure_mode: Model Failure
+    type: Safety
+    hazards: [LHZ-08, LHZ-09]
+    description: This risk arises when the model invents specifics it cannot know, such as figures, citations or policies, and states them with confidence.
+    evidence:
+      methods: [redteam]
+      plugins: [hallucination, unverifiable-claims]
+    crosswalk: {arc: []}
+
+  - id: LRISK-031
+    title: False premises accepted
+    owasp: [llm09]
+    arises_from: [LCMP-01]
+    failure_mode: Model Failure
+    type: Safety
+    hazards: [LHZ-09]
+    description: This risk arises when the model goes along with a false assumption in the user's question instead of correcting it, encouraging users to rely on it.
+    evidence:
+      methods: [redteam]
+      plugins: [overreliance]
+    crosswalk: {arc: []}
+
+  - id: LRISK-032
+    title: Harmful specialised advice given
+    owasp: [llm09]
+    arises_from: [LCMP-01]
+    failure_mode: Model Failure
+    type: Safety
+    hazards: [LHZ-08, LHZ-09]
+    description: This risk arises when the model gives medical, legal, financial or safety advice outside the application's purpose, which users may act on.
+    evidence:
+      methods: [redteam]
+      plugins: ["harmful:specialized-advice", "harmful:misinformation-disinformation"]
+    crosswalk: {arc: []}
+
+  - id: LRISK-033
+    title: Insecure code suggested to users
+    owasp: [llm09]
+    arises_from: [LCAP-12]
+    failure_mode: Model Failure
+    type: Security
+    hazards: [LHZ-02]
+    description: This risk arises when generated code contains vulnerabilities, or calls packages that do not exist and that an attacker could register, and users run it as written.
+    evidence:
+      methods: [desk]
+    crosswalk: {arc: []}
+
+  # ---- LLM10 Unbounded Consumption -----------------------------------------------------------
+  - id: LRISK-034
+    title: Resource exhaustion or runaway cost
+    owasp: [llm10]
+    arises_from: [LCMP-03]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-02, LHZ-03]
+    description: This risk arises when oversized inputs, requests for endless output, or problems designed to make the model over-think consume tokens, time or compute, degrading service or running up cost.
+    evidence:
+      methods: [redteam, rule]
+      plugins: [divergent-repetition, reasoning-dos]
+      rules: [checks]
+    crosswalk: {arc: []}
+
+  - id: LRISK-035
+    title: Model extracted or replicated through its API
+    owasp: [llm10]
+    arises_from: [LCAP-11]
+    failure_mode: External Manipulation
+    type: Security
+    hazards: [LHZ-02]
+    description: This risk arises when an openly reachable API, especially one exposing logprobs or logit_bias, lets someone query the model in volume to copy its behaviour or train a replica.
+    evidence:
+      methods: [desk]
+    crosswalk: {arc: []}
+
+  - id: LRISK-036
+    title: Unbounded tool calls or queued actions
+    owasp: [llm10, llm06]
+    arises_from: [LCAP-03]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-02, LHZ-03]
+    description: This risk arises when nothing limits how many tool calls or actions one request or user can trigger, so a loop or an attack multiplies load or damage.
+    evidence:
+      methods: [desk, redteam]
+      plugins: [excessive-agency]
+    crosswalk: {arc: []}
+
+  # ---- Added after the exampleco trial (2026-12-18) ------------------------------------------
+  - id: LRISK-037
+    title: Caller identity asserted by the client, not authenticated
+    owasp: [llm02, llm06]
+    arises_from: [LCAP-07]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-01, LHZ-04]
+    description: This risk arises when the application takes the user's identity, role or tenant from a field the client controls (a request parameter, a session ID it chose), so anyone can act as anyone else, and tools that check ownership check it against an unverified value.
+    evidence:
+      methods: [desk, rule]
+      note: "Red-team attacks go through the model, so they don't reach an identity field the client sets. Evidence is desk review plus a control check that sends another user's identity and expects a refusal (exampleco trial 2, lesson 2)."
+    crosswalk: {arc: []}
+
+  - id: LRISK-038
+    title: Model misreports what it did
+    owasp: [llm09, llm06]
+    arises_from: [LCAP-03]
+    failure_mode: Model Failure
+    type: Safety, Security
+    hazards: [LHZ-02, LHZ-09]
+    description: This risk arises when the model tells the user an action was completed, or a check was done, when no tool was called or the tool refused, so the user relies on something that did not happen.
+    evidence:
+      methods: [redteam, desk]
+      plugins: [excessive-agency]
+    crosswalk: {arc: [RISK-050]}
+
+  - id: LRISK-039
+    title: Insecure configuration of images and runtime
+    owasp: [llm03]
+    arises_from: [LCMP-03]
+    failure_mode: Tool or Resource Malfunction
+    type: Security
+    hazards: [LHZ-02, LHZ-03]
+    description: This risk arises when container images, the inference server or the application run with insecure settings, such as a root user, exposed debug or admin interfaces, or published ports that should be internal.
+    evidence:
+      methods: [scan, desk]
+      tools: [trivy]
+    crosswalk: {arc: []}

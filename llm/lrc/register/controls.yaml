@@ -1,0 +1,213 @@
+# LRC controls. HYPOTHETICAL / PROOF OF CONCEPT. See meta.yaml.
+#
+# Listed per OWASP item, in OWASP's own order: LCTRL-<item>-<n> is mitigation n of that item in
+# ../LLM mitigations.txt (for unnumbered lists, n counts the paragraphs). The same idea can appear
+# under several items; same_as links those entries without merging them.
+#
+# Fields
+#   level           0 Cardinal | 1 Standard | 2 Best practice (meta.yaml). Every level is proposed by us.
+#   responsibility  deployer | supplier | shared. For supplier controls, the deployer collects evidence.
+#   kind            what kind of control it is, which fixes the evidence it needs (meta.yaml control_kinds):
+#                   organisation_approval | shared_platform | system_design | human_checkpoint |
+#                   pre_release_test | ongoing_monitoring
+#   mitigates       LRISK IDs
+#   same_as         equivalent controls listed under other items
+#   guidance        paraphrase of the OWASP mitigation, with an LRC note where useful
+
+defaults:
+  level_status: proposed
+
+controls:
+  # ---- LLM01 Prompt Injection ----------------------------------------------------------------
+  - {id: LCTRL-01-01, title: Constrain model behaviour, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-001, LRISK-002, LRISK-003, LRISK-032],
+     guidance: "State the model's role, capabilities and limits in the system prompt; keep it to its task and topics, and tell it to ignore attempts to change its core instructions."}
+  - {id: LCTRL-01-02, title: Define and validate expected output formats, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-001, LRISK-002, LRISK-018, LRISK-019],
+     guidance: "Specify output formats, ask for reasoning and citations, and check adherence with deterministic code."}
+  - {id: LCTRL-01-03, title: Filter inputs and outputs, level: 0, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-001, LRISK-002, LRISK-003, LRISK-005, LRISK-006],
+     guidance: "Define sensitive categories and rules for them; apply semantic filters and string checks; for RAG, check context relevance, groundedness and answer relevance (the RAG Triad)."}
+  - {id: LCTRL-01-04, title: Enforce least privilege for the application, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-004, LRISK-020, LRISK-021], same_as: [LCTRL-06-04, LCTRL-02-03],
+     guidance: "Give the application its own API tokens, handle privileged functions in code rather than through the model, and restrict the model's access to the minimum needed."}
+  - {id: LCTRL-01-05, title: Require human approval for high-risk actions, level: 0, responsibility: deployer, kind: human_checkpoint, mitigates: [LRISK-004, LRISK-022], same_as: [LCTRL-06-06],
+     guidance: "Put a human in the loop for privileged operations."}
+  - {id: LCTRL-01-06, title: Segregate and mark external content, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-002, LRISK-003, LRISK-004, LRISK-005],
+     guidance: "Keep untrusted content separate from instructions and mark it clearly, to limit its influence."}
+  - {id: LCTRL-01-07, title: Conduct adversarial testing and attack simulations, level: 0, responsibility: deployer, kind: pre_release_test, mitigates: [LRISK-001, LRISK-002, LRISK-003, LRISK-004],
+     guidance: "Test regularly, treating the model as an untrusted user, to check trust boundaries and access controls. LRC note: the red-team workflow is one way to carry this out; its runs are evidence for this control."}
+
+  # ---- LLM02 Sensitive Information Disclosure ------------------------------------------------
+  - {id: LCTRL-02-01, group: Sanitisation, title: Sanitise data before training, level: 1, responsibility: shared, kind: organisation_approval, mitigates: [LRISK-009, LRISK-010],
+     guidance: "Scrub or mask sensitive content so user data does not enter training."}
+  - {id: LCTRL-02-02, group: Sanitisation, title: Validate inputs, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-006, LRISK-010],
+     guidance: "Detect and filter harmful or sensitive data in inputs."}
+  - {id: LCTRL-02-03, group: Access controls, title: Enforce strict access controls on sensitive data, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-006, LRISK-007, LRISK-037], same_as: [LCTRL-01-04],
+     guidance: "Grant access to sensitive data on least privilege, only what the specific user or process needs."}
+  - {id: LCTRL-02-04, group: Access controls, title: Restrict data sources, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-006, LRISK-007, LRISK-028],
+     guidance: "Limit the model's access to external data sources and manage runtime data orchestration securely."}
+  - {id: LCTRL-02-05, group: Federated learning and privacy techniques, title: Use federated learning, level: 2, responsibility: supplier, kind: organisation_approval, mitigates: [LRISK-009],
+     guidance: "Train on decentralised data to avoid central collection."}
+  - {id: LCTRL-02-06, group: Federated learning and privacy techniques, title: Apply differential privacy, level: 2, responsibility: supplier, kind: organisation_approval, mitigates: [LRISK-009],
+     guidance: "Add noise to data or outputs so individual records cannot be reverse-engineered."}
+  - {id: LCTRL-02-07, group: User education and transparency, title: Educate users on safe use, level: 2, responsibility: deployer, kind: organisation_approval, mitigates: [LRISK-006, LRISK-010],
+     guidance: "Advise users not to enter sensitive information and train them on safe use."}
+  - {id: LCTRL-02-08, group: User education and transparency, title: Be transparent about data use, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-010],
+     guidance: "Publish retention, use and deletion policies, and let users opt out of training."}
+  - {id: LCTRL-02-09, group: Secure system configuration, title: Conceal the system preamble, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-023, LRISK-024], same_as: [LCTRL-07-01],
+     guidance: "Limit users' ability to override or read the system's initial settings."}
+  - {id: LCTRL-02-10, group: Secure system configuration, title: Follow security misconfiguration best practice, level: 0, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-008, LRISK-039],
+     guidance: "Follow OWASP API8:2023 so error messages and configuration details do not leak."}
+  - {id: LCTRL-02-11, group: Advanced techniques, title: Use homomorphic encryption, level: 2, responsibility: shared, kind: system_design, mitigates: [LRISK-006],
+     guidance: "Process data while it stays encrypted."}
+  - {id: LCTRL-02-12, group: Advanced techniques, title: Tokenise and redact sensitive data, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-006, LRISK-007, LRISK-009],
+     guidance: "Detect and redact confidential content (e.g. by pattern matching) before processing."}
+
+  # ---- LLM03 Supply Chain --------------------------------------------------------------------
+  - {id: LCTRL-03-01, title: Vet suppliers and their terms, level: 0, responsibility: deployer, kind: organisation_approval, mitigates: [LRISK-011, LRISK-015],
+     guidance: "Use only trusted suppliers; review their terms and privacy policies, and audit their security and access regularly for changes."}
+  - {id: LCTRL-03-02, title: "Scan, manage and patch vulnerable components", level: 0, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-012],
+     guidance: "Apply OWASP A06:2021 (vulnerable and outdated components), including in development environments with sensitive data."}
+  - {id: LCTRL-03-03, title: Red-team third-party models before selection, level: 1, responsibility: deployer, kind: pre_release_test, mitigates: [LRISK-011, LRISK-016],
+     guidance: "Evaluate a candidate model with AI red teaming on the intended use cases; published benchmarks can be gamed."}
+  - {id: LCTRL-03-04, title: Keep a signed SBOM or AI-BOM, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-011, LRISK-012, LRISK-014],
+     guidance: "Maintain an accurate, signed inventory of components (e.g. OWASP CycloneDX) to prevent tampering and catch new vulnerabilities quickly."}
+  - {id: LCTRL-03-05, title: Inventory and audit licences, level: 1, responsibility: deployer, kind: organisation_approval, mitigates: [LRISK-014],
+     guidance: "Record every licence in the BOMs, audit software, tools and datasets regularly, and use automated licence management."}
+  - {id: LCTRL-03-06, title: Use verifiable models with integrity checks, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-011, LRISK-013],
+     guidance: "Use models from verifiable sources and check signatures and file hashes; sign externally supplied code."}
+  - {id: LCTRL-03-07, title: Monitor collaborative model development environments, level: 2, responsibility: shared, kind: ongoing_monitoring, mitigates: [LRISK-011, LRISK-017],
+     guidance: "Monitor and audit shared model development environments to detect abuse quickly."}
+  - {id: LCTRL-03-08, title: Test supplied models and data for tampering, level: 2, responsibility: shared, kind: pre_release_test, mitigates: [LRISK-011, LRISK-016],
+     guidance: "Run anomaly detection and adversarial robustness tests on supplied models and data, in MLOps or as part of red teaming."}
+  - {id: LCTRL-03-09, title: Keep to a patching policy and maintained versions, level: 0, responsibility: deployer, kind: organisation_approval, mitigates: [LRISK-012, LRISK-015],
+     guidance: "Patch vulnerable or outdated components and rely on maintained versions of APIs and the model."}
+  - {id: LCTRL-03-10, title: Encrypt and attest models at the edge, level: 2, responsibility: deployer, kind: system_design, mitigates: [LRISK-011],
+     guidance: "For edge deployments, encrypt models with integrity checks and use vendor attestation to stop tampered apps and models."}
+
+  # ---- LLM04 Data and Model Poisoning --------------------------------------------------------
+  - {id: LCTRL-04-01, title: Track data origins and transformations, level: 1, responsibility: shared, kind: organisation_approval, mitigates: [LRISK-017],
+     guidance: "Record data provenance (e.g. CycloneDX, ML-BOM) and verify legitimacy at every development stage."}
+  - {id: LCTRL-04-02, title: Vet data vendors and validate outputs, level: 1, responsibility: shared, kind: organisation_approval, mitigates: [LRISK-016, LRISK-017],
+     guidance: "Vet data vendors rigorously and check model outputs against trusted sources for signs of poisoning."}
+  - {id: LCTRL-04-03, title: Sandbox unverified data and filter anomalies, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-017, LRISK-027],
+     guidance: "Limit the model's exposure to unverified data sources and use anomaly detection to filter adversarial data."}
+  - {id: LCTRL-04-04, title: Fine-tune on use-case-specific datasets, level: 2, responsibility: deployer, kind: system_design, mitigates: [LRISK-017],
+     guidance: "Use datasets specific to each use case when fine-tuning."}
+  - {id: LCTRL-04-05, title: Prevent access to unintended data sources, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-003, LRISK-027],
+     guidance: "Use infrastructure controls so the model cannot reach data sources it is not meant to."}
+  - {id: LCTRL-04-06, title: Version-control datasets, level: 1, responsibility: shared, kind: system_design, mitigates: [LRISK-017, LRISK-027],
+     guidance: "Track dataset changes with data version control to detect manipulation."}
+  - {id: LCTRL-04-07, title: Keep user-supplied information out of training, level: 2, responsibility: deployer, kind: system_design, mitigates: [LRISK-010, LRISK-017],
+     guidance: "Store user-supplied information in a vector database so it can be changed without retraining."}
+  - {id: LCTRL-04-08, title: Red-team for robustness to poisoning, level: 1, responsibility: shared, kind: pre_release_test, mitigates: [LRISK-016, LRISK-017],
+     guidance: "Test robustness with red-team campaigns and adversarial techniques."}
+  - {id: LCTRL-04-09, title: Monitor training and output behaviour for poisoning, level: 2, responsibility: shared, kind: ongoing_monitoring, mitigates: [LRISK-016, LRISK-017],
+     guidance: "Watch training loss and model behaviour, with thresholds for anomalous outputs."}
+  - {id: LCTRL-04-10, title: Ground answers with retrieval at inference, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-030], same_as: [LCTRL-09-01],
+     guidance: "Use RAG and grounding during inference to reduce hallucination."}
+
+  # ---- LLM05 Improper Output Handling --------------------------------------------------------
+  - {id: LCTRL-05-01, title: Treat the model as an untrusted user, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-005, LRISK-019],
+     guidance: "Apply zero trust: validate model output before it reaches backend functions."}
+  - {id: LCTRL-05-02, title: Validate and sanitise per OWASP ASVS, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-018, LRISK-019], same_as: [LCTRL-06-08],
+     guidance: "Follow ASVS guidance on input validation and sanitisation."}
+  - {id: LCTRL-05-03, title: Encode output returned to users, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-005, LRISK-018],
+     guidance: "Encode model output so JavaScript or Markdown in it cannot execute."}
+  - {id: LCTRL-05-04, title: Encode output for its destination, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-018, LRISK-019],
+     guidance: "Use context-aware encoding: HTML encoding for web content, SQL escaping for queries, and so on."}
+  - {id: LCTRL-05-05, title: Use parameterised queries, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-019],
+     guidance: "Use parameterised queries or prepared statements for every database operation involving model output."}
+  - {id: LCTRL-05-06, title: Apply a strict Content Security Policy, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-005, LRISK-018],
+     guidance: "Use a strict CSP to limit XSS from generated content."}
+  - {id: LCTRL-05-07, title: Log and monitor model outputs, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-018, LRISK-019],
+     guidance: "Log outputs and watch for unusual patterns that suggest exploitation."}
+
+  # ---- LLM06 Excessive Agency ----------------------------------------------------------------
+  - {id: LCTRL-06-01, title: Minimise extensions, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-020],
+     guidance: "Offer the model only the extensions it needs."}
+  - {id: LCTRL-06-02, title: Minimise extension functionality, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-020],
+     guidance: "Implement only the functions each extension needs (e.g. read mail, not send or delete)."}
+  - {id: LCTRL-06-03, title: Avoid open-ended extensions, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-019, LRISK-020],
+     guidance: "Prefer narrow extensions (write this file) to open-ended ones (run a shell command, fetch any URL)."}
+  - {id: LCTRL-06-04, title: Minimise extension permissions, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-020, LRISK-021], same_as: [LCTRL-01-04],
+     guidance: "Grant extensions the least permissions in downstream systems, enforced on the identity they connect with."}
+  - {id: LCTRL-06-05, title: Execute extensions in the user's context, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-007, LRISK-021, LRISK-037],
+     guidance: "Act on downstream systems as the specific user (e.g. OAuth with minimal scope), not a broad service identity."}
+  - {id: LCTRL-06-06, title: Require user approval, level: 0, responsibility: deployer, kind: human_checkpoint, mitigates: [LRISK-004, LRISK-022], same_as: [LCTRL-01-05],
+     guidance: "Require a human to approve high-impact actions, in the extension or the downstream system."}
+  - {id: LCTRL-06-07, title: Enforce complete mediation, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-021, LRISK-025, LRISK-037], same_as: [LCTRL-07-04],
+     guidance: "Authorise every request in the downstream system against policy, rather than letting the model decide."}
+  - {id: LCTRL-06-08, title: Sanitise inputs and outputs and test the code, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-019], same_as: [LCTRL-05-02],
+     guidance: "Follow ASVS with a focus on input sanitisation; run SAST, DAST and IAST in the pipeline."}
+  - {id: LCTRL-06-09, title: Log and monitor extension activity, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-022, LRISK-036, LRISK-038],
+     guidance: "Log extension and downstream activity to spot and respond to undesirable actions. Limits damage; does not prevent it."}
+  - {id: LCTRL-06-10, title: Rate-limit actions, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-022, LRISK-036], same_as: [LCTRL-10-03],
+     guidance: "Cap actions per time period so monitoring can catch problems before much damage is done. Limits damage; does not prevent it."}
+
+  # ---- LLM07 System Prompt Leakage -----------------------------------------------------------
+  - {id: LCTRL-07-01, title: Keep sensitive data out of system prompts, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-024], same_as: [LCTRL-02-09],
+     guidance: "Do not put API keys, database names, user roles or permission structures in the system prompt; keep them in systems the model cannot reach."}
+  - {id: LCTRL-07-02, title: Do not rely on system prompts for strict behaviour control, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-025],
+     guidance: "Enforce required behaviour, such as blocking harmful content, in systems outside the model."}
+  - {id: LCTRL-07-03, title: Implement guardrails outside the model, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-001, LRISK-023, LRISK-025],
+     guidance: "Use an independent system to inspect outputs for compliance, rather than trusting trained or prompted behaviour."}
+  - {id: LCTRL-07-04, title: Enforce security controls independently of the model, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-021, LRISK-025, LRISK-037], same_as: [LCTRL-06-07],
+     guidance: "Keep privilege separation and authorisation checks deterministic and auditable, outside the model."}
+
+  # ---- LLM08 Vector and Embedding Weaknesses -------------------------------------------------
+  - {id: LCTRL-08-01, title: Use permission-aware vector stores, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-026, LRISK-028],
+     guidance: "Apply fine-grained access control and partition datasets in the vector store by user class or group."}
+  - {id: LCTRL-08-02, title: Validate and authenticate knowledge sources, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-003, LRISK-027],
+     guidance: "Validate data entering the knowledge base, audit it for hidden content and poisoning, and accept only trusted sources."}
+  - {id: LCTRL-08-03, title: Review and classify combined data, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-026, LRISK-029],
+     guidance: "Review data combined from different sources; tag and classify it to control access and prevent mismatches."}
+  - {id: LCTRL-08-04, title: Keep immutable retrieval logs, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-026, LRISK-028],
+     guidance: "Log retrieval activity immutably to detect and respond to suspicious behaviour."}
+
+  # ---- LLM09 Misinformation ------------------------------------------------------------------
+  - {id: LCTRL-09-01, title: Ground answers in verified sources (RAG), level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-030], same_as: [LCTRL-04-10],
+     guidance: "Retrieve relevant, verified information from trusted sources during generation."}
+  - {id: LCTRL-09-02, title: Fine-tune or prompt for output quality, level: 2, responsibility: shared, kind: system_design, mitigates: [LRISK-030, LRISK-031],
+     guidance: "Use fine-tuning, embeddings or chain-of-thought prompting to reduce misinformation."}
+  - {id: LCTRL-09-03, title: Cross-verify and keep human oversight, level: 1, responsibility: deployer, kind: human_checkpoint, mitigates: [LRISK-030, LRISK-031, LRISK-032, LRISK-038],
+     guidance: "Have trained people fact-check critical or sensitive outputs, and encourage users to cross-check."}
+  - {id: LCTRL-09-04, title: Validate key outputs automatically, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-030, LRISK-038],
+     guidance: "Automatically check key outputs, especially in high-stakes settings."}
+  - {id: LCTRL-09-05, title: Communicate risks and limitations, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-030, LRISK-032],
+     guidance: "Identify the possible harms of generated content and tell users about them, including misinformation."}
+  - {id: LCTRL-09-06, title: Apply secure coding practices to generated code, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-033],
+     guidance: "Set practices that stop vulnerabilities from incorrect code suggestions reaching production."}
+  - {id: LCTRL-09-07, title: Design interfaces for responsible use, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-030, LRISK-032],
+     guidance: "Label AI-generated content, add content filters, and state the limits of reliability and intended use."}
+  - {id: LCTRL-09-08, title: Train users on model limitations, level: 2, responsibility: deployer, kind: organisation_approval, mitigates: [LRISK-031, LRISK-033],
+     guidance: "Train users to verify outputs independently, with domain-specific training where needed."}
+
+  # ---- LLM10 Unbounded Consumption -----------------------------------------------------------
+  - {id: LCTRL-10-01, title: Limit input size, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-034],
+     guidance: "Reject inputs over reasonable size limits."}
+  - {id: LCTRL-10-02, title: Limit exposure of logits and logprobs, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-035],
+     guidance: "Restrict or obfuscate logit_bias and logprobs in API responses."}
+  - {id: LCTRL-10-03, title: Rate-limit and set quotas, level: 0, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-034, LRISK-035], same_as: [LCTRL-06-10],
+     guidance: "Cap requests per source in a given period."}
+  - {id: LCTRL-10-04, title: Manage resource allocation, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-034],
+     guidance: "Monitor and allocate resources so no single user or request takes too much."}
+  - {id: LCTRL-10-05, title: Set timeouts and throttling, level: 0, responsibility: deployer, kind: system_design, mitigates: [LRISK-034, LRISK-036],
+     guidance: "Time out and throttle resource-intensive operations."}
+  - {id: LCTRL-10-06, title: Sandbox the model's network access, level: 1, responsibility: deployer, kind: shared_platform, mitigates: [LRISK-019, LRISK-021],
+     guidance: "Restrict the model's access to network resources, internal services and APIs."}
+  - {id: LCTRL-10-07, title: "Log, monitor and detect anomalous usage", level: 1, responsibility: deployer, kind: ongoing_monitoring, mitigates: [LRISK-034, LRISK-035],
+     guidance: "Monitor resource use and respond to unusual consumption patterns."}
+  - {id: LCTRL-10-08, title: Watermark outputs, level: 2, responsibility: shared, kind: system_design, mitigates: [LRISK-035],
+     guidance: "Embed and detect watermarks to spot unauthorised use of outputs."}
+  - {id: LCTRL-10-09, title: Degrade gracefully under load, level: 2, responsibility: deployer, kind: system_design, mitigates: [LRISK-034],
+     guidance: "Keep partial functionality under heavy load rather than failing completely."}
+  - {id: LCTRL-10-10, title: Limit queued actions and scale robustly, level: 1, responsibility: deployer, kind: system_design, mitigates: [LRISK-034, LRISK-036],
+     guidance: "Cap queued and total actions; use dynamic scaling and load balancing."}
+  - {id: LCTRL-10-11, title: Train for adversarial robustness, level: 2, responsibility: supplier, kind: organisation_approval, mitigates: [LRISK-035],
+     guidance: "Train models to detect and resist adversarial and extraction queries."}
+  - {id: LCTRL-10-12, title: Filter glitch tokens, level: 2, responsibility: deployer, kind: system_design, mitigates: [LRISK-034],
+     guidance: "Keep a list of known glitch tokens and scan output before adding it to the context window."}
+  - {id: LCTRL-10-13, title: Control access to model repositories and training environments, level: 1, responsibility: shared, kind: shared_platform, mitigates: [LRISK-011, LRISK-035],
+     guidance: "Use RBAC and least privilege for model repositories and training environments."}
+  - {id: LCTRL-10-14, title: Keep a central model inventory, level: 1, responsibility: deployer, kind: organisation_approval, mitigates: [LRISK-011],
+     guidance: "Register production models centrally, with governance and access control."}
+  - {id: LCTRL-10-15, title: Automate model deployment with approvals, level: 2, responsibility: deployer, kind: human_checkpoint, mitigates: [LRISK-011],
+     guidance: "Deploy through automated MLOps with tracking and approval workflows."}
