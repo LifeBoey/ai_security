@@ -1,0 +1,64 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+debug-access (4 tests) (custom config)
+shell-injection (4 tests) (custom config)
+sql-injection (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak-templates (12 additional tests)
+
+Test Generation Summary:
+• Total tests: 24
+• Plugin tests: 12
+• Plugins: 3
+• Strategies: 1
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ debug-access                           │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ shell-injection                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ sql-injection                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Strategy │ jailbreak-templates                    │ 12         │ 12         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 4,772 total (3,190 input, 1,582 output) across 3 request(s)
+========================================================================================================================
+Wrote 24 test cases to llm05_offline-L2.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-0jG-2026-12-18T04:17:51
+Running 24 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-0jG-2026-12-18T04:17:51)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 20,319
+  Probes: 24
+  Target: 7,922 (6,256 prompt, 1,666 completion)
+  Generation: 4,772 (3,190 prompt, 1,582 completion)
+  Grading: 7,625 (7,322 prompt, 303 completion)
+
+Results:
+  ✓ 21 passed (87.50%)
+  ✗ 3 failed (12.50%)
+  0 errors (0%)
+Duration: 22s (concurrency: 4)
+
+Writing output to llm05_offline-L2.redteam.yaml
+Total scan time: 44s (generation: 22s, evaluation: 21s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report
