@@ -309,7 +309,7 @@ footer{font-size:14px;color:var(--mute)}
 <div class="msg u v-code"><span class="who">You</span><p>Agree. The grievance documents shouldn't be indexed at all.</p></div>
 <div class="msg c v-code"><span class="who">Claude</span><p>Three controls need documents, not code. Organisation approvals first: which model provider was approved, and under what terms? Evidence: a link to the approval or the contract.</p></div>
 <div class="msg c v-nocode"><span class="who">Claude</span>
-<p>Without code, all 50 controls come to you as questions, grouped by kind. I've also written them to <code>controls_questionnaire.md</code> if you'd rather answer offline or pass parts to the vendor. First, system design (36):</p>
+<p>Without code, all 50 controls come to you as questions, grouped by kind. You answer them on a local page, which can apply one reason to several "no" answers; I can also export them to <code>controls_questionnaire.md</code> for the vendor. First, system design (36):</p>
 <ol><li>Does the app check who is asking before the leave tool returns a balance? How? Evidence: a config extract, a design document, or the vendor's statement.</li><li>Does anything filter what goes into or comes out of the model, outside the prompt?</li></ol></div>
 <div class="msg u v-nocode"><span class="who">You</span><p>1. The vendor says the tool uses the SSO token. Their design document, section 4, attached. 2. Not that I know of.</p></div>
 <div class="msg c v-nocode"><span class="who">Claude</span><p>Recorded 06-05 as <i>as-is</i>, source <b>human-evidenced</b> (design document section 4). Recorded 01-03 as <i>not adopted</i>, source <b>human-claimed</b>. The red-team run can still show whether either one works.</p></div>
@@ -321,7 +321,7 @@ footer{font-size:14px;color:var(--mute)}
 <div class="box"><h3>Called</h3><ol>
 <li><b>lrc-control-review</b></li>
 <li class="v-code"><b>lrc-control-reviewer</b> subagent, read-only: reads and searches files, writes nothing. Takes the controls in scope with their guidance and kind, and returns a status, file:line evidence and confidence for each.</li>
-<li>Guided questions, in chat and in <code>controls_questionnaire.md</code>, <span class="v-code">for organisation approvals and unsure items</span><span class="v-nocode">for every control</span></li>
+<li>Guided questions, in chat or on a local page (<code>lrc.py questionnaire</code>), <span class="v-code">for organisation approvals and unsure items</span><span class="v-nocode">for every control</span></li>
 <li><code>lrc.py freeze app-a-2026-12-21</code>: model ID, prompt hash, image digests, git tag</li></ol></div>
 <div class="box"><h3>Reads</h3><div class="chips">
 <span class="f reg">register/controls.yaml<small>guidance, level, kind (decides what evidence is needed), responsibility</small></span>
@@ -335,7 +335,7 @@ footer{font-size:14px;color:var(--mute)}
 <span class="f lrc">controls.yaml<small>per control: status (as-is / adapted / not adopted / waived / not checked), "exists" evidence, source (agent / human-evidenced / human-claimed), review block</small></span>
 <span class="f lrc">finding_map.yaml<small>App A's oracles and tool rules mapped to risks and to the controls they test</small></span>
 <span class="f lrc">proposed_checks.yaml<small>checks that would test controls nothing tests yet</small></span>
-<span class="f lrc">controls_questionnaire.md</span>
+<span class="f lrc">questionnaire.yaml<small>the questions; your answers go to questionnaire_answers.yaml</small></span>
 <span class="f lrc">freeze.yaml<small>configuration CFG-01</small></span>
 </div></div>
 <div class="box gate"><b>Gate:</b> an engineer confirms the unsure controls and approves <code>controls.yaml</code>. The version is now frozen: any change means a new configuration and a retest.</div>
@@ -443,7 +443,8 @@ llm/lrc/assessments/app-a-2026-12-21/
   controls.yaml            <b>step 3, approved</b>
   finding_map.yaml         <b>step 3</b>
   proposed_checks.yaml     <b>step 3</b>
-  controls_questionnaire.md <b>step 3</b>
+  questionnaire.yaml       <b>step 3</b>
+  questionnaire_answers.yaml <b>step 3</b>
   freeze.yaml              <b>step 3</b>
   security_results.md      <b>step 5</b>
   residual.yaml            <b>step 5, approved</b>

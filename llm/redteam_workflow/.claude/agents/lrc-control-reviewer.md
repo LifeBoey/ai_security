@@ -21,11 +21,16 @@ The caller gives you:
 2. For each control, look for the specific mechanism its guidance describes. Prefer code that **enforces** a
    rule over a sentence in the system prompt: a rule stated only in the prompt is not an implemented control
    (say so in the evidence; the status is usually "not adopted (partial: prompt only)").
+   - **For every tool, check two things separately.** *Each argument:* is its value limited in code (an allowlist, enum,
+     pattern or ownership check)? A small set of tools with one free-text host, path or query is still open-ended.
+     *What it reads or returns:* can it reach records the caller doesn't own, even if it changes nothing?
+   - A control about access, privilege or tools is `as-is` only if **every** tool meets it. Name the ones that don't.
 3. Decide a status:
    - `as-is`: implemented as the guidance describes.
    - `adapted`: implemented differently but to the same end. **Not allowed for Level 0.**
    - `not adopted`: absent. If part of it is built, add `partial:` with what exists.
-   - `waived`: the control's component or capability is absent from the app (cite why).
+   - `waived`: the control's component or capability is absent from the app (cite why). "The code doesn't use this
+     feature" isn't enough: check what else is exposed, such as a model server's own published port.
    - `not checked`: the evidence would be outside `app_dir` (a gateway, a platform, a document).
 4. Confidence: `high` when you saw the code that decides it; `low` when it depends on something you couldn't see,
    on configuration values, or on how a library behaves by default.
@@ -36,6 +41,8 @@ structure that the caller will need (where identity comes from, which tools chan
 
 | Control | Status | Partial | Evidence (file:line) | Confidence | Why |
 |---|---|---|---|---|---|
+
+Before returning, check your own table: no Level 0 row may say `adapted`.
 
 Keep each cell short. Every status except `not checked` needs at least one file:line, or for "absent", the places
 you looked ("no filter in main.py request path, lines 60-110").

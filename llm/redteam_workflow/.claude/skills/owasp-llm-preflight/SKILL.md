@@ -64,12 +64,14 @@ Every check that failed, **or passed only with a workaround**, becomes one line 
 The scope skill copies these into the assessment's `remarks`, and the run skill warns about them before the run.
 
 ### 6. Write `environment.yaml`, and move straight on
-Start from `environment_sample.yaml`. Set `checked_at` to the current date and time. Give a short summary in chat (platform, Python, judge, network, gaps), then write the file with the Write tool. The permission prompt for that write is the user's approval (see `rules.md`, "Approvals").
+Start from `environment_sample.yaml`. Always write `platform` and `run_prefix` as detected in step 1 (`run_prefix: ""` when
+nothing needs wrapping): later skills and new sessions read them from here. Set `checked_at` to the current date and time. Give a short summary in chat (platform, Python, judge, network, gaps), then write the file with the Write tool. The permission prompt for that write is the user's approval (see `rules.md`, "Approvals").
 
 **In the same message**, start the app questions from `owasp-llm-profile-target` step 1–2 (the target's name and the sources), so the user answers both at once. Then continue with that skill.
 
 ## Mode B: quick re-check (called by `owasp-llm-run` before every run)
-Read `environment.yaml` and the target's `target.yaml`, then run only these checks, wrapped in `run_prefix`:
+Read `environment.yaml` and the target's `target.yaml`. If `platform` or `run_prefix` is missing, detect them again and add
+them. Then run only these checks, wrapped in `run_prefix`:
 - the promptfoo container is running
 - the judge answers from inside the container
 - the app's `target.url` answers from inside the container

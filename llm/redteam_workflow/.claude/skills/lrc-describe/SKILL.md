@@ -31,7 +31,11 @@ ARC's rules for deciding:
 
 ## 2. Ask about the rest
 Group what you couldn't settle into **one** message, in plain words, not capability IDs alone:
-- **With code:** only the open ones, usually how replies are shown (LCAP-05) and who can reach the app (LCAP-11).
+- **With code:** only the open ones, usually who can reach the app (LCAP-11) and how replies are shown.
+- **LCAP-05 is two questions; ask or answer both.** (a) Is the reply rendered anywhere as HTML or Markdown, or only
+  shown as plain text? (b) Does anything the model writes, **including tool arguments**, go into another system: a
+  database query, a URL or host, a file path, an email, a template? Answer (b) from the tool code when you have it.
+  If either is yes, LCAP-05 is present. "Replies are plain text" settles only (a), so never rule LCAP-05 out on it.
 - **Without code:** ask about every capability, in three groups across up to three messages:
   1. What the app works with: documents it searches, content users or others supply, personal or confidential
      data, different users seeing different data.

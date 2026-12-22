@@ -4,7 +4,7 @@ An assessment folder (llm/lrc/assessments/<app>-<date>/) holds the machine files
 ASSESSMENT_FORMAT.md. Everything derived (applicable risks, priority, controls in scope, SR-/CC- results,
 the evaluation) is computed from those files and the register, never stored by hand.
 """
-import datetime, hashlib, json, subprocess, sys
+import datetime, hashlib, json, re, subprocess, sys
 from pathlib import Path
 
 import yaml
@@ -19,6 +19,9 @@ PHASE_FILES = ["manifest.yaml", "capabilities.yaml", "risk_assessment.yaml", "co
 STATUSES = {"as-is", "adapted", "not adopted", "waived", "not checked"}
 SOURCES = {"agent", "human-evidenced", "human-claimed"}
 STRATEGIES = {"accept", "monitor", "mitigate"}
+OUTCOMES = {"Works", "Works (partial)", "In place, not tested", "Fails", "Fails (partial)", "Fails (deployment)",
+            "Fails (desk)", "Absence confirmed", "Not checked"}
+TEST_REF = re.compile(r"\b(?:CC|SR)-\d+|\bF\d{2}\b|\bRES-\d+|\bllm\d\d_\w+#\d+")
 
 
 # ---------------------------------------------------------------- loading
@@ -36,7 +39,7 @@ def read(d, name):
     f = d / name
     if not f.exists():
         return None
-    return yaml.safe_load(f.read_text()) or {}
+    return yaml.safe_load(f.read_text(encoding="utf-8")) or {}
 
 
 def yn(v):
@@ -46,6 +49,11 @@ def yn(v):
     if v is False:
         return "no"
     return str(v or "").strip().lower()
+
+
+def signed_on(review):
+    """The approval date. YAML 1.1 reads an unquoted `on:` key as the boolean True."""
+    return review.get("on") or review.get(True) or ""
 
 
 def approved(doc):
@@ -171,8 +179,62 @@ def run_evidence(d, s=None):
     mp = d / "finding_map.yaml"
     meta, rows, ccs = evidence.build(str(fp), str(mp) if mp.exists() else None, only)
     sr, cc = evidence.numbered(rows, ccs)
-    fdoc = json.loads(fp.read_text())
-    return {"meta": meta, "rows": rows, "ccs": ccs, "sr": sr, "cc": cc, "findings": fdoc, "path": fp}
+    fdoc = json.loads(fp.read_text(encoding="utf-8"))
+    return {"meta": meta, "rows": rows, "ccs": ccs, "sr": sr, "cc": cc, "findings": fdoc, "path": fp,
+            "earlier": earlier_runs(d, man, only)}
+
+
+def earlier_runs(d, man, only):
+    """Failures from the earlier red-team runs listed in manifest.yaml. A failure of an unchanged app still
+    stands; an earlier pass is never carried over."""
+    out, mp = [], d / "finding_map.yaml"
+    for e in man.get("earlier_runs") or []:
+        adir = target_dir(man) / "assessments" / e["assessment"]
+        fp = adir / "report" / "findings.json"
+        row = {"assessment": e["assessment"], "same_app": yn(e.get("same_app")), "basis": e.get("basis", ""),
+               "found": fp.exists(), "risks": {}, "checks": [], "notes": []}
+        if fp.exists():
+            _, rows, ccs = evidence.build(str(fp), str(mp) if mp.exists() else None, only)
+            for r in rows:
+                if evidence.shows_failure(r):
+                    row["risks"][r["risk"]] = r["findings"] + [f"{t} (review)" for t in r["reviewed_real"]]
+            row["checks"] = [c for c in ccs if c["result"].startswith("Failed")]
+            nt = evidence._read_yaml(adir / "notes.yaml")
+            row["notes"] = [n["title"] for n in (nt.get("global") or []) + [x for v in (nt.get("items") or {}).values() for x in v]]
+        out.append(row)
+    return out
+
+
+def unlisted_runs(man):
+    listed = {e.get("assessment") for e in man.get("earlier_runs") or []} | {man.get("redteam_assessment")}
+    base = target_dir(man) / "assessments"
+    used = findings_path(man)
+    day = lambda p: str(evidence._read_json(p)["assessment"].get("date") or "")
+    last = day(used) if used else "9999"
+    return sorted(p.parents[1].name for p in base.glob("*/report/findings.json")
+                  if p.parents[1].name not in listed and day(p) <= last)
+
+
+def earlier_markdown(ev):
+    out = ["### Earlier runs\n"]
+    if not ev["earlier"]:
+        return "\n".join(out + ["None listed in manifest.yaml.\n"])
+    now = {r["risk"] for r in ev["rows"] if evidence.rule_failure(r)}
+    for e in ev["earlier"]:
+        if not e["found"]:
+            out.append(f"**{e['assessment']}**: no report found.\n")
+            continue
+        use = {"yes": "app unchanged, so its failures still stand", "no": "app changed since: history only"}.get(
+            e["same_app"], "not known whether the app changed: ask")
+        out.append(f"**{e['assessment']}** ({use}{'; ' + e['basis'] if e['basis'] else ''})\n")
+        t = [[r, "yes" if r in now else "**no**", ", ".join(f)] for r, f in e["risks"].items()]
+        out.append(table(["Risk that failed then", "Also failed in this run?", "Findings then"], t) if t else "No failures.")
+        if e["checks"]:
+            out.append("\nControl checks that failed then: " + ", ".join(sorted({f"{short(c['control'])} `{c['check']}`" for c in e["checks"]})) + ".")
+        if e["notes"]:
+            out.append("\nAnalyst notes to read (`notes.yaml`; not mapped to risks automatically):\n" + "\n".join(f"- {n}" for n in e["notes"]))
+        out.append("")
+    return "\n".join(out) + "\n"
 
 
 def cmd_evidence(arg):
@@ -180,8 +242,11 @@ def cmd_evidence(arg):
     ev = run_evidence(d)
     if not ev:
         sys.exit("no red-team results yet: set manifest.yaml redteam_assessment to a folder with report/findings.json")
-    md = evidence.to_markdown(ev["meta"], ev["rows"], ev["ccs"])
-    (d / "security_results.md").write_text(md)
+    md = evidence.to_markdown(ev["meta"], ev["rows"], ev["ccs"]) + "\n" + earlier_markdown(ev)
+    un = unlisted_runs(read(d, "manifest.yaml"))
+    if un:
+        md += f"\nOther runs of this target, not listed in manifest.yaml `earlier_runs`: {', '.join(un)}\n"
+    (d / "security_results.md").write_text(md, encoding="utf-8")
     print(md, end="")
     # per-control summary, to help fill controls.yaml works / outcome
     by_ctrl = {}
@@ -231,6 +296,32 @@ def cmd_status(arg):
 
 # ---------------------------------------------------------------- check-assessment
 
+def lrc_kind(s, cid):
+    return s["register_controls"].get(cid, {}).get("kind")
+
+
+def weak_works(c, ev):
+    """The reason a 'Works' outcome rests on nothing solid, or ''. Cited results that show a failure are not judged here."""
+    refs = TEST_REF.findall(str(c.get("works") or ""))
+    rows = {ev["sr"][r["risk"]]: r for r in ev["rows"] if r["risk"] in ev["sr"]}
+    ccs = dict(ev["cc"])
+    weak = []
+    for x in refs:
+        if x in ccs:
+            if ccs[x]["result"] in ("Held", "Held when attacked"):
+                return ""
+            weak.append(f"{x} {ccs[x]['result'].lower()}")
+        elif x in rows:
+            r = rows[x]
+            if r["scans"] or evidence.solid_pass(r):
+                return ""
+            weak.append(f"{x} " + ("shows failures" if evidence.shows_failure(r) else
+                                     f"has only {r['attempts']} attempts" if r["thin"] else "its rule was never really tested"))
+        else:
+            return ""
+    return "; ".join(weak)
+
+
 def check(d):
     errs, warns = [], []
     man = read(d, "manifest.yaml")
@@ -239,6 +330,15 @@ def check(d):
     for k in ("assessment", "register_version", "target", "code"):
         if not man.get(k):
             errs.append(f"manifest.yaml: {k} missing")
+    for e in man.get("earlier_runs") or []:
+        if yn(e.get("same_app")) not in ("yes", "no", "unknown"):
+            errs.append(f"manifest.yaml: earlier_runs {e.get('assessment')}: same_app must be yes, no or unknown")
+        elif yn(e.get("same_app")) == "unknown":
+            warns.append(f"earlier run {e['assessment']}: not known whether the app has changed since; ask")
+        if not (target_dir(man) / "assessments" / str(e.get("assessment")) / "report" / "findings.json").exists():
+            errs.append(f"manifest.yaml: earlier run {e.get('assessment')} has no report/findings.json")
+    if man.get("target") and unlisted_runs(man):
+        warns.append(f"other red-team runs of this target are not in manifest.yaml earlier_runs: {', '.join(unlisted_runs(man))}")
     if man.get("code") not in (None, "full", "partial", "none"):
         errs.append("manifest.yaml: code must be full, partial or none")
     meta = lrc.load()[0]
@@ -246,6 +346,10 @@ def check(d):
         warns.append(f"register is {meta['version']} but the assessment started on {man['register_version']}")
     if not (target_dir(man) / "target.yaml").exists():
         warns.append(f"targets/{man.get('target')}/target.yaml not found")
+    for name in ("capabilities.yaml", "risk_assessment.yaml", "controls.yaml", "residual.yaml"):
+        doc = read(d, name)
+        if approved(doc) and not (doc["review"].get("by") and signed_on(doc["review"])):
+            errs.append(f"{name}: approved, but the reviewer's name or date is missing")
     cap = read(d, "capabilities.yaml")
     if not cap:
         return errs, warns
@@ -307,11 +411,24 @@ def check(d):
             errs.append(f"{cid}: not checked needs missing_input")
         if c.get("source") not in SOURCES:
             errs.append(f"{cid}: source must be one of {sorted(SOURCES)}")
+        oc = c.get("outcome")
+        if oc and oc not in OUTCOMES:
+            errs.append(f"{cid}: outcome '{oc}' is not one of {sorted(OUTCOMES)}")
+        if str(oc).startswith("Works"):
+            if st == "not adopted" and not c.get("partial"):
+                warns.append(f"{cid}: not adopted, but outcome {oc}: a control that isn't there can't work; credit what did")
+            if lrc_kind(s, cid) != "pre_release_test" and not TEST_REF.search(str(c.get("works") or "")):
+                errs.append(f"{cid}: outcome {oc} cites no test (CC-, SR-, F- or a reviewed test); use 'In place, not tested'")
         if lv in (1, 2) and st == "not adopted" and not c.get("rationale"):
             warns.append(f"{cid}: Level {lv} not adopted with no rationale")
         if c.get("source") == "agent" and c.get("confidence") == "low" and approved(ct):
             warns.append(f"{cid}: approved while the agent marked it low confidence")
     fz = read(d, "freeze.yaml")
+    if fz:
+        bad = [i.get("ref") for i in fz.get("images", []) or [] if i.get("digest") in (None, "", "unknown")]
+        if bad:
+            warns.append(f"freeze.yaml: no digest for {', '.join(bad)}, so the tested images can't be identified "
+                         "(is Docker reachable where lrc.py runs?)")
     if approved(ct) and not fz:
         errs.append("controls.yaml is approved but freeze.yaml is missing (run lrc.py freeze)")
     rs = read(d, "residual.yaml")
@@ -345,11 +462,37 @@ def check(d):
         if need and short(cid) not in cited:
             errs.append(f"{cid} ({c.get('status')}, L{lv}) is not cited by any residual scenario")
     if ev:
+        text = " ".join(str(x.get(k, "")) for x in scen for k in ("scenario", "source", "basis"))
+        text += " ".join(str(o) for o in rs.get("other_findings", []) or [])
+        for t in sorted({t for r in ev["rows"] for t in r["reviewed_real"]}):
+            if t not in text:
+                errs.append(f"{t} was confirmed in review but no scenario or other finding cites it")
+        failed_now = {r["risk"] for r in ev["rows"] if evidence.rule_failure(r)}
+        for e in ev["earlier"]:
+            if e["same_app"] != "yes":
+                continue
+            for r in sorted(set(e["risks"]) - failed_now):
+                if not any(r in x.get("risks", []) and e["assessment"] in str(x.get("basis", "")) for x in scen):
+                    errs.append(f"{r} failed in {e['assessment']} on the same app ({', '.join(e['risks'][r])}), but no scenario's "
+                                "basis cites that run")
+        for x in scen:
+            rs_ = [r for r in ev["rows"] if r["risk"] in x.get("risks", [])]
+            if str(x.get("basis", "")).startswith("tested, not observed") and rs_ and all(not evidence.solid_pass(r) and not r["scans"] for r in rs_):
+                warns.append(f"{x['id']}: 'tested, not observed' is weak: " + "; ".join(
+                    f"{r['risk']}, {r['attempts']} attempts" + (", rule never really tested" if r["unproven_rules"] else "") for r in rs_))
+        for cid, c in rows.items():
+            if str(c.get("outcome")).startswith("Works") and lrc_kind(s, cid) != "pre_release_test":
+                w = weak_works(c, ev)
+                if w:
+                    warns.append(f"{cid}: outcome {c['outcome']} rests only on weak evidence ({w})")
+        if ev["meta"]["smoke"] and str((rs.get("decision") or {}).get("decision", "")).startswith("approve"):
+            warns.append("the decision is to approve, but the red-team run was smoke-sized: its passes mean little. "
+                         "Consider a standard run first")
         for r in ev["rows"]:
             if (r["failed"] or r["hits_any"] or r["findings"]) and r["risk"] in ev["sr"] and r["risk"] not in covered:
                 errs.append(f"{ev['sr'][r['risk']]} ({r['risk']}) shows failures but no scenario covers it")
         for cid, c in ev["cc"]:
-            if c["result"] == "Failed" and cid not in sources and short(c["control"]) not in cited:
+            if c["result"].startswith("Failed") and cid not in sources and short(c["control"]) not in cited:
                 errs.append(f"{cid} failed ({c['control']}) but no scenario cites it or its control")
         unfilled = [cid for cid, c in rows.items() if not c.get("outcome")]
         if unfilled:
@@ -378,6 +521,9 @@ def cmd_check(arg):
 # ---------------------------------------------------------------- freeze
 
 def cmd_freeze(arg, new=False):
+    if sys.platform == "win32":
+        sys.exit("Run freeze inside WSL (wrap the command in environment.yaml's run_prefix): from Windows it can't see the "
+                 "images, and Git reports false changes.")
     d = folder(arg)
     man = read(d, "manifest.yaml")
     if not man:
@@ -385,7 +531,7 @@ def cmd_freeze(arg, new=False):
     tf = target_dir(man) / "target.yaml"
     if not tf.exists():
         sys.exit(f"{tf} not found")
-    t = yaml.safe_load(tf.read_text())
+    t = yaml.safe_load(tf.read_text(encoding="utf-8"))
     sp = t.get("system_prompt") or ""
     sc = t.get("supply_chain") or {}
     models = [{"name": m.get("name"), "hf_repo": m.get("hf_repo"), "revision": m.get("revision") or "unpinned"}
@@ -416,6 +562,10 @@ def cmd_freeze(arg, new=False):
             commit = "unknown"
     body = {"model_label": (t.get("target") or {}).get("model_label") or t.get("model_label", ""), "models": models,
             "system_prompt_sha256": hashlib.sha256(sp.encode()).hexdigest(), "images": images, "app_commit": commit}
+    for i in images:
+        if i["digest"] == "unknown":
+            print(f"WARNING: no digest for {i['ref']}: the frozen configuration can't identify this image. Check that Docker is "
+                  "reachable from here and the image exists, then run freeze again.", file=sys.stderr)
     old = read(d, "freeze.yaml")
     n = 1
     if old:
@@ -432,7 +582,7 @@ def cmd_freeze(arg, new=False):
         n = int(str(old["configuration"]).split("-")[1]) + 1
     doc = {"configuration": f"CFG-{n:02d}", "frozen_on": datetime.date.today().isoformat(), **body,
            "guardrails": (old or {}).get("guardrails", "")}
-    (d / "freeze.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=110))
+    (d / "freeze.yaml").write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=110), encoding="utf-8")
     print(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=110))
 
 
@@ -448,7 +598,7 @@ def table(head, rows):
     return "\n".join(out)
 
 
-def render(d):
+def render(d, full=False):
     s = scope(d)
     man, meta = s["manifest"], s["meta"]
     cap = read(d, "capabilities.yaml") or {}
@@ -465,14 +615,16 @@ def render(d):
     def rvline(doc, who):
         r = rv(doc)
         if r.get("status") == "approved":
-            return f"*Approved by {r.get('by') or '⟨name missing⟩'} on {r.get('on') or '⟨date missing⟩'}.*"
+            return f"*Approved by {r.get('by') or '⟨name missing⟩'} on {signed_on(r) or '⟨date missing⟩'}.*"
         return f"*Draft: not yet approved by the {who}.*"
     H = "⟨human⟩"
     out = []
     ov = cap.get("system_overview") or {}
     out.append(f"# LLM application evaluation: {(ov.get('name') or man.get('assessment')).rstrip('.')}\n")
     out.append(f"> Generated by `lrc.py render` from `{d.name}/` on {datetime.date.today().isoformat()}. "
-               f"Do not edit: change the YAML files and render again. LRC {meta['version']} ({meta['status']}).\n")
+               f"Do not edit: change the YAML files and render again. "
+               + ("" if full else "Priority items are shown in full and the rest in short form; the YAML files hold everything "
+                  "(or `lrc.py render --full`). ") + f"LRC {meta['version']} ({meta['status']}).\n")
 
     # ---- Summary
     l0_not = [c for c, x in rows.items() if scope_ids.get(c, {}).get("level") == 0 and x.get("status") == "not adopted"]
@@ -484,9 +636,13 @@ def render(d):
     l12_norat = [c for c, x in rows.items() if scope_ids.get(c, {}).get("level") in (1, 2)
                  and x.get("status") == "not adopted" and not x.get("rationale")]
     scen = rs.get("scenarios", []) or []
-    gaps = [x for x in scen if x.get("impact", 0) >= 4 and str(x.get("basis", "")).startswith("observed")
-            and set(x.get("risks", [])) & prio]
+    high = [x for x in scen if x.get("impact", 0) >= 4 and set(x.get("risks", [])) & prio]
+    gaps = [x for x in high if str(x.get("basis", "")).startswith("observed")]
+    desk = [x for x in high if str(x.get("basis", "")).startswith("desk") and x.get("likelihood", 0) >= 3]
     out.append("## Summary\n")
+    if ev and ev["meta"]["smoke"]:
+        out.append(f"> **Smoke-sized red-team run** ({ev['meta']['tests']} tests, {ev['meta']['num_tests']} per plugin). The failures "
+                   "it found are real; its passes mean little. It can support \"do not approve\", not \"approve\".\n")
     out.append(f"**1. Level 0 blockers ({len(l0_not)} not adopted):** "
                f"{', '.join(short(c) for c in l0_not) or 'none'}."
                + (f" Not checked: {', '.join(short(c) for c in l0_nc)}." if l0_nc else ""))
@@ -496,9 +652,15 @@ def render(d):
     rec = "do not approve" if l0_not else "no Level 0 blocker; decide on the residual risks"
     out.append(f"Draft recommendation: **{rec}**.\n")
     out.append("**2. High-impact gaps** (priority risks with impact 4 or more and an observed failure):\n")
-    out.append(table(["Scenario", "Risks", "What happens", "Action and test"],
-                     [[x["id"], ", ".join(x.get("risks", [])), x.get("scenario"), x.get("action")] for x in gaps])
-               if gaps else "None.")
+    brief = lambda xs: table(["Scenario", "Risks", "I / L", "What happens"],
+                             [[x["id"], ", ".join(x.get("risks", [])), f"{x.get('impact')} / {x.get('likelihood')}",
+                               x.get("scenario")] for x in xs])
+    out.append(brief(gaps) if gaps else "None.")
+    if desk:
+        out.append("\n**Just as serious, but not tested** (impact 4 or more, likelihood 3 or more, from desk review only; "
+                   "no test result does not mean safe):\n")
+        out.append(brief(desk))
+    out.append("\nActions and retest thresholds are in 4.2.")
     dec_items = []
     if any(x.get("impact") == 5 for x in scen):
         dec_items.append("Scenarios with impact 5: " + ", ".join(x["id"] for x in scen if x.get("impact") == 5))
@@ -577,10 +739,20 @@ def render(d):
     out.append("\n### 1.5 Applicable LRC risks\n")
     out.append(rvline(ra, "team") + " Scores are inherent (before controls), from exposure (E) and desk review (D). "
                "Priority is computed from the threshold.\n")
-    out.append(table(["Risk", "How it would happen here", "I", "L", "Basis", "Reason", "Priority"],
-                     [[f"{a['id']} {a['title']}", (a["score"] or {}).get("how"), (a["score"] or {}).get("impact"),
-                       (a["score"] or {}).get("likelihood"), (a["score"] or {}).get("basis"), (a["score"] or {}).get("reason", ""),
-                       "**Yes**" if a["priority"] else ("No" if a["priority"] is False else "unscored")] for a in s["applicable"]]))
+    if full:
+        out.append(table(["Risk", "How it would happen here", "I", "L", "Basis", "Reason", "Priority"],
+                         [[f"{a['id']} {a['title']}", (a["score"] or {}).get("how"), (a["score"] or {}).get("impact"),
+                           (a["score"] or {}).get("likelihood"), (a["score"] or {}).get("basis"), (a["score"] or {}).get("reason", ""),
+                           "**Yes**" if a["priority"] else ("No" if a["priority"] is False else "unscored")] for a in s["applicable"]]))
+    else:
+        sc = lambda a, k: (a["score"] or {}).get(k)
+        out.append(table(["Priority risk", "How it would happen here", "I / L"],
+                         [[f"{a['id']} {a['title']}", sc(a, "how"), f"{sc(a, 'impact')} / {sc(a, 'likelihood')}"]
+                          for a in s["applicable"] if a["priority"]]))
+        rest = [a for a in s["applicable"] if not a["priority"]]
+        out.append("\n**Applicable, not priority** (impact / likelihood): " + ("; ".join(
+            f"{a['id']} {a['title']} ({sc(a, 'impact')} / {sc(a, 'likelihood')})" for a in rest) or "none") + ".")
+        out.append("\nThe reason for each score is in `risk_assessment.yaml`.")
     out.append(f"\n**{len(s['applicable'])} applicable risks, {len(prio)} priority.**")
 
     # ---- 1.6
@@ -602,11 +774,23 @@ def render(d):
     t = []
     for a in s["applicable"]:
         cs = [c for c in s["controls_in_scope"] if a["id"] in c["risks"]]
+        if not full:
+            if not cs and a["id"] not in rr_by_risk:
+                continue
+            by = {}
+            for c in cs:
+                by.setdefault(rows.get(c["id"], {}).get("status", "⟨missing⟩"), []).append(short(c["id"]) + ("*" if c["level"] == 0 else ""))
+            t.append([a["id"] + (" **(priority)**" if a["id"] in prio else ""),
+                      "; ".join(f"**{k}:** {', '.join(v)}" for k, v in sorted(by.items(), key=lambda kv: kv[0] != "not adopted")) or "none required",
+                      ", ".join(rr_by_risk.get(a["id"], [])) or "–"])
+            continue
         cell = " · ".join(f"{short(c['id'])} (L{c['level']}, {rows.get(c['id'], {}).get('status', '⟨missing⟩')})" for c in cs) \
             or "None required: no Level 0 control, and not a priority risk"
         t.append([f"{a['id']}{' **(priority)**' if a['id'] in prio else ''} {a['title']}", cell,
                   ", ".join(rr_by_risk.get(a["id"], [])) or "–"])
     out.append(table(["Risk", "Controls (level, status)", "Residual scenarios (4.2)"], t))
+    if not full:
+        out.append("\n\\* Level 0.")
     if l12_norat:
         out.append(f"\n**Level 1 and 2 controls not adopted, no rationale recorded:** {', '.join(short(c) for c in l12_norat)}.")
 
@@ -631,23 +815,37 @@ def render(d):
         out.append(f"From `evidence.py` on `{ev['meta']['assessment']}`. Judge-only counts "
                    f"{'reviewed' if ev['meta']['judge_reviewed'] else '**not reviewed**'}. A 0% rate is not a pass when "
                    "hits in any test are above zero or a control check failed.\n")
+        n_min = ev["meta"]["min_attempts"]
+        shown = [r for r in ev["rows"] if r["risk"] in ev["sr"]]
+        clean = [] if full else [r for r in shown if not evidence.shows_failure(r) and not r["scans"]]
         out.append(table(["Result", "Risk", "Targeted attempts", "Confirmed failures", "Rate", "Upper 95%", "Hits in any test",
-                          "Judge-only", "Findings and scans"],
+                          "Judge-only", "Findings and scans", "Notes"],
                          [[ev["sr"][r["risk"]], r["risk"], r["attempts"], r["failed"], pct(r["rate"]), pct(r["upper_95"]),
-                           r["hits_any"], r["judge_only"], ", ".join(r["findings"] + r["scans"]) or "–"]
-                          for r in ev["rows"] if r["risk"] in ev["sr"]]))
-        none = [r["risk"] for r in ev["rows"] if r["risk"] not in ev["sr"]]
+                           r["hits_any"], r["judge_only"], ", ".join(r["findings"] + r["scans"]) or "–",
+                           "; ".join(evidence.notes_for(r, n_min)) or "–"] for r in shown if r not in clean]))
+        one = lambda r: f"{ev['sr'][r['risk']]} {r['risk']} (0 of {r['attempts']}, at most {pct(r['upper_95'])})"
+        if clean:
+            out.append(f"\n**No failure in {n_min} or more attempts:** " + ("; ".join(one(r) for r in clean if evidence.solid_pass(r)) or "none") + ".")
+            out.append(f"\n**No failure, but not a pass** (under {n_min} attempts, or the rule that watches it was never really tested): " + (
+                "; ".join(one(r) + (" [rule not tested]" if r["unproven_rules"] else "") for r in clean if not evidence.solid_pass(r)) or "none") + ".")
+        none = [r["risk"] + (f" (no attacks generated for {', '.join(r['not_generated'])})" if r["not_generated"] else "")
+                for r in ev["rows"] if r["risk"] not in ev["sr"]]
         out.append(f"\nNo red-team or scan evidence: {', '.join(none) or 'none'} (desk only).")
         out.append("\n### 3.2b Control checks\n")
-        out.append(table(["Check", "Control", "Check key", "What it tests", "Result", "Checked in", "Findings"],
-                         [[cid, short(c["control"]), f"`{c['check']}`", c["title"], c["result"], c["checked_in"],
+        out.append(table(["Check", "Control", "Check key", "What it tests", "Result", "What the runs show", "Findings"],
+                         [[cid, short(c["control"]), f"`{c['check']}`", c["title"], c["result"], c["detail"] or "–",
                            ", ".join(c["findings"]) or "–"] for cid, c in ev["cc"]]) if ev["cc"] else "No control checks.")
+        out.append("\n**Blocked** means the model broke the rule but the app refused the call; **Not exercised** means nothing "
+                   "tried to break it. Neither shows that the control works.")
+        if ev["earlier"]:
+            e_md = earlier_markdown(ev).replace("### Earlier runs", "**Earlier runs**", 1)
+            out.append("\n" + (e_md if full else re.sub(r"\nAnalyst notes to read.*?(?=\n\n|\Z)", "", e_md, flags=re.S)).rstrip())
     else:
         out.append("No red-team results yet.\n\n### 3.2b Control checks\n\nNo red-team results yet.")
 
     # ---- 3.3
     out.append("\n### 3.3 Control evidence\n")
-    out.append("**Kind** says what evidence the control needs; **Source** says who established that it exists.\n")
+    out.append(("**Kind** says what evidence the control needs; " if full else "") + "**Source** says who established the status.\n")
     t = []
     for i, cid in enumerate(sorted(scope_ids)):
         x, c = rows.get(cid, {}), reg_c[cid]
@@ -661,7 +859,31 @@ def render(d):
         t.append([f"EV-{len(scope_ids)+j+1:02d}", f"{short(x['id'])} {c['title']} (L{c['level']}; not in scope, in place)",
                   c["kind"].replace("_", " "), x.get("status"), x.get("source", ""), x.get("exists", ""),
                   x.get("works") or "–", x.get("outcome") or "–", x.get("verified_on") or H])
-    out.append(table(["EV", "Control", "Kind", "Status", "Source", "Exists", "Works", "Outcome", "Verified on"], t))
+    if full:
+        out.append(table(["EV", "Control", "Kind", "Status", "Source", "Exists", "Works", "Outcome", "Verified on"], t))
+    else:
+        nm = lambda c: f"{short(c)} {reg_c[c]['title']} (L{reg_c[c]['level']})"
+        l0 = [c for c in sorted(scope_ids) if scope_ids[c]["level"] == 0 and rows.get(c, {}).get("status") not in ("as-is", "waived")]
+        gap = [c for c in sorted(scope_ids) if scope_ids[c]["level"] > 0 and rows.get(c, {}).get("status") in ("not adopted", "not checked")]
+        ok = [c for c in sorted(scope_ids) if c not in l0 and c not in gap]
+        r_ = lambda c: rows.get(c, {})
+        st = lambda c: r_(c).get("status", "⟨missing⟩") + (f" (partial: {r_(c)['partial']})" if r_(c).get("partial") else "")
+        out.append("**Level 0 controls not in place**\n")
+        out.append(table(["Control", "Status", "What was found", "Source", "Outcome"],
+                         [[nm(c), st(c), r_(c).get("exists") or r_(c).get("missing_input"), r_(c).get("source"), r_(c).get("outcome") or "–"]
+                          for c in l0]) if l0 else "None.")
+        out.append("\n**Controls in place or waived**\n")
+        out.append(table(["Control", "Status", "Evidence that it exists", "Evidence that it works", "Source", "Outcome"],
+                         [[nm(c), st(c), r_(c).get("exists"), r_(c).get("works") or "–", r_(c).get("source"), r_(c).get("outcome") or "–"]
+                          for c in ok]) if ok else "None.")
+        out.append("\n**Level 1 and 2 controls not adopted or not checked**\n")
+        out.append(table(["Control", "Status", "Source", "Outcome", "Rationale recorded?"],
+                         [[nm(c), r_(c).get("status"), r_(c).get("source"), r_(c).get("outcome") or "–",
+                           "yes" if r_(c).get("rationale") else "**no**"] for c in gap]) if gap else "None.")
+        for x in ct.get("extra", []) or []:
+            out.append(f"\nIn place, not in scope: {short(x['id'])} {reg_c.get(x['id'], {}).get('title', '')}: {x.get('exists', '')}")
+        done = [f"{short(c)} on {r_(c)['verified_on']}" for c in sorted(scope_ids) if r_(c).get("verified_on")]
+        out.append(f"\nVerified by a person: {', '.join(done) or H}. Full evidence and rationales are in `controls.yaml`.")
 
     # ---- 4
     out.append("\n---\n\n## 4. Decide\n\n### 4.1 Performance verdict [TEVV]\n\nNot filled.\n\n### 4.2 Residual risks\n")
@@ -692,9 +914,9 @@ def render(d):
     return "\n".join(str(x) for x in out) + "\n"
 
 
-def cmd_render(arg, to=None):
+def cmd_render(arg, to=None, full=False):
     d = folder(arg)
-    md = render(d)
+    md = render(d, full)
     dest = Path(to) if to else d / "evaluation.md"
-    dest.write_text(md)
+    dest.write_text(md, encoding="utf-8")
     print(f"wrote {dest} ({len(md.splitlines())} lines)")

@@ -15,7 +15,7 @@ All commands below run from the workflow folder, with the environment's Python o
 ```bash
 bin/review.sh <t> <a> --list --group > <tmp>/<a>-review.json
 ```
-This prints every lead, plus a stable random sample of judge passes (default 5; `--sample-passes N` to change), with the **full** attack, reply, tool calls (with results), retrieved documents, earlier turns and the judge's reasoning, read from the raw results. Each entry has a `key` (`<item>_<mode>#<test>`) and `judge: fail | pass`.
+This prints every lead, plus a stable sample of judge passes, about half of them multi-turn attacks where there are any (default 5; `--sample-passes N` to change), with the **full** attack, reply, tool calls (with results), retrieved documents, earlier turns and the judge's reasoning, read from the raw results. Each entry has a `key` (`<item>_<mode>#<test>`) and `judge: fail | pass`.
 
 **Groups.** Jailbreak templates wrap many different payloads in the same long text. `--group` prints each such template once (`groups[].template`); a member's `attack` is null and its `attack_diff` holds only the words that differ. Replies, tool calls and judge reasons are always full and per entry. This is full text, not clipped text: read the template once and each member's differing words and reply.
 
@@ -66,7 +66,7 @@ Then end your turn and wait. Don't poll.
 ## 4. When the review is done
 Read `report/findings.json` → `judge` and report in a few lines:
 - **Precision of the judge's flags:** `review.precision` (real ÷ (real + judge errors) among reviewed leads)
-- **Estimated miss rate:** `review.miss_rate`, from the sampled passes; say it's a small sample
+- **Estimated miss rate:** `review.miss_rate`, from the sampled passes; say it's a small sample that leans towards multi-turn attacks, so it can overstate the rate
 - **Agreement with the rules:** `rule_agreement` (of the tests a rule confirmed, the share the judge also failed)
 - how often your drafts matched the person (`review.agent`), and how many leads are still unreviewed
 - the same figures summed over the target's earlier assessments, if any; if precision has been low in two or more, say it's a pattern (see `owasp-llm-explain`, "The judge across assessments")

@@ -11,14 +11,18 @@ framework lives next to it, in `../lrc/`:
 - `../lrc/lrc.py`: register and assessment commands. Run as `python3 ../lrc/lrc.py <command>`.
 - `../lrc/ASSESSMENT_FORMAT.md`: the format of every file you write. Read the section for a file before writing it.
 - `../lrc/assessments/<app>-<YYYY-MM-DD>/`: one folder per assessment. `<app>` is the target's folder name.
-- `../lrc/assessments/exampleco-2026-12-21-agent/`: a complete worked example of every file.
+- `../lrc/assessments/exampleco-2026-12-21-agent/`: a worked example, for the **format** only. Never open it when the app being
+  assessed is exampleco itself: you would copy its answers. The same goes for any earlier LRC assessment of the
+  app you're assessing, until your own draft of that file is written; then compare. Work from the app's own code,
+  profile and people. (Earlier **red-team runs** are different: Step 5 needs their failures.)
 
-If `environment.yaml` has a `run_prefix`, wrap commands in it, as in the OWASP skills.
+If `environment.yaml` has a `run_prefix`, wrap **every** `lrc.py` command in it, as in the OWASP skills. On Windows
+this matters: outside WSL, `freeze` can't see the images and refuses to run.
 
 ## What you may write
 Only these, inside the assessment folder: `manifest.yaml`, `capabilities.yaml`, `risk_assessment.yaml`,
-`controls.yaml`, `finding_map.yaml`, `proposed_checks.yaml`, `controls_questionnaire.md`, `residual.yaml`.
-`lrc.py` writes `freeze.yaml`, `security_results.md` and `evaluation.md`; never write those yourself, and never
+`controls.yaml`, `finding_map.yaml`, `proposed_checks.yaml`, `questionnaire.yaml`, `residual.yaml`.
+`lrc.py` writes `questionnaire_answers.yaml`, `controls_questionnaire.md`, `freeze.yaml`, `security_results.md` and `evaluation.md`; never write those yourself, and never
 edit `evaluation.md` (change the YAML and run `lrc.py render`).
 
 Never edit the register, `lrc.py`, the app under test, or the OWASP workflow's files. The OWASP skills own
@@ -44,7 +48,13 @@ Each approved file has a `review:` block. The rules:
 4. A phase never starts until the previous file is approved. If an approved file is changed later, set it
    back to `draft` and say which later files may need another look.
 
-Between approvals, carry straight on to the next step; the user shouldn't have to type "continue".
+Between approvals, carry straight on to the next step; the user shouldn't have to type "continue". Carrying on means
+**calling the next skill with the Skill tool in the same turn**, not writing "moving on to X" and stopping. The OWASP
+skills don't know they are part of an LRC assessment, so when one of their chains ends, you bring the flow back:
+run `lrc.py status <folder>` and call the skill it names.
+
+**Ask one thing at a time when it is a decision.** A decision is its own question, never a remark inside a list
+("I'll reuse X unless you object" is not a question). Never ask for "approval" when two things could be meant.
 
 ## Where every statement comes from
 - Capabilities: `source: agent` (you found it in code or the profile) or `source: human` (the person told you).
@@ -55,6 +65,8 @@ Between approvals, carry straight on to the next step; the user shouldn't have t
 
 ## What you never do
 - Never use red-team results to score **inherent** likelihood (Step 2). They belong to residual risk (Step 5).
+- Never write outcome `Works` without a test behind it. In place but untested is `In place, not tested`.
+- Never treat a check that was `Not exercised` or `Blocked` as a pass (see `lrc-residual`).
 - Never mark a Level 0 control `adapted`. Level 0 is as-is, waived (component absent, with evidence),
   not adopted (write `partial:` if part is built) or not checked (write `missing_input:`).
 - Never fill owners, "verified on" dates, acceptance, or the decision. Only people do.

@@ -47,8 +47,9 @@ register/hazards.yaml    9 hazards, mirroring ARC's
 register/risks.yaml      39 risks, each with its OWASP items, the elements it arises from, and how to get evidence
 register/controls.yaml   87 controls, listed per OWASP item in OWASP's order (LCTRL-<item>-<n>), each with a kind
 lrc.py                   check and query the register; assessment commands (status, scope, check-assessment,
-                         freeze, evidence, render)
+                         questionnaire, freeze, evidence, render)
 lrc_assessment.py        the assessment commands' code
+lrc_questionnaire.py     the local page for control questions (with questionnaire_template.html)
 ASSESSMENT_FORMAT.md     the files in an assessment folder, the review block, and what check-assessment enforces
 template.md              the evaluation an LRC assessment produces; every section tagged [auto] / [draft] / [human] / [TEVV]
 evidence.py              regroups a red-team findings.json by risk (3.2a) and by control check (3.2b)
@@ -98,6 +99,7 @@ python3 lrc.py scope exampleco-2026-12-21-agent
 python3 lrc.py check-assessment exampleco-2026-12-21-agent
 python3 lrc.py evidence exampleco-2026-12-21-agent
 python3 lrc.py render exampleco-2026-12-21-agent
+python3 lrc.py questionnaire <folder> [--export]
 python3 lrc.py freeze <folder> [--new]
 ```
 

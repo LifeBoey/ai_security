@@ -47,13 +47,19 @@ know.
 
 Then hand over to the OWASP agent for the machine and the profile, exactly as `owasp-llm-check` would:
 - `owasp-llm-preflight` if `environment.yaml` is missing or stale.
-- `owasp-llm-profile-target` if `targets/<t>/target.yaml` doesn't exist for this app (or reuse it: show its
-  `title` and ask whether it's still accurate). The profile's oracles and tool rules matter for LRC: they
+- `owasp-llm-profile-target` if `targets/<t>/target.yaml` doesn't exist for this app. If it does exist, ask this as
+  **its own question, before anything else** (AskUserQuestion): "There's already a profile for <title>, last changed
+  <date>. **Reuse it as it is**, or **re-profile the app**?" Show its rules (what must never be said or done) with it.
+  Don't decide for the user, and don't bury this in a list. The profile's oracles and tool rules matter for LRC: they
   become control checks.
 
 When both exist, write `manifest.yaml` (format in `ASSESSMENT_FORMAT.md`): `register_version` from
 `../lrc/register/meta.yaml` → `version`, `code` as full / partial / none, `app_dir`, inputs received and
-missing. Leave `redteam_assessment` empty. No approval is needed for the manifest; say what's in it.
+missing. Leave `redteam_assessment` empty. List every earlier red-team run of this target
+(`targets/<t>/assessments/*/report/findings.json`) under `earlier_runs`, and ask once: "Has the app changed since
+these runs (code, prompt, documents, model)?" Check what you can yourself (Git history, file dates) and record the
+answer as `same_app: "yes"`, `"no"` or `unknown`, with the reason in `basis`. Failures from an unchanged app still
+count in Step 5; earlier passes never do. No approval is needed for the manifest; say what's in it.
 
 Go straight on to `lrc-describe`.
 
@@ -79,12 +85,17 @@ The red team must test the **frozen** configuration (`freeze.yaml`).
    `owasp-llm-run` (it shows the plan and waits for "yes"), then `owasp-llm-review-leads` (the browser review
    page). Suggest the name `<today>-lrc`. Tell the user the LRC priority risks (`lrc.py scope <folder>`)
    so they can weigh which items matter most, but all 10 items stay the default.
-3. **Record it.** Set `manifest.yaml` → `redteam_assessment` to the assessment folder's name. Mention whether
+   **Say what the size means before they choose:** a smoke run is fine for trying the process and any failure it finds
+   is real, but its passes mean little, so it can't support a decision to approve. For a real decision, recommend a
+   standard run.
+3. **Record it.** As soon as the OWASP chain ends (after `owasp-llm-explain`'s summary, or after the user confirms the
+   review is final), come back here in the same turn: treat scope, run, review and explain as **one block** that
+   returns to this step. Set `manifest.yaml` → `redteam_assessment` to the assessment folder's name. Mention whether
    the judge's calls were reviewed; unreviewed leads are listed in the Summary.
 4. `proposed_checks.yaml` can't run yet (the OWASP agent doesn't accept LRC control checks; planned work).
    Say which proposed checks will stay untested.
 
-Go straight on to `lrc-residual`.
+Then run `lrc.py status <folder>`. It should say 5 Decide: call `lrc-residual` with the Skill tool now.
 
 ## 6. After the decision
 The assessment is complete when `residual.yaml` is approved with a signed decision. Remind the user of the

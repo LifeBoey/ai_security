@@ -15,9 +15,10 @@ Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md)
   lrc.py status <folder>            which phase is done and which is next (from the files and review blocks)
   lrc.py scope <folder> [--format json]   applicable risks, combinations, computed priority, controls in scope
   lrc.py check-assessment <folder>  validate the folder against the register and the ARC rules
+  lrc.py questionnaire <folder> [--export]   answer control questions on a local page, or write them as Markdown
   lrc.py freeze <folder> [--new]    record the frozen configuration (model, prompt hash, image digests, commit)
   lrc.py evidence <folder>          SR- and CC- results from the red-team report -> security_results.md
-  lrc.py render <folder> [--to F]   generate evaluation.md from the folder
+  lrc.py render <folder> [--full] [--to F]   generate evaluation.md from the folder
 """
 import argparse, json, re, sys
 from pathlib import Path
@@ -28,7 +29,7 @@ REG = Path(__file__).resolve().parent / "register"
 
 
 def load():
-    d = {n: yaml.safe_load((REG / f"{n}.yaml").read_text()) for n in ("meta", "elements", "hazards", "risks", "controls")}
+    d = {n: yaml.safe_load((REG / f"{n}.yaml").read_text(encoding="utf-8")) for n in ("meta", "elements", "hazards", "risks", "controls")}
     comps = {e["id"]: e for e in d["elements"]["components"]}
     caps = {e["id"]: e for e in d["elements"]["capabilities"]}
     hz = {h["id"]: h for h in d["hazards"]["hazards"]}
@@ -193,6 +194,9 @@ def show(ids):
 
 
 def main():
+    if sys.platform == "win32" and not sys.flags.utf8_mode:      # Windows' default encoding breaks on real reports
+        import subprocess
+        sys.exit(subprocess.call([sys.executable, "-X", "utf8", *sys.argv]))
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check")
@@ -207,8 +211,14 @@ def main():
         sub.add_parser(name).add_argument("folder")
     sc = sub.add_parser("scope"); sc.add_argument("folder"); sc.add_argument("--format", choices=["text", "json"], default="text")
     fz = sub.add_parser("freeze"); fz.add_argument("folder"); fz.add_argument("--new", action="store_true")
-    rd = sub.add_parser("render"); rd.add_argument("folder"); rd.add_argument("--to")
+    rd = sub.add_parser("render"); rd.add_argument("folder"); rd.add_argument("--to"); rd.add_argument("--full", action="store_true")
+    qn = sub.add_parser("questionnaire"); qn.add_argument("folder"); qn.add_argument("--export", action="store_true")
+    qn.add_argument("--port", type=int, default=8770)
     args = p.parse_args()
+    if args.cmd == "questionnaire":
+        import lrc_questionnaire as lq
+        lq.export(args.folder) if args.export else lq.serve(args.folder, args.port)
+        return
     if args.cmd in ("status", "scope", "check-assessment", "freeze", "evidence", "render"):
         import lrc_assessment as la
         if args.cmd == "status": la.cmd_status(args.folder)
@@ -216,7 +226,7 @@ def main():
         if args.cmd == "check-assessment": sys.exit(la.cmd_check(args.folder))
         if args.cmd == "freeze": la.cmd_freeze(args.folder, args.new)
         if args.cmd == "evidence": la.cmd_evidence(args.folder)
-        if args.cmd == "render": la.cmd_render(args.folder, args.to)
+        if args.cmd == "render": la.cmd_render(args.folder, args.to, args.full)
         return
     if args.cmd == "check":
         sys.exit(check())

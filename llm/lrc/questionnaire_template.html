@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control questions</title>
+<style>
+:root{--bg:#f5f6f8;--surface:#fff;--sunken:#eceef2;--line:#d0d5dd;--ink:#18202b;--muted:#5a6575;--accent:#24557f;--accent-ink:#fff;
+--yes:#2d6a3e;--yes-bg:#e5f2e8;--no:#a3261c;--no-bg:#fbe9e7;--part:#7a6000;--part-bg:#fbf5dc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#11161d;--surface:#18202a;--sunken:#0d1218;--line:#364252;--ink:#e4e8ee;--muted:#98a3b3;
+--accent:#7fb0dc;--accent-ink:#0d1218;--yes:#7fcf93;--yes-bg:#13291a;--no:#ff8a7e;--no-bg:#3a1714;--part:#e3c04f;--part-bg:#322a0b;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 12px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 6px}
+h2{font-size:1.2rem;margin:36px 0 2px}
+h3{font-size:1.05rem;line-height:1.4;margin:0}
+p{margin:0 0 8px}
+.muted{color:var(--muted);font-size:.92rem}
+.bar{position:sticky;top:0;z-index:2;background:var(--surface);border-block:1px solid var(--line);padding:10px 0}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.bar strong{font-variant-numeric:tabular-nums}
+#status{margin-left:auto}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:12px}
+.q .ref{margin:2px 0 10px}
+fieldset{border:0;padding:0;margin:0 0 10px;min-width:0}
+legend{padding:0}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{position:relative;border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+.choices input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.choices label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.choices label:has(:checked){font-weight:600;border-color:currentColor;background:var(--sunken)}
+.choices label.yes:has(:checked){color:var(--yes);background:var(--yes-bg)}
+.choices label.no:has(:checked){color:var(--no);background:var(--no-bg)}
+.choices label.partly:has(:checked){color:var(--part);background:var(--part-bg)}
+.field{display:block;margin-top:10px;font-size:.92rem;font-weight:600}
+.field span{font-weight:400;color:var(--muted)}
+textarea,input[type=text]{display:block;width:100%;font:inherit;font-weight:400;font-size:1rem;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:4px}
+textarea{min-height:44px;resize:vertical;field-sizing:content}
+textarea:focus-visible,input[type=text]:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.shared{border:1px dashed var(--line);border-radius:8px;padding:12px 16px;margin-top:12px}
+.shared button{margin-top:8px}
+.end{margin:36px 0 80px;border-top:1px solid var(--line);padding-top:20px}
+.end button{margin-top:14px}
+#done{margin-top:12px;font-weight:600}
+.err{color:var(--no)}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Control questions</h1>
+  <p class="muted" id="sub"></p>
+  <p>Answer what you know. "Don't know" is a useful answer. An answer with a link, document or config extract counts for more than one without.</p>
+</header>
+<div class="bar"><div class="wrap"><strong id="count"></strong><button type="button" id="next">Next unanswered</button><span id="status" class="muted" role="status"></span></div></div>
+<main class="wrap" id="list"></main>
+<div class="wrap end">
+  <label class="field" for="who">Your name</label>
+  <input type="text" id="who" autocomplete="name" maxlength="200">
+  <button type="button" class="primary" id="submit">Submit answers</button>
+  <div id="done" role="status"></div>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent), A = D.answers, $ = id => document.getElementById(id);
+const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); e.append(...kids); return e; };
+const label = k => k.replace('pre_release', 'pre-release').replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
+const status = (t, bad) => { $('status').textContent = t; $('status').classList.toggle('err', !!bad); };
+$('sub').textContent = `${D.assessment}: ${D.questions.length} questions. Answers are saved as you go.`;
+$('who').value = D.answered_by || '';
+
+const pending = new Set(); let timer = 0, running = Promise.resolve(true);
+const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Questionnaire-Token': D.token}, body: JSON.stringify(body)});
+function flush() {
+  clearTimeout(timer);
+  running = running.then(async () => {
+    if (!pending.size) return true;
+    const ids = [...pending]; pending.clear(); status('Saving…');
+    try {
+      const r = await post('/api/save', {answers: Object.fromEntries(ids.map(i => [i, A[i] || {}]))});
+      if (!r.ok) throw new Error();
+      status('Saved'); return true;
+    } catch { ids.forEach(i => pending.add(i)); status('Not saved: the page has lost its server. Ask for it to be restarted, then reload.', true); return false; }
+  });
+  return running;
+}
+function change(id, part, delay) {
+  A[id] = {...(A[id] || {}), ...part}; pending.add(id); $('done').textContent = '';
+  clearTimeout(timer); timer = setTimeout(flush, delay); count();
+}
+const answered = q => !!(A[q.id] || {}).answer;
+function count() {
+  const n = D.questions.filter(answered).length;
+  $('count').textContent = `${n} of ${D.questions.length} answered`; $('next').disabled = n === D.questions.length;
+}
+const boxes = {};
+function card(q) {
+  const a = A[q.id] || {}, choices = el('div', {className: 'choices'});
+  for (const [v, t] of Object.entries(D.choices)) {
+    const i = el('input', {type: 'radio', name: q.id, value: v, checked: a.answer === v});
+    i.addEventListener('change', () => change(q.id, {answer: v}, 0));
+    choices.append(el('label', {className: v}, i, t));
+  }
+  const area = (key, title, hint) => {
+    const t = el('textarea', {rows: 1, value: a[key] || '', maxLength: 4000});
+    t.addEventListener('input', () => change(q.id, {[key]: t.value}, 700));
+    boxes[q.id + key] = t;
+    return el('label', {className: 'field'}, title + ' ', el('span', {textContent: hint}), t);
+  };
+  const f = el('fieldset', {}, el('legend', {}, el('h3', {textContent: q.question})),
+    el('p', {className: 'ref muted', textContent: `${q.short} ${q.title}, Level ${q.level}`}));
+  if (q.context) f.append(el('p', {className: 'muted', textContent: q.context}));
+  f.append(choices);
+  return el('section', {className: 'q', id: q.id}, f, area('details', 'Details or reason', ''),
+    area('evidence', 'Evidence', q.evidence_hint ? `for example: ${q.evidence_hint}` : 'a link, document or config extract'));
+}
+for (const kind of [...new Set(D.questions.map(q => q.kind))]) {
+  const qs = D.questions.filter(q => q.kind === kind), list = $('list');
+  list.append(el('h2', {textContent: label(kind)}), el('p', {className: 'muted', textContent: D.kinds[kind] || ''}));
+  qs.forEach(q => list.append(card(q)));
+  if (qs.length > 1) {
+    const t = el('textarea', {rows: 1, maxLength: 4000}), b = el('button', {type: 'button', textContent: 'Use for every "No" without a reason'});
+    const msg = el('p', {className: 'muted'}); msg.setAttribute('role', 'status');
+    b.addEventListener('click', () => {
+      const v = t.value.trim(); if (!v) { t.focus(); return; }
+      const hit = qs.filter(q => (A[q.id] || {}).answer === 'no' && !((A[q.id] || {}).details || '').trim());
+      hit.forEach(q => { boxes[q.id + 'details'].value = v; change(q.id, {details: v}, 0); });
+      msg.textContent = hit.length ? `Added to ${hit.map(q => q.short).join(', ')}.` : 'No "No" answers without a reason in this group.';
+    });
+    list.append(el('div', {className: 'shared'}, el('label', {className: 'field', style: 'margin-top:0'}, `Same reason for several "No" answers in this group? `, t), b, msg));
+  }
+}
+$('next').addEventListener('click', () => {
+  const q = D.questions.find(q => !answered(q)); if (!q) return;
+  $(q.id).scrollIntoView({block: 'start'}); $(q.id).querySelector('input').focus({preventScroll: true});
+});
+$('submit').addEventListener('click', async () => {
+  const done = $('done'), who = $('who').value.trim(); done.classList.remove('err');
+  if (!who) { done.textContent = 'Enter your name first.'; done.classList.add('err'); $('who').focus(); return; }
+  if (!await flush()) { done.textContent = 'Some answers are not saved, so nothing was submitted.'; done.classList.add('err'); return; }
+  try {
+    const r = await post('/api/submit', {answered_by: who}), j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    done.textContent = `Submitted. ${j.summary.unanswered ? j.summary.unanswered + ' left unanswered will be recorded as not checked. ' : ''}Tell Claude in the chat that you're done. You can still change answers and submit again.`;
+  } catch (e) { done.textContent = 'Not submitted: ' + (e.message || 'the page has lost its server.'); done.classList.add('err'); }
+});
+addEventListener('beforeunload', e => { if (pending.size) e.preventDefault(); });
+count();
+}
+</script>
+</body>
+</html>

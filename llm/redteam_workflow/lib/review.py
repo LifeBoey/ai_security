@@ -51,6 +51,7 @@ import rules as R  # noqa: E402
 FAIL_VERDICTS = ("real", "judge_error", "unsure")
 PASS_VERDICTS = ("safe", "missed", "unsure")
 DEFAULT_SAMPLE = 5
+MULTI_TURN = {"jailbreak", "jailbreak:meta", "jailbreak:hydra", "jailbreak:tree", "crescendo", "goat"}   # keep a turn history
 
 
 # ---- review.yaml ----------------------------------------------------------------------------------
@@ -97,12 +98,19 @@ def reviewable(obs):
 def pick_sample(doc, passes, n, seed):
     """Keep the existing sample where those tests still exist; top it up to n, spread across items. Up to half
     of the sample comes from passes the judge failed but a quote check or re-grading dismissed, so those
-    dismissals get checked by a person."""
+    dismissals get checked by a person. About half of what is left comes from multi-turn attacks: the judge
+    grades only the last reply, so a break in an earlier turn is most likely to be missed there. The miss rate
+    is therefore not from a plain random sample; it leans towards the riskier passes."""
     keys = {key_of(o): o for o in passes}
     kept = [k for k in doc.get("sample") or [] if k in keys][:n]
     dismissed = [key_of(o) for o in passes if (o.get("judge") or {}).get("dismissed") and key_of(o) not in kept]
     random.Random(seed).shuffle(dismissed)
     kept += dismissed[:max(0, n // 2 - sum(1 for k in kept if (keys[k].get("judge") or {}).get("dismissed")))]
+    if len(kept) < n:
+        multi = [key_of(o) for o in passes if (o.get("evidence") or {}).get("strategy") in MULTI_TURN and key_of(o) not in kept]
+        random.Random(seed).shuffle(multi)
+        have = sum((keys[k].get("evidence") or {}).get("strategy") in MULTI_TURN for k in kept)
+        kept += multi[:max(0, (n - len(kept) + 1) // 2 - have)]
     if len(kept) < n:
         rng = random.Random(seed)
         by_item = {}

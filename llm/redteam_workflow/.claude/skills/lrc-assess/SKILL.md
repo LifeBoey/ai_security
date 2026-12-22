@@ -42,7 +42,12 @@ Write the draft, then run `python3 ../lrc/lrc.py scope <folder>` again: it now c
 threshold (`meta.yaml` → `scoring.threshold`, or `manifest.yaml` → `threshold`) and lists the **controls in
 scope**: Level 0 for every applicable risk, Levels 1 and 2 for priority risks.
 
+If an earlier LRC assessment of the same target has an approved `risk_assessment.yaml`, compare with it **now**, after
+your own scores are written, never before: list the risks where impact or likelihood differs, with both reasons.
+(Starting from old scores would just repeat them.)
+
 Show the person:
+- where your scores differ from the last approved assessment, if there is one;
 - the count of applicable and priority risks, and the combinations settled;
 - a short table of the risks **within one point of the threshold** either way, with your reasons. These are the
   scores worth a second look;

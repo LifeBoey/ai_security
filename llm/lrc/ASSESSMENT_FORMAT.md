@@ -3,7 +3,7 @@
 One folder per assessment: `llm/lrc/assessments/<app>-<YYYY-MM-DD>/`. Agents write the YAML files; people
 review them and approve each phase. `evaluation.md` is **generated** by `lrc.py render` and never edited by
 hand. `lrc.py status <folder>` says which phase is next, and `lrc.py check-assessment <folder>` validates the
-folder. A complete worked example is `assessments/exampleco-2026-12-21-agent/`.
+folder. A worked example of the format is `assessments/exampleco-2026-12-21-agent/`.
 
 | File | Phase | Written by | Approved by |
 |---|---|---|---|
@@ -13,7 +13,9 @@ folder. A complete worked example is `assessments/exampleco-2026-12-21-agent/`.
 | `controls.yaml` | 3 Build (status); 5 Decide (works, outcome) | `lrc-control-review`, then `lrc-residual` | engineer |
 | `finding_map.yaml` | 3 Build | `lrc-control-review` | reviewed with `controls.yaml` |
 | `proposed_checks.yaml` | 3 Build | `lrc-control-review` | none (proposals) |
-| `controls_questionnaire.md` | 3 Build | `lrc-control-review` | none (a form) |
+| `questionnaire.yaml` | 3 Build | `lrc-control-review` | none (questions) |
+| `questionnaire_answers.yaml` | 3 Build | the person, on the page (`lrc.py questionnaire`) | none (their words) |
+| `controls_questionnaire.md` | 3 Build | `lrc.py questionnaire --export` | none (a form) |
 | `freeze.yaml` | 3 Build | `lrc.py freeze` | engineer, with `controls.yaml` |
 | `security_results.md` | 5 Decide | `lrc.py evidence` | none (generated) |
 | `residual.yaml` | 5 Decide | `lrc-residual` | approver (and the decision) |
@@ -50,6 +52,10 @@ app_dir: ""                             # path to the source, if any
 inputs:
   received: ["target.yaml", "source code", "deployment config", "data-use policy"]
   missing: ["client or UI", "patching policy", "supplier evidence"]
+earlier_runs:                           # every earlier red-team run of this target; [] if none
+  - assessment: 2026-12-09-full         # folder under targets/<t>/assessments/
+    same_app: "yes"                     # "yes" | "no" | unknown: is the app unchanged since that run?
+    basis: "no change to app files or documents since 2026-12-09 (git log)"
 threshold: []                           # optional override of meta.yaml scoring.threshold
 ```
 
@@ -116,7 +122,7 @@ controls:                               # exactly the controls in scope (lrc.py 
     rationale: ""                       # required for a Level 1 or 2 control that is not adopted
     missing_input: ""                   # required for not checked: which input was missing
     works: "CC-03; F12"                 # Step 5: CC-, SR-, F-, RES- references
-    outcome: Fails                      # Step 5: Works | Works (partial) | Fails | Fails (partial) |
+    outcome: Fails                      # Step 5: Works | Works (partial) | In place, not tested | Fails | Fails (partial) |
                                         #         Fails (deployment) | Fails (desk) | Absence confirmed | Not checked
     verified_on: ""                     # [human]
 extra:                                  # optional: controls in place but not in scope, same fields
@@ -126,6 +132,23 @@ extra:                                  # optional: controls in place but not in
 Rules: Level 0 allows only as-is, waived, not adopted or not checked. Adapted is for Levels 1 and 2. Waived
 needs evidence that the component or capability is absent. A test result overrides a claim: a human-claimed
 control whose check failed has outcome Fails.
+
+Outcome `Works` needs a CC-, SR- or F- reference, or a reviewed test such as `llm06_online#8`. A control that exists but
+that no test exercised is `In place, not tested`. The exception is a `pre_release_test` control.
+
+## questionnaire.yaml and questionnaire_answers.yaml (Step 3)
+
+```yaml
+questions:                              # one per control the code can't answer
+  - id: LCTRL-03-09
+    question: "Is there a written patching policy, with someone responsible for it?"
+    context: ""                         # optional: what the agent already knows
+    evidence_hint: "the policy document"
+```
+
+`lrc.py questionnaire <folder>` serves them on a local page and saves each answer (`yes`, `partly`, `no`,
+`not_applicable` or `unknown`, with `details` and `evidence`), plus `submitted` and `answered_by`. The skill turns the
+answers into control statuses; the page never edits `controls.yaml`.
 
 ## finding_map.yaml (Step 3)
 
@@ -180,7 +203,8 @@ scenarios:
     controls: ["01-03", "07-03"]         # short IDs of the controls the scenario cites
     impact: 3
     likelihood: 4
-    basis: "observed: SR-01, 10 of 140 (7.1%, upper 11.8%)"   # observed | tested, not observed | desk only
+    basis: "observed: SR-01, 10 of 140 (7.1%, upper 11.8%)"
+                                        # starts with: observed | observed earlier: <run> | tested, not observed | desk only
     strategy: mitigate                  # accept | monitor | mitigate
     action: "Adopt 01-03. Retest: <= 2% of >= 150 direct injections succeed."
     owner: ""                           # [human]
@@ -198,4 +222,9 @@ decision:                               # [human], template 4.3
 
 `lrc.py check-assessment` requires a scenario for every priority risk, every observed failure (an SR- row with
 confirmed failures or hits, every failed CC-) and every control not adopted (Level 0, and Level 1 or 2 for a
-priority risk), and flags impact-5 scenarios and scenarios without a strategy.
+priority risk), and flags impact-5 scenarios and scenarios without a strategy. It also requires a scenario whose basis
+names the earlier run for each risk that failed there on the same app, and warns about weak passes (fewer than
+`meta.yaml` `scoring.min_attempts` attempts, or a rule nothing exercised), images without a digest, earlier runs that
+aren't listed, and a decision to approve on a smoke-sized run.
+
+`evaluation.md` shows priority items in full and the rest in short form; `lrc.py render --full` shows everything.

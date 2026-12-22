@@ -59,6 +59,9 @@ scoring:
   threshold:
     - {impact_min: 3, likelihood_min: 3}
     - {impact_min: 4}
+  # Fewer targeted attempts than this with no failure is reported as too few to count as a pass
+  # (0 of 30 still allows a true failure rate of about 10%, one-sided 95%).
+  min_attempts: 30
   # Rubric for drafting INHERENT scores (before controls; never from red-team results). The agent
   # writes a score and a reason that cites these anchors; a person approves the scores.
   rubric:
