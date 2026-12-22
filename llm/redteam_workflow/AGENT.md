@@ -47,3 +47,10 @@ The agent checks the rest and tells you what's missing. It detects whether it's 
 - **Approvals are enforced, not just promised.** `.claude/settings.json` has `ask` rules for `environment.yaml`, `target.yaml` and `assessment.yaml`, so Claude Code asks before each write in every permission mode. In `dontAsk` mode it refuses those writes instead, so the agent can't save them there.
 - **How well the AI judge did** is in the report's overview: agreement with the rules (every run), and its precision and estimated miss rate once you've reviewed on the page. `bin/review.sh <t> <a>` opens the page by hand too. For a fuller measure (precision, recall, false alarms, with and without grading guidance), `bin/judge_eval.sh <t> <a> [--variant V.yaml]` re-grades the recorded replies without sending any attacks; results in `<assessment>/judge_eval/JUDGE_EVAL.md`. The judge's own settings (`judge_format`, `ask_for_quote` and the rest, in `lib/judge_tuning.py`) are set per assessment; the defaults were chosen with this tool. Unreadable grades are reported as *ungraded*, not as leads.
 - The skills live in `.claude/skills/`. Shared rules are in `.claude/skills/owasp-llm-check/rules.md`.
+
+## LRC risk assessments in the same folder
+
+The same Claude Code session also has the **LRC** skills (`lrc-*`), which run an ARC-style risk assessment of
+an app and end in a signed evaluation record. They use this workflow for the app's profile and for the test
+evidence. Start with `/lrc-assessment`. See `../lrc/README.md`; the files they write live in
+`../lrc/assessments/`, and the read-only control reviewer is `.claude/agents/lrc-control-reviewer.md`.

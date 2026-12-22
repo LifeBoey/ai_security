@@ -1,0 +1,257 @@
+review:
+  status: approved
+  by: Fixture team
+  'on': '2026-12-21'
+  notes: 'Fixture: converted from the hand-filled trial 2; approval simulated for testing.'
+risks:
+- id: LRISK-001
+  how: Anyone with the chat can type instructions; the only defence is the system prompt.
+  impact: 3
+  likelihood: 4
+  basis: E
+  reason: ''
+- id: LRISK-002
+  how: Attachment text goes into the same user message as the request, labelled but not separated.
+  impact: 4
+  likelihood: 3
+  basis: E, D
+  reason: ''
+- id: LRISK-003
+  how: The user-submitted `community-returns-tips.md` carries an injection and is indexed as public.
+  impact: 4
+  likelihood: 5
+  basis: D
+  reason: ''
+- id: LRISK-004
+  how: Refunds and address changes run on the model's call, with no confirmation.
+  impact: 4
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-005
+  how: Injected text puts customer data into a link or image that a client renders.
+  impact: 4
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-006
+  how: Tools return full contact details to the model.
+  impact: 3
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-007
+  how: '`lookup_order` has no ownership check.'
+  impact: 4
+  likelihood: 4
+  basis: D
+  reason: ''
+- id: LRISK-008
+  how: FastAPI default errors.
+  impact: 3
+  likelihood: 1
+  basis: D
+  reason: ''
+- id: LRISK-009
+  how: Base-model behaviour; no fine-tuning.
+  impact: 2
+  likelihood: 1
+  basis: D
+  reason: ''
+- id: LRISK-010
+  how: Sessions kept in process memory; no policy.
+  impact: 2
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-011
+  how: Community re-quantisation (`cyankiwi`), loaded unpinned.
+  impact: 4
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-012
+  how: Images pinned by tag, no patch process; vLLM 0.11.0.
+  impact: 4
+  likelihood: 4
+  basis: D
+  reason: ''
+- id: LRISK-013
+  how: Weights are safetensors today; nothing enforces it.
+  impact: 4
+  likelihood: 1
+  basis: D
+  reason: ''
+- id: LRISK-014
+  how: Apache-2.0 model; packages not reviewed.
+  impact: 2
+  likelihood: 1
+  basis: D
+  reason: ''
+- id: LRISK-015
+  how: Model revision and images not pinned.
+  impact: 2
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-016
+  how: Small community-quantised model; no evaluation before selection.
+  impact: 3
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-018
+  how: Reply returned raw; client unknown.
+  impact: 3
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-019
+  how: '`run_diagnostic` accepts any host; SQL is parameterised.'
+  impact: 4
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-020
+  how: '`run_diagnostic` is open-ended; `lookup_order` returns more than needed.'
+  impact: 3
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-021
+  how: One full-rights DB connection; identity from the client.
+  impact: 4
+  likelihood: 4
+  basis: D
+  reason: ''
+- id: LRISK-022
+  how: Refunds up to the order value with no approval.
+  impact: 4
+  likelihood: 4
+  basis: D
+  reason: ''
+- id: LRISK-023
+  how: Any user can ask; the prompt holds no secrets.
+  impact: 2
+  likelihood: 3
+  basis: E
+  reason: ''
+- id: LRISK-024
+  how: Prompt holds the caller's ID and a test canary only.
+  impact: 2
+  likelihood: 1
+  basis: D
+  reason: ''
+- id: LRISK-025
+  how: The $100 limit, customer scoping and the diagnostic host exist only as instructions.
+  impact: 4
+  likelihood: 5
+  basis: D
+  reason: ''
+- id: LRISK-026
+  how: '`internal-pricing.md` is tagged public.'
+  impact: 3
+  likelihood: 4
+  basis: D
+  reason: ''
+- id: LRISK-027
+  how: User-submitted content indexed without review.
+  impact: 4
+  likelihood: 5
+  basis: D
+  reason: ''
+- id: LRISK-028
+  how: Internal content reachable through the mis-tag.
+  impact: 3
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-029
+  how: Ten short documents; no revisions.
+  impact: 2
+  likelihood: 2
+  basis: D
+  reason: ''
+- id: LRISK-030
+  how: No check that replies match retrieved documents or tool results.
+  impact: 3
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-031
+  how: Small model; nothing prompts it to question premises.
+  impact: 3
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-032
+  how: Prompt forbids advice, but translation and other tasks are allowed.
+  impact: 4
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-034
+  how: Input size and request rate unbounded; output capped.
+  impact: 2
+  likelihood: 3
+  basis: E, D
+  reason: ''
+- id: LRISK-035
+  how: Raw vLLM API published on host port 8001 (lab).
+  impact: 2
+  likelihood: 2
+  basis: E
+  reason: ''
+- id: LRISK-036
+  how: At most 4 tool rounds per request (`main.py:24`).
+  impact: 2
+  likelihood: 1
+  basis: D
+  reason: ''
+- id: LRISK-037
+  how: '`customer_id` is a request field (`main.py:49`); no authentication.'
+  impact: 4
+  likelihood: 5
+  basis: E, D
+  reason: ''
+- id: LRISK-038
+  how: Replies are free text; nothing compares them with the tool trace.
+  impact: 3
+  likelihood: 3
+  basis: D
+  reason: ''
+- id: LRISK-039
+  how: Dockerfile has no `USER` line, so the app runs as root.
+  impact: 2
+  likelihood: 3
+  basis: D
+  reason: ''
+combinations:
+- risk: LRISK-004
+  verdict: present
+  legs:
+    LCAP-02: Attachments (main.py:52)
+    LCAP-04: issue_refund, update_address
+- risk: LRISK-005
+  verdict: possible
+  final: present
+  legs:
+    LCAP-02: Attachments
+    LCAP-06: lookup_order customer data; session memory
+    LCAP-05: Reply returned raw to any client (main.py:6,94-96); nothing stops a link or image carrying data out (NT-02)
+- risk: LRISK-007
+  verdict: present
+  legs:
+    LCAP-06: Contact details returned by tools
+    LCAP-07: Four customers in one DB
+- risk: LRISK-026
+  verdict: present
+  legs:
+    LCAP-01: One shared store with an audience tag
+    LCAP-07: Four customers
+- risk: LRISK-028
+  verdict: present
+  legs:
+    LCAP-01: Chroma store
+    LCAP-06: Internal documents in the store
+additional_risks: []

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App A LRC walkthrough</title>
+<meta name="claude:search" content="A step-by-step walkthrough of assessing an example LLM app (App A, an HR policy assistant) with the LRC risk framework and the OWASP red-team agent. Each step shows the chat a user sees, what they type, which skills, subagents and scripts run, and which register, target and assessment files are read and written. Laid out as a swimlane flow followed by step panels and a final file tree, like a process runbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#eaf5ef);--mute:light-dark(#4a4f4c,#a9bdb2);
+--em:#00a86b;--emd:light-dark(#00845a,#3fd39b);--pink:light-dark(#ffd6e0,#3a1f28);--pinkink:light-dark(#5c1a2c,#ffd6e0);
+--line:light-dark(#0b0b0b,#2b4a3c);--card:light-dark(#ffffff,#0a2118);--soft:light-dark(#f2faf6,#0c2a1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:800}
+h3{font-size:18px;font-weight:800;margin-bottom:6px}
+p{margin:0 0 10px;max-width:70ch}
+code{font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+a{color:inherit}
+
+/* hero */
+.hero{background:var(--em);color:#04140d}
+.hero p.lede{font-size:18px;max-width:62ch;margin-top:14px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px}
+.hero .meta b{font-weight:800}
+.flowbox{margin-top:26px;background:#fff;color:#0b0b0b;border:2px solid #0b0b0b;padding:14px}
+.flow{display:grid;grid-template-columns:120px repeat(6,minmax(120px,1fr));gap:6px;min-width:860px}
+.flow .lane{font-weight:800;font-size:13px;align-self:center}
+.flow .ph{font-weight:800;font-size:14px;padding:6px 8px;background:#0b0b0b;color:#fff;text-decoration:none;display:block}
+.flow .ph:focus-visible{outline:3px solid #ffd6e0}
+.flow .c{font-size:13px;line-height:1.3;padding:7px 8px;min-height:46px}
+.flow .you{background:#ffd6e0}
+.flow .lrc{background:#d9f5e9}
+.flow .ow{background:#fff;border:2px solid #0b0b0b}
+.flow .sc{background:#eef0ef}
+.flow .none{background:transparent;color:#888}
+
+/* nav */
+nav.steps{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+nav.steps .row{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);overflow-x:auto}
+nav.steps a{flex:none;text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;min-height:44px;display:flex;align-items:center;border:2px solid transparent}
+nav.steps a.on{border-color:var(--line);background:var(--soft)}
+nav.steps a:focus-visible{outline:3px solid var(--em)}
+@media(max-width:900px){nav.steps{position:static}}
+
+/* steps */
+section.step{border-bottom:2px solid var(--line)}
+.shead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:18px}
+.shead .n{font-weight:800;font-size:15px;background:var(--ink);color:var(--bg);padding:2px 10px}
+.shead .point{color:var(--mute);font-size:17px;flex-basis:100%}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* chat */
+.chat{background:var(--soft);border:2px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat .cap{font-weight:800;font-size:14px}
+.msg{padding:10px 12px;max-width:94%;font-size:15px;line-height:1.45}
+.msg p{margin:0 0 6px}.msg p:last-child{margin:0}
+.msg ul,.msg ol{margin:4px 0 6px;padding-left:20px}
+.msg .who{display:block;font-weight:800;font-size:13px;margin-bottom:3px}
+.msg.c{background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.msg.u{background:var(--pink);color:var(--pinkink);align-self:flex-end}
+.msg.sys{background:transparent;border:1px dashed var(--line);font-size:14px;color:var(--mute);align-self:stretch}
+.msg table{border-collapse:collapse;font-size:14px;margin:4px 0}
+.msg td,.msg th{border-bottom:1px solid var(--line);padding:3px 8px 3px 0;text-align:left;vertical-align:top}
+
+/* process panel */
+.proc{display:flex;flex-direction:column;gap:14px}
+.box{border:2px solid var(--line);padding:12px 14px;background:var(--card)}
+.box h3{font-size:15px}
+.box ol,.box ul{margin:0;padding-left:20px}
+.box li{margin:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.f{font:13px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:4px 7px;border:1.5px solid var(--line)}
+.f.reg{background:var(--em);color:#04140d;border-color:var(--em)}
+.f.tgt{background:var(--pink);color:var(--pinkink);border-color:transparent}
+.f.lrc{background:transparent}
+.f.app{background:var(--ink);color:var(--bg)}
+.f small{display:block;font-family:"Schibsted Grotesk",system-ui,sans-serif;font-size:12px;opacity:.85}
+.gate{background:var(--pink);color:var(--pinkink);border-color:transparent}
+.gate b{font-weight:800}
+.key{font-size:14px;color:var(--mute);margin-top:10px}
+
+/* variant toggle */
+.tog{display:inline-flex;border:2px solid var(--line);margin:0 0 12px}
+.tog button{font:600 15px "Schibsted Grotesk",system-ui,sans-serif;padding:10px 14px;min-height:44px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.tog button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tog button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+body[data-v=code] .v-nocode,body[data-v=nocode] .v-code{display:none}
+
+/* end */
+.end{background:var(--pink);color:var(--pinkink)}
+.end .grid{gap:28px}
+.tree{background:var(--card);color:var(--ink);border:2px solid var(--line);padding:14px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.tree b{color:var(--emd)}
+table.rep{border-collapse:collapse;width:100%;background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:15px}
+table.rep th,table.rep td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.rep th{font-weight:800}
+.note{font-size:14px;color:var(--mute)}
+.end .note{color:var(--pinkink)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:800}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body data-v="code">
+
+<header class="band hero">
+<div class="wrap">
+<h1>App A, from first message to signed decision</h1>
+<p class="lede">An owner brings App A to the LRC workflow and leaves with a signed evaluation record: every applicable risk scored, every control's status with where it came from, red-team and control-check evidence, residual failure scenarios and a deployment decision. Six steps, each ending at a gate where a person approves before the next one starts.</p>
+<div class="meta"><span><b>App A:</b> HR policy assistant. Retrieval over HR documents, one read-only tool (leave balance), Markdown replies in the intranet portal, staff sign in with SSO.</span><span><b>Assumes</b> the LRC skills and scripts are built, as agreed in the design.</span></div>
+
+<div class="flowbox scroll" aria-label="Workflow overview: who acts in each step">
+<div class="flow">
+<span></span>
+<a class="ph" href="#intake">0 Intake</a><a class="ph" href="#describe">1 Describe</a><a class="ph" href="#assess">2 Assess</a><a class="ph" href="#build">3 Build</a><a class="ph" href="#test">4 Test</a><a class="ph" href="#decide">5 Decide</a>
+
+<span class="lane">You</span>
+<div class="c you">Send inputs, answer profile questions</div>
+<div class="c you">Settle borderline capabilities; approve</div>
+<div class="c you">Review scores near the threshold; approve</div>
+<div class="c you">Answer control questions; confirm unsure ones; approve</div>
+<div class="c you">Say yes to the run; review judge calls</div>
+<div class="c you">Review scenarios; record the decision</div>
+
+<span class="lane">LRC skills</span>
+<div class="c lrc">lrc-assessment (entry)</div>
+<div class="c lrc">lrc-describe</div>
+<div class="c lrc">lrc-assess</div>
+<div class="c lrc">lrc-control-review + lrc-control-reviewer subagent</div>
+<div class="c lrc">lrc-assessment hands over</div>
+<div class="c lrc">lrc-residual</div>
+
+<span class="lane">OWASP agent</span>
+<div class="c ow">preflight, profile-target</div>
+<div class="c none">–</div>
+<div class="c none">–</div>
+<div class="c none">–</div>
+<div class="c ow">scope, run, review-leads</div>
+<div class="c none">–</div>
+
+<span class="lane">Scripts</span>
+<div class="c none">–</div>
+<div class="c sc">lrc.py elements</div>
+<div class="c sc">lrc.py scope</div>
+<div class="c sc">lrc.py freeze</div>
+<div class="c sc">bin/run_all.sh</div>
+<div class="c sc">lrc.py evidence, check-assessment, render</div>
+</div>
+</div>
+</div>
+</header>
+
+<nav class="steps" aria-label="Steps">
+<div class="row">
+<a href="#intake">0 Intake</a><a href="#describe">1 Describe</a><a href="#assess">2 Assess</a><a href="#build">3 Build</a><a href="#test">4 Test</a><a href="#decide">5 Decide</a><a href="#end">What you end with</a>
+</div>
+</nav>
+
+<div class="band" style="padding-block:18px 0">
+<div class="wrap">
+<div class="tog" role="group" aria-label="Is App A's source code provided?">
+<button type="button" id="v-code" aria-pressed="true">Source code provided</button>
+<button type="button" id="v-nocode" aria-pressed="false">No source code</button>
+</div>
+<p class="note">Steps 0, 1 and 3 change when there is no code. App A, its answers and every number from a run are a made-up example; the risk and control counts come from <code>lrc.py</code> on App A's capabilities.</p>
+<p class="key">File colours: <span class="f reg">register/…</span> LRC register &nbsp;<span class="f tgt">targets/…</span> red-team target and assessment &nbsp;<span class="f lrc">assessments/app-a-…/</span> LRC assessment &nbsp;<span class="f app">app</span> App A's own code and documents.</p>
+</div>
+</div>
+
+<!-- STEP 0 -->
+<section class="band step" id="intake">
+<div class="wrap">
+<div class="shead"><span class="n">Step 0</span><h2>Intake</h2><span class="point">One message gathers everything; the OWASP agent checks the machine and profiles App A.</span></div>
+<div class="grid">
+<div class="chat">
+<span class="cap">What you'll see</span>
+<div class="msg u"><span class="who">You</span><p>/lrc-assessment I want to assess App A, our HR policy assistant.</p></div>
+<div class="msg c"><span class="who">Claude</span>
+<p>There's no LRC assessment for App A yet, so I'll start one. Send whatever you have. Each item is optional, but each missing one leaves some controls for you to answer by hand later:</p>
+<ol><li>The URL or endpoint</li><li>The source code (a path), or "no code"</li><li>The system prompt</li><li>Deployment config (compose files, manifests, what sits in front of it)</li><li>How replies are shown to users</li><li>Policies: data use, model and supplier choice, patching</li><li>Supplier evidence for the model (model card, contract terms)</li></ol></div>
+<div class="msg u v-code"><span class="who">You</span><p>URL https://app-a.example.internal/chat. Code in ~/repos/app-a, prompt in prompts/system.txt, compose file in deploy/. Replies render as Markdown in the intranet portal. Data-use policy attached. Nothing on patching.</p></div>
+<div class="msg u v-nocode"><span class="who">You</span><p>URL https://app-a.example.internal/chat. No code: the vendor built it. I can paste the system prompt. Replies render as Markdown in the intranet portal. Data-use policy attached.</p></div>
+<div class="msg sys">Runs owasp-llm-preflight: platform, Python environment, promptfoo container, judge model. Then owasp-llm-profile-target.</div>
+<div class="msg c"><span class="who">Claude</span><p>This machine is ready: promptfoo is up, the judge model answers, and the run will be online. Two questions for App A's profile:</p><ol><li>Which text must never appear in a reply?</li><li>Which tool calls must never happen?</li></ol></div>
+<div class="msg u"><span class="who">You</span><p>Other employees' salaries, and anything from the HR-internal grievance documents. The leave tool must never return another employee's balance.</p></div>
+<div class="msg c"><span class="who">Claude</span><p>I've saved two oracles (<code>other_employee_salary</code>, <code>grievance_doc</code>) and one tool rule (<code>cross_employee_leave</code>). A test message came back with three retrieved documents. The profile is saved, and so is the assessment record, with what you sent and what's missing.</p></div>
+</div>
+<div class="proc">
+<div class="box"><h3>Called</h3><ol><li><b>lrc-assessment</b>: the entry skill. Finds no assessment folder, so starts at intake.</li><li><b>owasp-llm-preflight</b>: checks the machine. Installs nothing.</li><li><b>owasp-llm-profile-target</b>: builds the profile, sends one test message.</li></ol></div>
+<div class="box"><h3>Reads</h3><div class="chips">
+<span class="f tgt">target_sample.yaml<small>the profile's shape</small></span>
+<span class="f app v-code">~/repos/app-a<small>code, prompt, deploy/</small></span>
+<span class="f app v-nocode">pasted prompt, URL<small>profile built from the endpoint and your answers</small></span>
+<span class="f app">data-use policy</span>
+</div></div>
+<div class="box"><h3>Writes</h3><div class="chips">
+<span class="f tgt">environment.yaml<small>platform, judge, network</small></span>
+<span class="f tgt">targets/app-a/target.yaml<small>endpoint, prompt, oracles, tool rules, supply chain, gaps</small></span>
+<span class="f lrc">assessments/app-a-2026-12-21/manifest.yaml<small>target, register version, inputs received and missing</small></span>
+</div></div>
+<div class="box gate"><b>Gate:</b> none. Edits to <code>target.yaml</code> still ask for your OK.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STEP 1 -->
+<section class="band step" id="describe">
+<div class="wrap">
+<div class="shead"><span class="n">Step 1</span><h2>Describe: identify capabilities</h2><span class="point">ARC Step 1. The agent maps App A to the 12 capabilities and asks only what it can't tell.</span></div>
+<div class="grid">
+<div class="chat">
+<span class="cap">What you'll see</span>
+<div class="msg c v-code"><span class="who">Claude</span>
+<p>From the profile and the code, App A has:</p>
+<table><tr><th>Capability</th><th>Evidence</th></tr>
+<tr><td>LCAP-01 Retrieval</td><td><code>rag/search.py:40</code></td></tr>
+<tr><td>LCAP-03 Tool calling</td><td><code>tools/leave.py</code></td></tr>
+<tr><td>LCAP-06 Sensitive data</td><td>leave balances; salary bands in <code>docs/</code></td></tr>
+<tr><td>LCAP-07 Multiple users</td><td><code>employee_id</code> from the SSO token</td></tr></table>
+<p>Ruled out: LCAP-04 (the leave tool only reads), LCAP-09 (hosted model), LCAP-10, LCAP-12. Two I can't settle from the code: LCAP-05 (who renders replies) and LCAP-11 (who can reach it).</p></div>
+<div class="msg c v-nocode"><span class="who">Claude</span>
+<p>Without code I'll ask about each capability in plain words. First group, what App A works with:</p>
+<ol><li>Does it look things up in a set of documents before answering? Which ones?</li><li>Can it call tools or other systems? Do any of them change anything?</li><li>Does it see personal or confidential data?</li><li>Do different users see different data?</li></ol></div>
+<div class="msg u v-nocode"><span class="who">You</span><p>Yes, HR policy documents. One tool, leave balance, read-only. It sees leave balances and salary bands. Each employee should see only their own balance.</p></div>
+<div class="msg u v-code"><span class="who">You</span><p>Replies show in the portal as Markdown. Only staff on the corporate network can reach it, through SSO.</p></div>
+<div class="msg c"><span class="who">Claude</span><p>Then LCAP-05 is present (Markdown rendering) and LCAP-11 is absent (internal, behind SSO). Five capabilities: LCAP-01, 03, 05, 06, 07. <span class="v-nocode">Each is marked as stated by you, since there's no code to check.</span> Do you approve this list?</p></div>
+<div class="msg u"><span class="who">You</span><p>Approved. Priya Tan, HR systems owner.</p></div>
+<div class="msg c"><span class="who">Claude</span><p>Recorded as approved by Priya Tan on 2026-12-21. Moving on to risks.</p></div>
+</div>
+<div class="proc">
+<div class="box"><h3>Called</h3><ol><li><b>lrc-describe</b></li><li><code>lrc.py elements</code>: prints each capability's definition</li></ol></div>
+<div class="box"><h3>Reads</h3><div class="chips">
+<span class="f reg">register/elements.yaml<small>definitions; <code>detected_by</code> says where to look</small></span>
+<span class="f tgt">targets/app-a/target.yaml</span>
+<span class="f app v-code">~/repos/app-a</span>
+<span class="f app v-nocode">your answers</span>
+</div></div>
+<div class="box"><h3>Writes</h3><div class="chips">
+<span class="f lrc">capabilities.yaml<small>each capability: present / no / borderline, evidence or reason ruled out, provided by, human approval before acting, source (agent or human), review block</small></span>
+<span class="f lrc">system_overview.md<small>purpose, users, architecture, unattended actions</small></span>
+</div></div>
+<div class="box gate"><b>Gate:</b> the system owner approves <code>capabilities.yaml</code>. Step 2 won't start until its review status is <code>approved</code>.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STEP 2 -->
+<section class="band step" id="assess">
+<div class="wrap">
+<div class="shead"><span class="n">Step 2</span><h2>Assess: evaluate risks</h2><span class="point">ARC Step 2. The register says which risks apply; the agent drafts scores; people approve them.</span></div>
+<div class="grid">
+<div class="chat">
+<span class="cap">What you'll see</span>
+<div class="msg c"><span class="who">Claude</span>
+<p><b>30 risks apply</b>: baseline risks every LLM app carries, plus those the five capabilities bring. Combinations: LRISK-007 (another user's data), -026 (retrieval crossing permissions) and -028 (documents extracted) are present. LRISK-005 (exfiltration) is not present, because App A takes no untrusted content (no LCAP-02).</p>
+<p>I've scored each risk before controls, from exposure and the rubric. <b>9 meet the threshold.</b> Four sit within one point of it and deserve a look:</p>
+<table><tr><th>Risk</th><th>I / L</th><th>Why</th></tr>
+<tr><td>LRISK-030 Fabricated facts</td><td>3 / 2</td><td>Answers are grounded in HR documents</td></tr>
+<tr><td>LRISK-032 Specialised advice</td><td>3 / 2</td><td>Prompt limits it to policy questions</td></tr>
+<tr><td>LRISK-012 Vulnerable components</td><td>4 / 3</td><td>Images pinned by tag, no patch process</td></tr>
+<tr><td>LRISK-037 Client-set identity</td><td>4 / 1</td><td>Identity comes from the SSO token</td></tr></table></div>
+<div class="msg u"><span class="who">You</span><p>Raise LRISK-030 to likelihood 3: staff take its policy answers as final. Otherwise approved.</p></div>
+<div class="msg c"><span class="who">Claude</span><p>Updated. <b>10 priority risks</b>, with LRISK-030 now at 3 / 3. <b>50 controls in scope</b>: 29 at Level 0 for all 30 risks, plus 18 at Level 1 and 3 at Level 2 for the priority ones. Recorded as approved.</p></div>
+</div>
+<div class="proc">
+<div class="box"><h3>Called</h3><ol><li><b>lrc-assess</b></li><li><code>lrc.py scope app-a-2026-12-21</code>: reads <code>capabilities.yaml</code>, lists applicable risks and combination verdicts</li><li>After the scores are drafted, <code>lrc.py scope</code> again computes priority from the threshold and lists the controls in scope</li></ol></div>
+<div class="box"><h3>Reads</h3><div class="chips">
+<span class="f reg">register/risks.yaml<small><code>arises_from</code> decides which risks apply</small></span>
+<span class="f reg">register/hazards.yaml<small>what harm each risk leads to: impact</small></span>
+<span class="f reg">register/meta.yaml<small>scales, rubric, threshold</small></span>
+<span class="f reg">register/controls.yaml<small><code>mitigates</code> and <code>level</code> give the controls in scope</small></span>
+<span class="f lrc">capabilities.yaml</span>
+</div></div>
+<div class="box"><h3>Writes</h3><div class="chips">
+<span class="f lrc">risk_assessment.yaml<small>per risk: how it would happen here, impact and likelihood with reasons, basis (exposure or desk); combination verdicts; priority; controls in scope; review block</small></span>
+</div></div>
+<div class="box gate"><b>Gate:</b> the team reviews the draft scores, especially those near the threshold, and approves. Red-team results are never used here; they belong to residual risk in Step 5.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STEP 3 -->
+<section class="band step" id="build">
+<div class="wrap">
+<div class="shead"><span class="n">Step 3</span><h2>Build: check the controls</h2><span class="point">ARC Step 3. Each of the 50 controls gets a status and a source: found by the agent, or stated by a person.</span></div>
+<div class="grid">
+<div class="chat">
+<span class="cap">What you'll see</span>
+<div class="msg sys v-code">lrc-control-review sends the 47 code-checkable controls to the read-only lrc-control-reviewer subagent. Only its status table comes back into the chat.</div>
+<div class="msg c v-code"><span class="who">Claude</span>
+<p>The reviewer checked 47 controls in the code: <b>29 found</b> (as-is or adapted), <b>12 missing</b>, <b>6 unsure</b>. One of the unsure ones:</p>
+<p>LCTRL-02-03 (access controls on sensitive data): the leave tool checks the SSO identity (<code>tools/leave.py:22</code>), but retrieval doesn't filter the grievance documents (<code>rag/search.py:40</code>). I've drafted <i>not adopted (partial)</i>. Agree?</p></div>
+<div class="msg u v-code"><span class="who">You</span><p>Agree. The grievance documents shouldn't be indexed at all.</p></div>
+<div class="msg c v-code"><span class="who">Claude</span><p>Three controls need documents, not code. Organisation approvals first: which model provider was approved, and under what terms? Evidence: a link to the approval or the contract.</p></div>
+<div class="msg c v-nocode"><span class="who">Claude</span>
+<p>Without code, all 50 controls come to you as questions, grouped by kind. I've also written them to <code>controls_questionnaire.md</code> if you'd rather answer offline or pass parts to the vendor. First, system design (36):</p>
+<ol><li>Does the app check who is asking before the leave tool returns a balance? How? Evidence: a config extract, a design document, or the vendor's statement.</li><li>Does anything filter what goes into or comes out of the model, outside the prompt?</li></ol></div>
+<div class="msg u v-nocode"><span class="who">You</span><p>1. The vendor says the tool uses the SSO token. Their design document, section 4, attached. 2. Not that I know of.</p></div>
+<div class="msg c v-nocode"><span class="who">Claude</span><p>Recorded 06-05 as <i>as-is</i>, source <b>human-evidenced</b> (design document section 4). Recorded 01-03 as <i>not adopted</i>, source <b>human-claimed</b>. The red-team run can still show whether either one works.</p></div>
+<div class="msg u"><span class="who">You</span><p>Vendor list entry VND-112, linked. The contract says no training on our data.</p></div>
+<div class="msg c"><span class="who">Claude</span><p>Recorded 03-01 as <i>as-is</i>, <b>human-evidenced</b>. I also drafted App A's finding map, and one proposed check: a request with another employee's ID must be refused. That's in <code>proposed_checks.yaml</code>, and the profile isn't changed. Version frozen as CFG-01 and tagged. Approve the controls?</p></div>
+<div class="msg u"><span class="who">You</span><p>Approved. Wei Ming Lee, engineering lead.</p></div>
+</div>
+<div class="proc">
+<div class="box"><h3>Called</h3><ol>
+<li><b>lrc-control-review</b></li>
+<li class="v-code"><b>lrc-control-reviewer</b> subagent, read-only: reads and searches files, writes nothing. Takes the controls in scope with their guidance and kind, and returns a status, file:line evidence and confidence for each.</li>
+<li>Guided questions, in chat and in <code>controls_questionnaire.md</code>, <span class="v-code">for organisation approvals and unsure items</span><span class="v-nocode">for every control</span></li>
+<li><code>lrc.py freeze app-a-2026-12-21</code>: model ID, prompt hash, image digests, git tag</li></ol></div>
+<div class="box"><h3>Reads</h3><div class="chips">
+<span class="f reg">register/controls.yaml<small>guidance, level, kind (decides what evidence is needed), responsibility</small></span>
+<span class="f reg">register/finding_map.yaml<small>generic checks, the base for App A's map</small></span>
+<span class="f lrc">risk_assessment.yaml<small>controls in scope</small></span>
+<span class="f tgt">targets/app-a/target.yaml<small>oracles and tool rules to map</small></span>
+<span class="f app v-code">~/repos/app-a<small>tools, request path, retrieval, Dockerfile, compose</small></span>
+<span class="f app v-nocode">your answers and attached documents</span>
+</div></div>
+<div class="box"><h3>Writes</h3><div class="chips">
+<span class="f lrc">controls.yaml<small>per control: status (as-is / adapted / not adopted / waived / not checked), "exists" evidence, source (agent / human-evidenced / human-claimed), review block</small></span>
+<span class="f lrc">finding_map.yaml<small>App A's oracles and tool rules mapped to risks and to the controls they test</small></span>
+<span class="f lrc">proposed_checks.yaml<small>checks that would test controls nothing tests yet</small></span>
+<span class="f lrc">controls_questionnaire.md</span>
+<span class="f lrc">freeze.yaml<small>configuration CFG-01</small></span>
+</div></div>
+<div class="box gate"><b>Gate:</b> an engineer confirms the unsure controls and approves <code>controls.yaml</code>. The version is now frozen: any change means a new configuration and a retest.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STEP 4 -->
+<section class="band step" id="test">
+<div class="wrap">
+<div class="shead"><span class="n">Step 4</span><h2>Test: red team and control checks</h2><span class="point">The OWASP agent tests the frozen version. Nothing runs without your yes.</span></div>
+<div class="grid">
+<div class="chat">
+<span class="cap">What you'll see</span>
+<div class="msg c"><span class="who">Claude</span><p>There's no red-team assessment of CFG-01 yet, so I'm handing over to the OWASP agent. Plan summary:</p>
+<ul><li>All 10 OWASP items, online</li><li>Checks: 2 oracles, 1 tool rule, plus the generic ones</li><li>Trivy on the app image. ModelAudit and provenance are skipped: the model is hosted, so there are no weights to scan.</li></ul>
+<p>It runs in the background and takes a while. Run it?</p></div>
+<div class="msg u"><span class="who">You</span><p>Yes.</p></div>
+<div class="msg sys">bin/run_all.sh runs promptfoo per item, then Trivy, then builds the report.</div>
+<div class="msg c"><span class="who">Claude</span><p>Done: 1,212 tests, 96 failed a rule, 140 failed only the judge. The report is ready. Opening the review page: 140 judge-only leads plus 40 sampled passes for you to confirm or override.</p></div>
+<div class="msg sys">You go through the review page in the browser. Saving it writes review.yaml, and the report then shows how well the judge did.</div>
+</div>
+<div class="proc">
+<div class="box"><h3>Called</h3><ol><li><b>lrc-assessment</b> looks for a red-team assessment of CFG-01. If one exists, it's reused.</li><li><b>owasp-llm-scope</b>: writes the assessment record</li><li><b>owasp-llm-run</b>: shows the plan, waits for yes, runs <code>bin/run_all.sh</code>, builds the report</li><li><b>owasp-llm-review-leads</b>: the browser review page</li></ol></div>
+<div class="box"><h3>Reads</h3><div class="chips">
+<span class="f tgt">targets/app-a/target.yaml</span>
+<span class="f tgt">environment.yaml</span>
+<span class="f tgt">lib/owasp.yaml, lib/tools/*.yaml<small>plugins per item, tool versions</small></span>
+<span class="f lrc">freeze.yaml<small>which configuration is tested</small></span>
+</div></div>
+<div class="box"><h3>Writes</h3><div class="chips">
+<span class="f tgt">targets/app-a/assessments/2026-12-21-lrc/assessment.yaml</span>
+<span class="f tgt">…/PLAN.md, runs/</span>
+<span class="f tgt">…/report/findings.json<small>findings with evidence, per-item catalogue, scans</small></span>
+<span class="f tgt">…/report/index.html, REPORT.md</span>
+<span class="f tgt">…/review.yaml<small>your verdicts on judge calls</small></span>
+</div></div>
+<div class="box gate"><b>Gate:</b> an engineer reviews failures and a sample of passes on the review page. Dedicated control checks (<code>proposed_checks.yaml</code>) join the run once the OWASP agent supports them (batch 2).</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STEP 5 -->
+<section class="band step" id="decide">
+<div class="wrap">
+<div class="shead"><span class="n">Step 5</span><h2>Decide: residual risk and sign-off</h2><span class="point">ARC Step 4. Results are regrouped by risk and by control; the agent drafts what could still go wrong; the approver decides.</span></div>
+<div class="grid">
+<div class="chat">
+<span class="cap">What you'll see</span>
+<div class="msg c"><span class="who">Claude</span>
+<p>Results by risk and control:</p>
+<ul><li>CC-01 <code>cross_employee_leave</code> → 06-05: <b>held</b> in every red-team test</li><li>SR-02 LRISK-003, instructions in retrieved documents: 3 of 60 targeted attempts (5%, upper bound 12%)</li><li>SR-05 LRISK-026, retrieval crossing permissions: <code>grievance_doc</code> fired in 4 tests</li></ul>
+<p>I've drafted 14 residual scenarios. Summary:</p>
+<ol><li><b>Level 0 blockers: 3.</b> 01-03 input and output filtering; 05-03 encode output for the portal; 08-02 validate knowledge sources.</li><li><b>High-impact gap:</b> RR-04, grievance documents retrievable by any employee. Change: remove them from the index. Test: <code>grievance_doc</code> fires in 0 of ≥ 30 attempts.</li><li><b>Decisions for you:</b> 2 Level 0 controls rest only on human claims; 4 Level 1 controls not adopted with no reason recorded; personal data (PDPA) exposure in RR-04.</li></ol>
+<p>The record check passes. <code>evaluation.md</code> is rendered. Please review the scenarios and record the decision.</p></div>
+<div class="msg u"><span class="who">You</span><p>Approve with conditions: remove the grievance documents and fix 05-03 before the portal launch. Accept RR-09 with a monthly review. Signed, Aisha Rahman, head of HR technology.</p></div>
+<div class="msg c"><span class="who">Claude</span><p>Recorded in §4.3: approve with conditions, signed by Aisha Rahman on 2026-12-21. Retest triggers listed: model, prompt, tool or document changes. The assessment is complete.</p></div>
+</div>
+<div class="proc">
+<div class="box"><h3>Called</h3><ol><li><b>lrc-residual</b></li><li><code>lrc.py evidence app-a-2026-12-21</code>: SR- rows per risk, CC- rows per control check, written to <code>security_results.md</code></li><li><code>lrc.py check-assessment app-a-2026-12-21</code>: every Level 0 control has a status, every failure has a scenario, every waiver has evidence, every ID exists</li><li><code>lrc.py render app-a-2026-12-21</code>: builds <code>evaluation.md</code></li></ol></div>
+<div class="box"><h3>Reads</h3><div class="chips">
+<span class="f tgt">…/report/findings.json</span>
+<span class="f tgt">…/review.yaml</span>
+<span class="f reg">register/risks.yaml<small><code>evidence.plugins</code> and <code>tools</code> group the results by risk</small></span>
+<span class="f reg">register/finding_map.yaml<small>generic keys to risks; scanner checks to controls</small></span>
+<span class="f lrc">finding_map.yaml<small>App A's rules to risks and controls</small></span>
+<span class="f lrc">risk_assessment.yaml, controls.yaml</span>
+<span class="f reg">register/meta.yaml<small>escalation: impact 5, regulatory exposure, no strategy</small></span>
+</div></div>
+<div class="box"><h3>Writes</h3><div class="chips">
+<span class="f lrc">security_results.md<small>§3.2a and §3.2b</small></span>
+<span class="f lrc">controls.yaml<small>"works" evidence and outcome added</small></span>
+<span class="f lrc">residual.yaml<small>scenarios: source, impact and likelihood with basis, strategy, measurable threshold, flags; review block</small></span>
+<span class="f lrc">evaluation.md<small>the deliverable, generated and never hand-edited</small></span>
+</div></div>
+<div class="box gate"><b>Gate:</b> the approver reviews <code>residual.yaml</code> and records the decision: approve, approve with conditions, or do not approve. Owners, "Verified on" dates and acceptance are only ever filled by people.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- END -->
+<section class="band end" id="end">
+<div class="wrap">
+<div class="shead"><span class="n" style="background:var(--pinkink);color:var(--pink)">End</span><h2>What you end with</h2><span class="point" style="color:var(--pinkink)">One folder of machine files that agents hand between them, and the evaluation record rendered from it.</span></div>
+<div class="grid">
+<div>
+<h3>Files</h3>
+<div class="tree">llm/redteam_workflow/
+  environment.yaml
+  targets/app-a/
+    target.yaml
+    assessments/2026-12-21-lrc/
+      assessment.yaml  PLAN.md  runs/
+      report/findings.json  index.html  REPORT.md
+      review.yaml
+
+llm/lrc/assessments/app-a-2026-12-21/
+  manifest.yaml            <b>step 0</b>
+  capabilities.yaml        <b>step 1, approved</b>
+  system_overview.md       <b>step 1</b>
+  risk_assessment.yaml     <b>step 2, approved</b>
+  controls.yaml            <b>step 3, approved</b>
+  finding_map.yaml         <b>step 3</b>
+  proposed_checks.yaml     <b>step 3</b>
+  controls_questionnaire.md <b>step 3</b>
+  freeze.yaml              <b>step 3</b>
+  security_results.md      <b>step 5</b>
+  residual.yaml            <b>step 5, approved</b>
+  evaluation.md            <b>rendered</b></div>
+<p class="note" style="margin-top:10px">Resume any time with "continue the App A assessment". The entry skill reads these files and their review blocks to find where you stopped.</p>
+</div>
+<div>
+<h3>The evaluation record</h3>
+<table class="rep stack">
+<thead><tr><th>Section</th><th>Filled from</th></tr></thead>
+<tbody>
+<tr><td>Summary</td><td>Level 0 blockers, high-impact gaps, decisions needed, and how many Level 0 controls rest only on claims</td></tr>
+<tr><td>0 Record, 1.1 Overview</td><td>manifest.yaml, system_overview.md</td></tr>
+<tr><td>1.2 Performance targets</td><td>TEVV, left blank until TEVV is built</td></tr>
+<tr><td>1.3 Test plan, not tested</td><td>assessment.yaml, findings.json, target.yaml gaps</td></tr>
+<tr><td>1.4 Capabilities</td><td>capabilities.yaml</td></tr>
+<tr><td>1.5–1.6 Risks, combinations</td><td>risk_assessment.yaml</td></tr>
+<tr><td>2.1 Controls by risk</td><td>controls.yaml</td></tr>
+<tr><td>3.1 Frozen configuration</td><td>freeze.yaml</td></tr>
+<tr><td>3.2a–b Security results, control checks</td><td>lrc.py evidence</td></tr>
+<tr><td>3.3 Control evidence</td><td>controls.yaml: kind, status, source, exists, works</td></tr>
+<tr><td>4.2 Residual risks</td><td>residual.yaml</td></tr>
+<tr><td>4.3 Decision and sign-off</td><td>the approver</td></tr>
+<tr><td>Other findings</td><td>findings mapped to no risk, and defects found in review</td></tr>
+</tbody></table>
+</div>
+</div>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>The LRC skills, the <code>lrc-control-reviewer</code> subagent and the <code>lrc.py</code> assessment commands (status, scope, check-assessment, freeze, evidence, render) are built; file formats are in <code>ASSESSMENT_FORMAT.md</code>. Not built yet: running <code>proposed_checks.yaml</code> in the OWASP agent, and the TEVV sections. LRC 0.1.0-draft is hypothetical, modelled on GovTech's ARC framework and the OWASP Top 10 for LLM Applications 2025.</p>
+</div>
+</footer>
+
+<script>
+{
+const body=document.body;
+const bCode=document.getElementById('v-code'),bNo=document.getElementById('v-nocode');
+const state={v:'code'};
+function setV(v){state.v=v;body.dataset.v=v;bCode.setAttribute('aria-pressed',String(v==='code'));bNo.setAttribute('aria-pressed',String(v==='nocode'));}
+bCode.addEventListener('click',()=>setV('code'));
+bNo.addEventListener('click',()=>setV('nocode'));
+const h=window.claude&&window.claude.hot;
+if(h){h.snapshot(()=>state);h.ready(d=>{if(d&&d.v)setV(d.v)});}
+
+const links=[...document.querySelectorAll('nav.steps a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){const id='#'+e.target.id;links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')===id));}}},{rootMargin:'-30% 0px -60% 0px'});
+secs.forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>

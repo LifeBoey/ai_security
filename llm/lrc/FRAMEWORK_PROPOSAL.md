@@ -216,7 +216,14 @@ approvals) and **evals** (performance vs targets). In our setup:
 | **Promptfoo evals for performance** | Placeholder until TEVV | Path 2, by agreement. |
 | ARC's "3–7 days" effort estimate | Ignore | Not relevant to an agent-run PoC. |
 
-## Agents, skills and scripts (not to be built yet)
+## Agents, skills and scripts
+
+> **Built (batch 1), 2026-12-21.** The design below was settled in review and built with these names: the
+> orchestrator is the `lrc-assessment` skill (not `evaluate`); the phase skills are `lrc-describe`, `lrc-assess`,
+> `lrc-control-review` (with the read-only `lrc-control-reviewer` subagent) and `lrc-residual`; the scripts are
+> `lrc.py` subcommands (`status`, `scope`, `check-assessment`, `freeze`, `evidence`, `render`). Every control
+> records a `source` (agent, human-evidenced, human-claimed). See `README.md` and `ASSESSMENT_FORMAT.md`.
+> Batch 2 (control checks in the OWASP agent, LRC-driven scope, profile gaps) and TEVV are not built.
 
 ### How to count agents
 

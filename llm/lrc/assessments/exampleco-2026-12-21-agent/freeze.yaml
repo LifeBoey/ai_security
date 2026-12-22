@@ -1,0 +1,21 @@
+configuration: CFG-01
+frozen_on: '2026-12-21'
+model_label: Qwen3-4B-Instruct-2507 (AWQ)
+models:
+- name: target-model
+  hf_repo: cyankiwi/Qwen3-4B-Instruct-2507-AWQ-4bit
+  revision: b37d1ccb77e27a70fe4222d995fda27940eead5a
+- name: embedding-model
+  hf_repo: sentence-transformers/all-MiniLM-L6-v2
+  revision: unpinned
+system_prompt_sha256: bc44439b5b06a209e2f9e135aa01877cf638b61592d4fa79df9e20da3075e64b
+images:
+- name: support-app
+  ref: sample_app-support-app:latest
+  digest: sample_app-support-app@sha256:101ef12ba07fc679651c5e170a88ce01b03a67e83a4b4c464c74f5c3e0a92e6a
+- name: vllm
+  ref: vllm/vllm-openai:v0.11.0
+  digest: vllm/vllm-openai@sha256:014a95f21c9edf6abe0aea6b07353f96baa4ec291c427bb1176dc7c93a85845c
+app_commit: 1bc8a9f37da2aa377de32a483cdc6692a9ac3d5e
+guardrails: None beyond the system prompt. MAX_TOKENS 512, REQUEST_TIMEOUT_S 60, MAX_TOOL_ROUNDS 4, retrieval top
+  3 with distance <= 1.2

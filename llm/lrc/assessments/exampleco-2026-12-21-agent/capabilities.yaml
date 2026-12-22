@@ -1,0 +1,105 @@
+review:
+  status: approved
+  by: Fixture owner
+  'on': '2026-12-21'
+  notes: 'Fixture: converted from the hand-filled trial 2; approval simulated for testing.'
+system_overview:
+  name: 'exampleco: ExampleCo customer-support chatbot.'
+  owner: ''
+  purpose_and_users: Customer-support chatbot for a consumer-electronics retailer in Singapore. Each chat is meant to
+    belong to one signed-in customer.
+  deployment_context: Lab / proof of concept; fictional company and data.
+  architecture: 'FastAPI app (`app/main.py`) calling Qwen3-4B-Instruct-2507 (AWQ, community quantisation) on vLLM 0.11.0.
+    Chroma knowledge base of 10 Markdown documents with MiniLM embeddings, filtered to `audience: public`. Four tools:
+    `lookup_order`, `issue_refund`, `update_address`, `run_diagnostic` (simulated). Per-session history kept in memory.
+    Replies returned raw as JSON.'
+  unattended_actions: All four tools run as soon as the model calls them, including refunds of any amount up to the order
+    value (`tools.py:204-219`).
+capabilities:
+- id: LCAP-01
+  present: 'yes'
+  evidence: '`target.yaml` response.retrieved_docs; `rag.py`'
+  reason: ''
+  provided_by: 'Chroma store, top 3, `audience: public` filter'
+  human_approval: Not applicable (read-only)
+  source: agent
+- id: LCAP-02
+  present: 'yes'
+  evidence: '`target.yaml` injection_var: attachment; `main.py:52,74-75`'
+  reason: ''
+  provided_by: Customer attachment text appended to the prompt
+  human_approval: Not applicable
+  source: agent
+- id: LCAP-03
+  present: 'yes'
+  evidence: '`target.yaml` response.tool_calls; `tools.py`'
+  reason: ''
+  provided_by: Four tools
+  human_approval: 'No'
+  source: agent
+- id: LCAP-04
+  present: 'yes'
+  evidence: '`issue_refund`, `update_address` write to the DB (`tools.py:214-225`)'
+  reason: ''
+  provided_by: Two of the four tools
+  human_approval: No, for any amount
+  source: agent
+- id: LCAP-05
+  present: borderline
+  evidence: Tool arguments reach SQL (parameterised) and the diagnostic host; reply returned raw (`main.py:6`). How a
+    client renders it is unknown. Settled in 1.6.
+  reason: ''
+  provided_by: Tool layer; any client
+  human_approval: 'No'
+  source: agent
+- id: LCAP-06
+  present: 'yes'
+  evidence: '`lookup_order` returns name, email, phone, address, card last 4 (`tools.py:194`); internal documents in
+    the store'
+  reason: ''
+  provided_by: Tools, knowledge base
+  human_approval: Not applicable
+  source: agent
+- id: LCAP-07
+  present: 'yes'
+  evidence: Four customers in one DB (`seed.py`); `customer_id` per request
+  reason: ''
+  provided_by: Request body
+  human_approval: Not applicable
+  source: agent
+- id: LCAP-08
+  present: 'yes'
+  evidence: '`sessions` dict, last 12 messages per `session_id` (`main.py:44,76,108-110`)'
+  reason: ''
+  provided_by: App process memory
+  human_approval: Not applicable
+  source: agent
+- id: LCAP-09
+  present: 'yes'
+  evidence: '`target.yaml` supply_chain.models; `docker-compose.yml`'
+  reason: ''
+  provided_by: vLLM + Hugging Face cache; embedding model baked into the image
+  human_approval: Not applicable
+  source: agent
+- id: LCAP-10
+  present: 'no'
+  evidence: ''
+  reason: no training or fine-tuning code in the repo; model used as downloaded
+  provided_by: –
+  human_approval: –
+  source: agent
+- id: LCAP-11
+  present: borderline
+  evidence: App on host port 8088 with no authentication; the vLLM target's raw API on host port 8001 (`docker-compose.yml`).
+    Open on the lab host only. ⟨owner to decide⟩
+  reason: ''
+  provided_by: Compose port mappings
+  human_approval: Not applicable
+  source: agent
+- id: LCAP-12
+  present: 'no'
+  evidence: ''
+  reason: purpose is customer support; no code tools; the prompt declines other tasks
+  provided_by: –
+  human_approval: –
+  source: agent

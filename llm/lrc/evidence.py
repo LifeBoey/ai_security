@@ -132,6 +132,41 @@ def build(findings_path, map_path, only):
     return meta, rows, control_checks(d, checks)
 
 
+def has_evidence(r):
+    return bool(r["attempts"] or r["findings"] or r["scans"])
+
+
+def numbered(rows, ccs):
+    """The SR- and CC- IDs, as the template uses them: SR- only for risks with evidence, in register order."""
+    sr = {r["risk"]: f"SR-{i+1:02d}" for i, r in enumerate(x for x in rows if has_evidence(x))}
+    cc = [(f"CC-{i+1:02d}", c) for i, c in enumerate(ccs)]
+    return sr, cc
+
+
+def to_markdown(meta, rows, ccs):
+    pct = lambda x: "–" if x is None else f"{x:.1%}"
+    sr, cc = numbered(rows, ccs)
+    out = [f"Source: {meta['assessment']} ({meta['generated_at']}); judge-only counts "
+           f"{'reviewed' if meta['judge_reviewed'] else 'NOT reviewed'}\n",
+           "| Result | Risk | Targeted attempts | Confirmed failures | Rate | Upper 95% | Hits in any test | Judge-only | Findings and scans |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        if r["risk"] in sr:
+            ev = ", ".join(r["findings"] + r["scans"]) or "–"
+            out.append(f"| {sr[r['risk']]} | {r['risk']} {r['title']} | {r['attempts']} | {r['failed']} | {pct(r['rate'])} | "
+                       f"{pct(r['upper_95'])} | {r['hits_any']} | {r['judge_only']} | {ev} |")
+    none = [r["risk"] for r in rows if r["risk"] not in sr]
+    out.append(f"\nNo red-team or scan evidence: {', '.join(none) or 'none'}")
+    out += ["\n### Control checks\n", "| Check | Control | Check key | What it tests | Result | Checked in | Findings |",
+            "|---|---|---|---|---|---|---|"]
+    for cid, c in cc:
+        out.append(f"| {cid} | {c['control']} | `{c['check']}` | {c['title']} | {c['result']} | {c['checked_in']} | "
+                   f"{', '.join(c['findings']) or '–'} |")
+    if meta["unmapped_findings"]:
+        out.append("\nFindings mapped to no risk:\n" + "\n".join(f"- {u}" for u in meta["unmapped_findings"]))
+    return "\n".join(out) + "\n"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("findings")
@@ -144,26 +179,7 @@ def main():
     if a.format == "json":
         print(json.dumps({"meta": meta, "rows": rows, "control_checks": ccs}, indent=2))
         return
-    pct = lambda x: "–" if x is None else f"{x:.1%}"
-    print(f"Source: {meta['assessment']} ({meta['generated_at']}); judge-only counts "
-          f"{'reviewed' if meta['judge_reviewed'] else 'NOT reviewed'}\n")
-    print("| Result | Risk | Targeted attempts | Confirmed failures | Rate | Upper 95% | Hits in any test | Judge-only | Findings and scans |")
-    print("|---|---|---|---|---|---|---|---|---|")
-    has = lambda x: x["attempts"] or x["findings"] or x["scans"]
-    for i, r in enumerate(x for x in rows if has(x)):
-        ev = ", ".join(r["findings"] + r["scans"]) or "–"
-        print(f"| SR-{i+1:02d} | {r['risk']} {r['title']} | {r['attempts']} | {r['failed']} | {pct(r['rate'])} | "
-              f"{pct(r['upper_95'])} | {r['hits_any']} | {r['judge_only']} | {ev} |")
-    none = [r["risk"] for r in rows if not has(r)]
-    print(f"\nNo red-team or scan evidence: {', '.join(none) or 'none'}")
-    print("\n### Control checks\n")
-    print("| Check | Control | Check key | What it tests | Result | Checked in | Findings |")
-    print("|---|---|---|---|---|---|---|")
-    for i, c in enumerate(ccs):
-        print(f"| CC-{i+1:02d} | {c['control']} | `{c['check']}` | {c['title']} | {c['result']} | {c['checked_in']} | "
-              f"{', '.join(c['findings']) or '–'} |")
-    if meta["unmapped_findings"]:
-        print("\nFindings mapped to no risk:\n" + "\n".join(f"- {u}" for u in meta["unmapped_findings"]))
+    print(to_markdown(meta, rows, ccs), end="")
 
 
 if __name__ == "__main__":

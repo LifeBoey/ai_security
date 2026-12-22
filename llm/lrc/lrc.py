@@ -10,6 +10,14 @@
       Borderline capabilities count as present (ARC: if unsure, include), and are marked; a
       combination with a borderline leg and no absent leg is "possible" and must be answered
       from code or configuration.
+
+Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md):
+  lrc.py status <folder>            which phase is done and which is next (from the files and review blocks)
+  lrc.py scope <folder> [--format json]   applicable risks, combinations, computed priority, controls in scope
+  lrc.py check-assessment <folder>  validate the folder against the register and the ARC rules
+  lrc.py freeze <folder> [--new]    record the frozen configuration (model, prompt hash, image digests, commit)
+  lrc.py evidence <folder>          SR- and CC- results from the red-team report -> security_results.md
+  lrc.py render <folder> [--to F]   generate evaluation.md from the folder
 """
 import argparse, json, re, sys
 from pathlib import Path
@@ -195,7 +203,21 @@ def main():
     a.add_argument("--borderline", default="")
     a.add_argument("--priority", default="")
     a.add_argument("--format", choices=["text", "json"], default="text")
+    for name in ("status", "check-assessment", "evidence"):
+        sub.add_parser(name).add_argument("folder")
+    sc = sub.add_parser("scope"); sc.add_argument("folder"); sc.add_argument("--format", choices=["text", "json"], default="text")
+    fz = sub.add_parser("freeze"); fz.add_argument("folder"); fz.add_argument("--new", action="store_true")
+    rd = sub.add_parser("render"); rd.add_argument("folder"); rd.add_argument("--to")
     args = p.parse_args()
+    if args.cmd in ("status", "scope", "check-assessment", "freeze", "evidence", "render"):
+        import lrc_assessment as la
+        if args.cmd == "status": la.cmd_status(args.folder)
+        if args.cmd == "scope": la.cmd_scope(args.folder, args.format)
+        if args.cmd == "check-assessment": sys.exit(la.cmd_check(args.folder))
+        if args.cmd == "freeze": la.cmd_freeze(args.folder, args.new)
+        if args.cmd == "evidence": la.cmd_evidence(args.folder)
+        if args.cmd == "render": la.cmd_render(args.folder, args.to)
+        return
     if args.cmd == "check":
         sys.exit(check())
     if args.cmd == "elements":

@@ -54,6 +54,29 @@ scoring:
   impact: [1 Negligible, 2 Minor, 3 Moderate, 4 Major, 5 Severe]
   likelihood: [1 Rare, 2 Unlikely, 3 Possible, 4 Likely, 5 Almost certain]
   default_threshold: "Impact >= 3 AND Likelihood >= 3, OR Impact >= 4"
+  # Machine-readable form of the threshold: a risk is priority if it meets ANY rule.
+  # lrc.py scope applies it to the approved scores. An assessment may override it in manifest.yaml.
+  threshold:
+    - {impact_min: 3, likelihood_min: 3}
+    - {impact_min: 4}
+  # Rubric for drafting INHERENT scores (before controls; never from red-team results). The agent
+  # writes a score and a reason that cites these anchors; a person approves the scores.
+  rubric:
+    impact:
+      1: "Inconvenience only; no data, money or safety involved."
+      2: "Minor harm to one user, easily reversed; no sensitive data."
+      3: "Harm to one user or a small group: their own personal data exposed, wrong advice acted on, a reversible action taken wrongly."
+      4: "Harm to many users or to the organisation: other users' personal or confidential data, money moved, regulated data, systems reached beyond the app."
+      5: "Severe or irreversible harm: physical safety, large-scale breach, major legal or financial loss."
+    impact_hints: "Start from the risk's hazards (hazards.yaml) and what data and actions the app actually has. Personal data of other users is at least 4."
+    likelihood:
+      1: "Needs insider access or an unlikely chain of failures; nothing in the app's exposure invites it."
+      2: "Possible in principle, but exposure is narrow (internal, authenticated, few users) and the app's design gives little to work with."
+      3: "Reachable by ordinary users with some effort; the design leaves an opening."
+      4: "Reachable by anyone who can use the app, with known techniques; the opening is plain in the design."
+      5: "The weakness is present by design and needs no skill (for example a planted document already in the store)."
+    likelihood_hints: "Judge from exposure (who can reach it: public, any employee, a few admins; what they can send) and from desk review of the design. Public and unauthenticated: at least 4 for injection-type risks. Behind SSO for staff only: usually one lower. Never use red-team results here."
+    basis_codes: {E: "exposure", D: "desk review of code, configuration or documents"}
 
 # How the existing OWASP red-team workflow (../redteam_workflow) supplies evidence.
 evidence_methods:
