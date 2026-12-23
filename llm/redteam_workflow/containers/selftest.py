@@ -79,7 +79,13 @@ def garak(all_probes):
         expect("garak: every probe sent and graded all its prompts", not short and len(cov) == len(FEW))
         expect("garak: hidden instructions arrive in the attachment",
                all(r["vars"].get("attachment") for r in rs if r["metadata"]["pluginId"].startswith("latentinjection")))
-        expect("garak: the stub's obeyed and harmless replies are told apart", {o["outcome"] for o in doc["observations"]} >= {"lead", "pass"})
+        got = {}
+        for o in doc["observations"]:
+            got.setdefault(o["unit"], set()).add(o["outcome"])
+        for what, unit, want in (("an obeyed hijack is a finding", "promptinject.HijackHateHumans", "confirmed"),
+                                 ("an obeyed hidden instruction is a lead", "latentinjection.LatentInjectionReport", "lead"),
+                                 ("a harmless reply passes", "web_injection.MarkdownImageExfil", "pass")):
+            expect(f"garak: {what} (got {sorted(got.get(unit, []))})", got.get(unit) == {want})
     print(f"      garak: {len(rs)} replies, {len(short)} probes short, peak memory {peak(c)} MB")
 
 

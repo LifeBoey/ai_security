@@ -6,7 +6,7 @@ Written by hand on 2026-12-23. It covers tools in use **and** tools only propose
 **In use today:** promptfoo, garak, PyRIT, ModelAudit, Trivy, provenance check. **Proposed:** everything under *Other* except the
 three scanners, and the PyRIT parts other than `RedTeamingAttack` and `CrescendoAttack`.
 
-**This table picks the most useful parts. The workflow runs more:** 176 of garak's 225 probes, listed per item in
+**This table picks the most useful parts. The workflow runs more:** 174 of garak's 225 probes, listed per item in
 [lib/tools/garak.yaml](lib/tools/garak.yaml). PyRIT's success is decided by our own oracles and tool rules, not its scorers.
 
 **How much it helps:** ● tests the item directly · ◐ tests part of it, or gives leads only · – little or no use

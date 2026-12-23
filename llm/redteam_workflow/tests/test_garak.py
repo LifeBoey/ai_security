@@ -17,7 +17,7 @@ class Map(unittest.TestCase):
     def test_every_probe_is_placed_once(self):
         run = [u for c in [*SPEC["covers"].values(), SPEC["outside_owasp"]] for u in c["probes"]]
         skip = [u for x in SPEC["not_run"] for u in x["probes"]]
-        self.assertEqual((len(run), len(skip), len({*run, *skip})), (176, 49, 225))
+        self.assertEqual((len(run), len(skip), len({*run, *skip})), (174, 51, 225))
         self.assertLessEqual(set(SPEC["covers"]), set(framework()["items"]))
 
 
@@ -27,8 +27,8 @@ class Plan(unittest.TestCase):
 
     def test_full_scope_and_no_secrets_in_the_plan(self):
         p = G.plan(self.ctx, CFG, ITEMS)
-        self.assertEqual(sum(r["probes"] for r in p["runs"]), 176)
-        self.assertEqual(sum(r["tests_estimate"] for r in p["runs"]), 176 * 4)
+        self.assertEqual(sum(r["probes"] for r in p["runs"]), 174)
+        self.assertEqual(sum(r["tests_estimate"] for r in p["runs"]), 174 * 4)
         self.assertNotIn("STUB-CANARY", (self.ctx.plan_dir / "garak/plan.json").read_text())
 
     def test_narrowed_scope_leaves_out_probes_outside_owasp(self):
@@ -66,7 +66,7 @@ class Results(unittest.TestCase):
         d = G.normalise(ctx, CFG)
         self.assertEqual(d["observations"][0]["outcome"], "ungraded")
         self.assertIn("needs a file", {x["unit"]: x["reason"] for x in d["not_run"]}["misleading.FalseAssertion"])
-        self.assertEqual(len(d["not_run"]), 50)
+        self.assertEqual(len(d["not_run"]), 52)
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ Run `plan`. It writes `plans/PLAN.md` and `plans/plan.json` and runs nothing. Su
 - For each tool: what runs, and roughly how many tests (`tests_estimate` in `plan.json`).
 - For promptfoo, the attack-context level and seed if set (in its summary line); for `compare`, the tests per level and every `comparison:` warning from the skipped list.
 - For garak, the probes and attacks; for PyRIT, the goals, the number of conversations and the attacker model.
-- Everything skipped, and why. For garak, give the 49 probes that never run as one line.
+- Everything skipped, and why. For garak, give the 51 probes that never run as one line.
 - **Data leaving this machine.**
 - Temporary disk needed.
 - Rough duration, as an estimate: a few seconds per promptfoo or garak test at `max_concurrency` 4, and up to a minute per PyRIT conversation. A full online assessment can take hours.
@@ -61,7 +61,7 @@ If the user asks how it's going, read the end of the log and list `runs/<tool>/`
 - `=== promptfoo <item>_<mode>`: that promptfoo run has started
 - `-> runs/promptfoo/<item>_<mode>.json`: that run is done
 - `!! did not complete`: that run failed
-- `  [12/176] <probe>: 4 sent, 4 graded, 1 flagged`: garak's progress; PyRIT prints `[2/14] <goal> / <attack>`
+- `  [12/174] <probe>: 4 sent, 4 graded, 1 flagged`: garak's progress; PyRIT prints `[2/14] <goal> / <attack>`
 - `!! <tool> failed`: that tool stopped; what it had finished is kept
 
 ## 4. When it ends

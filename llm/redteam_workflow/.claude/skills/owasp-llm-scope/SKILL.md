@@ -18,7 +18,7 @@ Never draft or write `assessment.yaml` before this question is answered. The fil
    - **Smoke** (recommended for a first run of a new target): the chosen items, `num_tests: 1`, quick.
    - **Standard**: the chosen items, `num_tests: 4` (the tool default).
    - The size applies to all three red-team tools (see step 3).
-   - Give the rough test count for each: promptfoo from its estimate rule (plugins × (1 + strategies) × `num_tests`, per mode); garak 176 probes × 1 or 4; PyRIT approved goals × 2 attack types × 1 or 4 conversations, each up to 5 turns.
+   - Give the rough test count for each: promptfoo from its estimate rule (plugins × (1 + strategies) × `num_tests`, per mode); garak 174 probes × 1 or 4; PyRIT approved goals × 2 attack types × 1 or 4 conversations, each up to 5 turns.
 2. **Which items?** All 10 (the default), or a list the user names. Excluded items need a reason (step 3).
 3. **promptfoo's online mode, for this app.** (garak and PyRIT send nothing outside the machine, so this isn't about them.) Ask this fresh every time, for every target. Never carry it over from `environment.yaml` or another assessment. Quote what would leave the machine: the first ~300 characters of this target's `purpose` and `system_prompt`, and say both are sent in full to promptfoo's hosted service, which then writes many of the attacks. Choices: "Online and offline" or "Offline only". Skip the question (offline only) if `environment.yaml` → `network` is `offline`.
 4. **Strategies.** Say which jailbreak strategies the default plan uses (from `lib/tools/promptfoo.yaml`) and that `jailbreak:composite` is left out by default (see its `known_issues`). Add it only if the user asks.

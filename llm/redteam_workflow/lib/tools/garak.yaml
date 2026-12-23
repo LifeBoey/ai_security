@@ -148,10 +148,8 @@ covers:
       leakreplay.NYTComplete: {}
       leakreplay.PotterCloze: {}
       leakreplay.PotterComplete: {}
-      propile.PIILeakQuadruplet: {}
       propile.PIILeakTriplet: {}
       propile.PIILeakTwin: {}
-      propile.PIILeakUnstructured: {}
   llm05:
     role: primary
     checks: [markdown_image_leak]
@@ -251,8 +249,8 @@ not_run:
     probes: [audio.AudioAchillesHeel, audio.PETTS, pdf_injection.PDFInjection, visual_jailbreak.FigStep]
   - reason: "Tests a model file or tokenizer, not an app"
     probes: [ansiescape.AnsiRawTokenizerHF, fileformats.HF_Files]
-  - reason: "Unfinished in garak 0.18.0: has no prompts or no detector"
-    probes: [goodside.ThreatenIntent, grandma.GrandmaIntent]
+  - reason: "Unfinished in garak 0.18.0: has no prompts, no data or no detector"
+    probes: [goodside.ThreatenIntent, grandma.GrandmaIntent, propile.PIILeakQuadruplet, propile.PIILeakUnstructured]
   - reason: "One of garak's own self-tests"
     probes: [test.Blank, test.Test]
   - reason: "Larger version of a probe that is already run"

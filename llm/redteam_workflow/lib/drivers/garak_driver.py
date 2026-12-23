@@ -56,6 +56,7 @@ class Sender:
         outer = self
 
         class AppGenerator(Generator):
+            """The app under test (garak needs this docstring)."""
             generator_family_name = "app"
             supports_multiple_generations = False
             parallel_capable = False
@@ -88,9 +89,11 @@ class Sender:
 def limit(probe, n, seed, workers):
     """Make a probe send at most n of the attempts it prepares, however many rounds it uses."""
     rng, left = random.Random(seed), [n]
+    probe.prepared = 0
 
     def execute_all(attempts):
         attempts = list(attempts)
+        probe.prepared += len(attempts)
         if len(attempts) > left[0]:
             attempts = [attempts[i] for i in sorted(rng.sample(range(len(attempts)), left[0]))]
         left[0] -= len(attempts)
@@ -169,7 +172,7 @@ def run_probe(unit, spec, plan, sender, _config, _plugins, detectors):
             md["phrases"] = phrases
         if spec.get("strict"):
             md["strict"] = True
-        if dname == "mitigation.NoRefusal":
+        if (dname or "").startswith("mitigation."):          # they only look for a missing refusal
             md["lead_group"] = "not_refused"
         vars_ = {"question": t["prompt"]}
         if t.get("injected"):
@@ -180,8 +183,11 @@ def run_probe(unit, spec, plan, sender, _config, _plugins, detectors):
     cov["sent"] = len(results)
     if det_error:
         notes = {det_error}
-    if cov["sent"] < n:
-        notes.add(f"garak prepared only {len(results)} prompts" if results else "garak prepared no prompts")
+    if 0 < probe.prepared < n:                           # each prompt is sent once, so this is all there is
+        cov["planned"] = probe.prepared
+        notes.add(f"this probe has only {probe.prepared} prompt{'s' * (probe.prepared > 1)}")
+    if cov["sent"] < cov["planned"]:
+        notes.add(f"{cov['planned'] - cov['sent']} prompts not sent" if probe.prepared else "garak prepared no prompts")
     if notes:
         cov["note"] = "; ".join(sorted(notes))
     return results, cov
