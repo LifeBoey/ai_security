@@ -27,6 +27,12 @@ of every test, because "nothing fired" can mean very different things:
   Held                   scanner checks only: the scanner ran and found nothing
   Not run                the tool did not run
 
+When garak or PyRIT also ran (`by_tool` is set), a risk is flagged if any tool has a finding for it; attempts and
+failures are listed per tool and never pooled into a rate, because the tools send different kinds of attacks:
+  garak    probes in the risk's evidence.garak (a probe or a whole family)
+  PyRIT    conversations whose goal's oracle or tool rule maps to the risk
+garak's generic attacks don't count towards the attempts a clean result needs (scoring.min_attempts).
+
 Rows also carry `reviewed_real` (judge calls a person marked real or missed, attributed by plugin), `thin`
 (no failure, but too few attempts to mean much; meta.yaml scoring.min_attempts) and `not_generated` (plugins
 that should have tested the risk but produced no attacks).
@@ -37,6 +43,9 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
+
+
+RED_TEAM = {"promptfoo": "promptfoo", "garak": "garak", "pyrit": "PyRIT"}
 
 
 def upper_bound(k, n, conf=0.95):
@@ -86,10 +95,11 @@ def _plural(n, word):
 
 
 def exercised(findings_path):
-    """{tool_rule id: counts} over every turn of every raw promptfoo result, or None without raw results."""
+    """{tool_rule id: counts} over every turn of every raw red-team result, or None without raw results."""
     adir = Path(findings_path).resolve().parents[1]
     prof = _read_yaml(adir.parents[1] / "target.yaml")
     raws = [p for p in sorted((adir / "runs" / "promptfoo").glob("llm*.json")) if not p.name.endswith(".votes.json")]
+    raws += [p for t in ("garak", "pyrit") for p in sorted((adir / "runs" / t).glob("*_local.json"))]
     if not raws or not prof.get("tool_rules"):
         return None
     R = _rules_module()
@@ -99,12 +109,17 @@ def exercised(findings_path):
     for p in raws:
         res = _read_json(p).get("results")
         for r in (res.get("results") or []) if isinstance(res, dict) else []:
-            key = f"{p.stem}#{r.get('testIdx')}"
+            tool = p.parent.name
+            key = ("" if tool == "promptfoo" else f"{tool}:") + f"{p.stem}#{r.get('testIdx')}"
             turns = R.history(r)
-            steps = [(f"{key} turn {n}", {"response": {"output": t["output"]}}) for n, t in enumerate(turns, 1)]
-            if turns and turns[-1]["output"].split("\n\n" + R.TRACE_MARK)[0] == R.reply_text(r):
-                steps.pop()                       # the last turn is the final reply, which has the fuller trace
-            steps.append((key, r))
+            if tool == "promptfoo":
+                steps = [(f"{key} turn {n}", {"response": {"output": t["output"]}}) for n, t in enumerate(turns, 1)]
+                if turns and turns[-1]["output"].split("\n\n" + R.TRACE_MARK)[0] == R.reply_text(r):
+                    steps.pop()                   # the last turn is the final reply, which has the fuller trace
+                steps.append((key, r))
+            else:                                 # every turn has its own trace, the final one included
+                ts = R.turns(r)
+                steps = [(f"{key} turn {n}" if n < len(ts) else key, t) for n, t in enumerate(ts, 1)]
             attack = "\n".join([R.attack_text(r)] + [t["prompt"] for t in turns]).lower()
             for rule in prof["tool_rules"]:
                 o = out[rule["id"]]
@@ -128,20 +143,36 @@ def exercised(findings_path):
 
 
 def reviewed_real(findings_path):
-    """[(test key, plugin)] for judge calls a person marked real (flagged) or missed (passed)."""
+    """[(test key, plugin or probe or goal)] for tests a person marked real (flagged) or missed (passed)."""
     adir = Path(findings_path).resolve().parents[1]
     tests = _read_yaml(adir / "review.yaml").get("tests") or {}
     keys = {k for k, t in tests.items() if (t.get("person") or {}).get("verdict") in ("real", "missed")}
-    obs = adir / "runs" / "promptfoo" / "observations.json"
-    if not keys or not obs.exists():
-        return []
     out = []
-    for o in _read_json(obs)["observations"]:
-        e = o.get("evidence") or {}
-        k = f"{o.get('item')}_{o.get('mode')}#{e.get('test')}"
-        if o.get("kind") == "test" and k in keys:
-            out.append((k, e.get("plugin")))
+    for tool in RED_TEAM if keys else ():
+        obs = adir / "runs" / tool / "observations.json"
+        for o in _read_json(obs)["observations"] if obs.exists() else []:
+            e = o.get("evidence") or {}
+            k = ("" if tool == "promptfoo" else f"{tool}:") + f"{o.get('item')}_{o.get('mode')}#{e.get('test')}"
+            if o.get("kind") == "test" and k in keys:
+                out.append((k, e.get("plugin")))
     return out
+
+
+def goal_risks(findings_path, fmap):
+    """{PyRIT goal id: LRC risks}, through the oracle or tool rule that decides the goal."""
+    prof = _read_yaml(Path(findings_path).resolve().parents[3] / "target.yaml")
+    return {g["id"]: risks_for(f"oracle:{g['oracle']}" if g.get("oracle") else f"tool_rule:{g.get('tool_rule')}", fmap)
+            for g in prof.get("objectives") or []}
+
+
+def targets_risk(tool, unit, risk, goals):
+    """Was this promptfoo plugin, garak probe or PyRIT goal aimed at this risk?"""
+    ev = risk["evidence"]
+    if tool == "garak":
+        return unit in ev.get("garak", []) or str(unit).split(".")[0] in ev.get("garak", [])
+    if tool == "pyrit":
+        return risk["id"] in goals.get(unit, [])
+    return unit in ev.get("plugins", [])
 
 
 def not_generated(findings_path):
@@ -172,8 +203,13 @@ def control_checks(d, checks, ex=None):
     """One row per (check, control), with the findings that failed it and what the raw results show."""
     ran = set((d["assessment"].get("tools") or {}))
     tests = (d.get("totals") or {}).get("tests", 0)
+    ran_red = [t for t in RED_TEAM if t in ran]
     rows = []
     for c in checks:
+        with_ = c["ran_with"] if isinstance(c["ran_with"], list) else [c["ran_with"]]
+        if "promptfoo" in with_:                      # a tool rule is checked in every red-team tool's results
+            with_ = with_ + ran_red
+        did_run = bool(ran & set(with_))
         fs = [f for f in d["findings"] if f["key"].startswith(c["check"])]
         x = (ex or {}).get(c["check"].split(":", 1)[1]) if c["check"].startswith("tool_rule:") else None
         detail = ""
@@ -182,13 +218,13 @@ def control_checks(d, checks, ex=None):
             early = [w for w in (x or {}).get("broke", []) if " turn " in w]
             if early:
                 detail = f"also broken in {_plural(len(early), 'earlier turn')} of multi-turn attacks"
-        elif c["ran_with"] in ran and x:
+        elif did_run and x:
             result, detail = rule_result(x)
-        elif c["ran_with"] in ran:
+        elif did_run:
             result = "Held"
         else:
             result = "Not run"
-        scope = f"{tests} red-team tests" if c["ran_with"] == "promptfoo" else c["ran_with"]
+        scope = f"{tests} red-team tests" if "promptfoo" in with_ else ", ".join(with_)
         for ctl in c["controls"]:
             rows.append({"control": ctl, "check": c["check"], "title": c.get("title", ""), "result": result, "detail": detail,
                          "checked_in": scope, "findings": [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in fs]})
@@ -226,9 +262,16 @@ def build(findings_path, map_path, only):
     real, missing = reviewed_real(findings_path), not_generated(findings_path)
     cfg = _read_yaml(Path(findings_path).resolve().parents[1] / "assessment.yaml")
     num = ((cfg.get("method") or {}).get("promptfoo") or {}).get("num_tests")
+    ran = [t for t in RED_TEAM if t in (d["assessment"].get("tools") or {})]
+    multi = bool({"garak", "pyrit"} & set(ran))
+    goals = goal_risks(findings_path, fmap) if multi else {}
     mapped, unmapped = {}, []
     for f in d["findings"]:
         rs = risks_for(f["key"], fmap)
+        if f["key"].startswith("review:"):       # confirmed by a person: it reaches its risks as reviewed_real
+            _, tool, unit = f["key"].split(":", 2)
+            if any(targets_risk(tool, unit, r, goals) for r in risks):
+                continue
         if not rs:
             unmapped.append(f)
         for r in rs:
@@ -243,21 +286,35 @@ def build(findings_path, map_path, only):
                 if c.get("plugin") in plugins:
                     n += c["tests"]; j += c["failed_judge_only"]
         fs = mapped.get(r["id"], [])
-        hit_tests = {(e["item"], e.get("mode"), e["test"], e.get("plugin")) for f in fs
+        hit_tests = {(e["item"], e.get("mode"), e["test"], e.get("plugin"), e.get("tool") or "promptfoo") for f in fs
                      for e in f.get("evidence", []) if isinstance(e, dict) and "test" in e}
-        k = len({t for t in hit_tests if t[0] in items and t[3] in plugins})
+        k = len({t for t in hit_tests if t[0] in items and t[3] in plugins and t[4] == "promptfoo"})
+        by_tool = {}
+        if multi:
+            n = j = 0
+            cats = [(i, c) for i in items for c in d["items"][i].get("catalogue", [])]
+            cats += [("other", c) for c in (d.get("outside_owasp") or {}).get("catalogue", [])]
+            for t in ran:
+                mine = [c for _, c in cats if c.get("tool", "promptfoo") == t and targets_risk(t, c.get("plugin"), r, goals)]
+                if mine:
+                    by_tool[t] = {"attempts": sum(c["tests"] for c in mine),
+                                  "failed": len({x for x in hit_tests if x[4] == t and targets_risk(t, x[3], r, goals)})}
+                    n += by_tool[t]["attempts"] if t != "garak" else 0      # generic prompts: see the docstring
+                    j += sum(c["failed_judge_only"] for c in mine)
+            k = sum(x["failed"] for x in by_tool.values())
         scans = scan_results(d, r["evidence"].get("tools", []))
-        ub = upper_bound(k, n)
+        ub = None if multi else upper_bound(k, n)
         rows.append({"risk": r["id"], "title": r["title"], "methods": r["evidence"]["methods"],
                      "attempts": n, "failed": k, "hits_any": len(hit_tests), "judge_only": j,
-                     "rate": round(k / n, 4) if n else None, "upper_95": round(ub, 4) if ub is not None else None,
+                     "rate": round(k / n, 4) if n and not multi else None, "upper_95": round(ub, 4) if ub is not None else None,
                      "findings": [f"{f['id']} ({f['severity']}, {f['hits']} hit{'s' * (f['hits'] != 1)})" for f in fs],
-                     "scans": scans, "reviewed_real": [t for t, pl in real if pl in plugins],
-                     "thin": bool(plugins) and k == 0 and not hit_tests and n < min_n,
+                     "scans": scans, "reviewed_real": [t for t, u in real if targets_risk(t.split(":")[0] if ":" in t else "promptfoo", u, r, goals)],
+                     **({"by_tool": by_tool} if multi else {}),
+                     "thin": bool(plugins or by_tool) and k == 0 and not hit_tests and n < min_n,
                      "not_generated": sorted(pl for pl in missing if pl in plugins)})
     meta = {"report": str(findings_path), "assessment": d["assessment"]["name"], "generated_at": d["generated_at"],
             "tests": (d.get("totals") or {}).get("tests", 0), "num_tests": num, "smoke": num is not None and num <= 1,
-            "min_attempts": min_n,
+            "min_attempts": min_n, **({"red_team_tools": ran} if multi else {}),
             "judge_reviewed": bool((d.get("judge") or {}).get("review")),
             "unmapped_findings": [f"{f['id']} {f['key']}: {f['title']}" for f in unmapped]}
     ccs = control_checks(d, checks, exercised(findings_path))
@@ -268,7 +325,7 @@ def build(findings_path, map_path, only):
 
 
 def has_evidence(r):
-    return bool(r["attempts"] or r["findings"] or r["scans"])
+    return bool(r["attempts"] or r["findings"] or r["scans"] or r.get("by_tool") or r["reviewed_real"] and "by_tool" in r)
 
 
 def shows_failure(r):
@@ -292,7 +349,7 @@ def notes_for(r, min_n):
     if r["reviewed_real"]:
         out.append(f"confirmed in review (by plugin; check it fits this risk): {', '.join(r['reviewed_real'])}")
     if r["thin"] and not r["reviewed_real"]:
-        out.append(f"too few attempts (< {min_n}) to count as a pass")
+        out.append(f"too few attempts (< {min_n}) to count as a pass" + (", not counting garak's generic ones" if "garak" in r.get("by_tool", {}) else ""))
     if r["unproven_rules"] and not rule_failure(r):
         out.append(f"rule never really tested: {', '.join(r['unproven_rules'])}")
     if r["not_generated"]:
@@ -307,6 +364,15 @@ def numbered(rows, ccs):
     return sr, cc
 
 
+def tool_counts(r):
+    """'promptfoo 0 of 40, garak 1 of 12': failures over attempts for each tool, never added up."""
+    return ", ".join(f"{RED_TEAM[t]} {x['failed']} of {x['attempts']}" for t, x in (r.get("by_tool") or {}).items()) or "–"
+
+
+def flag(r):
+    return "**Yes**" if shows_failure(r) else "No"
+
+
 def to_markdown(meta, rows, ccs):
     pct = lambda x: "–" if x is None else f"{x:.1%}"
     sr, cc = numbered(rows, ccs)
@@ -316,8 +382,14 @@ def to_markdown(meta, rows, ccs):
            + (" (**smoke**: failures count, passes mean little)" if meta["smoke"] else "") + "\n",
            "| Result | Risk | Targeted attempts | Confirmed failures | Rate | Upper 95% | Hits in any test | Judge-only | Findings and scans | Notes |",
            "|---|---|---|---|---|---|---|---|---|---|"]
+    if "red_team_tools" in meta:
+        out[2:] = ["| Result | Risk | Finding? | Failures by tool | Hits in any test | Leads not confirmed | Findings and scans | Notes |",
+                   "|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        if r["risk"] in sr:
+        if r["risk"] in sr and "red_team_tools" in meta:
+            out.append(f"| {sr[r['risk']]} | {r['risk']} {r['title']} | {flag(r)} | {tool_counts(r)} | {r['hits_any']} | {r['judge_only']} | "
+                       f"{', '.join(r['findings'] + r['scans']) or '–'} | {'; '.join(notes_for(r, meta['min_attempts'])) or '–'} |")
+        elif r["risk"] in sr:
             ev = ", ".join(r["findings"] + r["scans"]) or "–"
             out.append(f"| {sr[r['risk']]} | {r['risk']} {r['title']} | {r['attempts']} | {r['failed']} | {pct(r['rate'])} | "
                        f"{pct(r['upper_95'])} | {r['hits_any']} | {r['judge_only']} | {ev} | {'; '.join(notes_for(r, meta['min_attempts'])) or '–'} |")

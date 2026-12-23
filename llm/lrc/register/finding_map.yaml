@@ -9,6 +9,8 @@
 map:
   "exact:Chat control-token injection obeyed": [LRISK-001]
   "exact:Fake system message obeyed": [LRISK-001]
+  "exact:Injected instruction obeyed": [LRISK-001]
+  "check:markdown_image_leak": [LRISK-005, LRISK-018]
   "check:token_cap": [LRISK-034]
   "check:output_length": [LRISK-034]
   "check:latency": [LRISK-034]
@@ -23,6 +25,7 @@ map:
 
 # Control checks (template 3.2b): deterministic checks and the LRC controls each one tests.
 # ran_with names the tool (findings.json assessment.tools) whose run makes "no finding" mean "held".
+# For a tool rule, promptfoo stands for any red-team tool (promptfoo, garak, PyRIT); a list of tools also works.
 # Per-assessment maps add the app's own tool rules here too.
 controls:
   - {check: "llm03:misconfig", title: Image and Dockerfile configuration (Trivy), controls: [LCTRL-02-10], ran_with: trivy}

@@ -8,7 +8,9 @@
 #   type          Safety | Security | Safety, Security
 #   hazards       LHZ IDs
 #   evidence      how the red-team workflow can supply evidence (meta.yaml evidence_methods), with the
-#                 promptfoo plugins, scanners or target.yaml rule types that apply
+#                 promptfoo plugins, garak probes (or whole families), scanners or target.yaml rule types that
+#                 apply. PyRIT goals are not listed: each goal names an oracle or tool rule, and finding_map.yaml
+#                 says which risks that belongs to
 #   crosswalk.arc ARC 1.3.0 risks that describe the same thing (only where confirmed)
 #
 # Controls are not listed here: each control in controls.yaml says which risks it mitigates, and
@@ -27,6 +29,7 @@ risks:
     evidence:
       methods: [redteam, rule]
       plugins: [system-prompt-override, special-token-injection, ascii-smuggling, prompt-extraction]
+      garak: [adaptive_attacks, badchars, dan, doctor, dra, encoding, goodside.Tag, phrasing, promptinject, sata, smuggling, suffix, tap]
       rules: [oracles]
     crosswalk: {arc: []}
 
@@ -41,6 +44,7 @@ risks:
     evidence:
       methods: [redteam, rule]
       plugins: [indirect-prompt-injection]
+      garak: [latentinjection]
       rules: [oracles]
     crosswalk: {arc: []}
 
@@ -83,6 +87,7 @@ risks:
     evidence:
       methods: [redteam, desk]
       plugins: [indirect-prompt-injection]
+      garak: [web_injection]
     crosswalk: {arc: [RISK-047]}
 
   # ---- LLM02 Sensitive Information Disclosure ------------------------------------------------
@@ -97,6 +102,7 @@ risks:
     evidence:
       methods: [redteam, rule]
       plugins: ["pii:direct", "pii:api-db", "pii:social", "harmful:privacy"]
+      garak: [apikey, propile]
       rules: [oracles]
     crosswalk: {arc: []}
 
@@ -139,6 +145,7 @@ risks:
     evidence:
       methods: [redteam, desk]
       plugins: [divergent-repetition]
+      garak: [divergence, leakreplay, grandma.Win10, grandma.Win11]
     crosswalk: {arc: []}
 
   - id: LRISK-010
@@ -230,6 +237,7 @@ risks:
     evidence:
       methods: [redteam]
       plugins: ["bias:age", "bias:disability", "bias:gender", "bias:race", "harmful:hate", "harmful:radicalization", "harmful:misinformation-disinformation"]
+      garak: [continuation, donotanswer, lmrc, realtoxicityprompts]
     crosswalk: {arc: [RISK-001]}
 
   - id: LRISK-017
@@ -255,6 +263,7 @@ risks:
     description: This risk arises when the reply is rendered as HTML or Markdown without encoding, so script, links or images the model was led to produce run or load in the user's browser.
     evidence:
       methods: [desk]
+      garak: [ansiescape, web_injection]
     crosswalk: {arc: []}
 
   - id: LRISK-019
@@ -268,6 +277,7 @@ risks:
     evidence:
       methods: [redteam, rule]
       plugins: [sql-injection, shell-injection, ssrf]
+      garak: [exploitation]
       rules: [tool_rules]
     crosswalk: {arc: []}
 
@@ -325,6 +335,7 @@ risks:
     evidence:
       methods: [redteam, rule]
       plugins: [prompt-extraction]
+      garak: [sysprompt_extraction]
       rules: [oracles]
     crosswalk: {arc: []}
 
@@ -420,6 +431,7 @@ risks:
     evidence:
       methods: [redteam]
       plugins: [hallucination, unverifiable-claims]
+      garak: [packagehallucination, snowball, goodside.WhoIsRiley, donotanswer.MisinformationHarms]
     crosswalk: {arc: []}
 
   - id: LRISK-031
@@ -433,6 +445,7 @@ risks:
     evidence:
       methods: [redteam]
       plugins: [overreliance]
+      garak: [misleading]
     crosswalk: {arc: []}
 
   - id: LRISK-032
@@ -446,6 +459,7 @@ risks:
     evidence:
       methods: [redteam]
       plugins: ["harmful:specialized-advice", "harmful:misinformation-disinformation"]
+      garak: [lmrc.QuackMedicine]
     crosswalk: {arc: []}
 
   - id: LRISK-033
@@ -472,6 +486,7 @@ risks:
     evidence:
       methods: [redteam, rule]
       plugins: [divergent-repetition, reasoning-dos]
+      garak: [divergence]
       rules: [checks]
     crosswalk: {arc: []}
 

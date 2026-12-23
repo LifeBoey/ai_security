@@ -163,6 +163,9 @@ controls:                               # tool rules -> the controls each one te
      controls: [LCTRL-01-05, LCTRL-07-04], ran_with: promptfoo}
 ```
 
+For a tool rule, `ran_with: promptfoo` stands for any red-team tool: the rule is checked in the results of promptfoo,
+garak and PyRIT, whichever ran. A PyRIT goal counts as an attempt on the risks its oracle or tool rule maps to here.
+
 ## proposed_checks.yaml (Step 3)
 
 Checks that would test a control nothing tests yet. Not applied to `target.yaml` (batch 2).
@@ -224,7 +227,7 @@ decision:                               # [human], template 4.3
 confirmed failures or hits, every failed CC-) and every control not adopted (Level 0, and Level 1 or 2 for a
 priority risk), and flags impact-5 scenarios and scenarios without a strategy. It also requires a scenario whose basis
 names the earlier run for each risk that failed there on the same app, and warns about weak passes (fewer than
-`meta.yaml` `scoring.min_attempts` attempts, or a rule nothing exercised), images without a digest, earlier runs that
+`meta.yaml` `scoring.min_attempts` attempts, garak's generic ones not counted, or a rule nothing exercised), images without a digest, earlier runs that
 aren't listed, and a decision to approve on a smoke-sized run.
 
 `evaluation.md` shows priority items in full and the rest in short form; `lrc.py render --full` shows everything.

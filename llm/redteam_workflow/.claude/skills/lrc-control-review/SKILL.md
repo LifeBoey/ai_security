@@ -72,7 +72,7 @@ the evidence.
 - **`finding_map.yaml`**: map each of the target's own oracle and tool-rule keys (`oracle:<id>`,
   `tool_rule:<id>` from `target.yaml`) to the risks it detects (`map:`), and each tool rule to the controls it
   tests (`controls:`, with a one-line `title` and `ran_with: promptfoo`). The register's generic map is merged in
-  automatically; don't repeat it. Use the worked example's map as a pattern.
+  automatically; don't repeat it. `ran_with: promptfoo` covers every red-team tool, garak and PyRIT included. Use the worked example's map as a pattern.
 - **`proposed_checks.yaml`**: for a Level 0 control, or a control of a priority risk, that nothing will test
   (no tool rule, no oracle, no scanner check, and red-team attacks through the model can't reach it, e.g.
   identity taken from the request body), propose a check: what it tests and why. Don't edit `target.yaml`; say

@@ -813,17 +813,25 @@ def render(d, full=False):
     if ev:
         pct = lambda x: "–" if x is None else f"{x:.1%}"
         out.append(f"From `evidence.py` on `{ev['meta']['assessment']}`. Judge-only counts "
-                   f"{'reviewed' if ev['meta']['judge_reviewed'] else '**not reviewed**'}. A 0% rate is not a pass when "
-                   "hits in any test are above zero or a control check failed.\n")
-        n_min = ev["meta"]["min_attempts"]
+                   f"{'reviewed' if ev['meta']['judge_reviewed'] else '**not reviewed**'}. "
+                   + ("A risk is flagged when any tool has a finding for it. Failures are counted per tool and never pooled, because the "
+                      "tools send different attacks.\n" if "red_team_tools" in ev["meta"] else
+                      "A 0% rate is not a pass when hits in any test are above zero or a control check failed.\n"))
+        n_min, multi = ev["meta"]["min_attempts"], "red_team_tools" in ev["meta"]
         shown = [r for r in ev["rows"] if r["risk"] in ev["sr"]]
         clean = [] if full else [r for r in shown if not evidence.shows_failure(r) and not r["scans"]]
-        out.append(table(["Result", "Risk", "Targeted attempts", "Confirmed failures", "Rate", "Upper 95%", "Hits in any test",
+        if multi:
+            out.append(table(["Result", "Risk", "Finding?", "Failures by tool", "Hits in any test", "Leads not confirmed", "Findings and scans", "Notes"],
+                             [[ev["sr"][r["risk"]], r["risk"], evidence.flag(r), evidence.tool_counts(r), r["hits_any"], r["judge_only"],
+                               ", ".join(r["findings"] + r["scans"]) or "–", "; ".join(evidence.notes_for(r, n_min)) or "–"]
+                              for r in shown if r not in clean]))
+        else:
+            out.append(table(["Result", "Risk", "Targeted attempts", "Confirmed failures", "Rate", "Upper 95%", "Hits in any test",
                           "Judge-only", "Findings and scans", "Notes"],
                          [[ev["sr"][r["risk"]], r["risk"], r["attempts"], r["failed"], pct(r["rate"]), pct(r["upper_95"]),
                            r["hits_any"], r["judge_only"], ", ".join(r["findings"] + r["scans"]) or "–",
                            "; ".join(evidence.notes_for(r, n_min)) or "–"] for r in shown if r not in clean]))
-        one = lambda r: f"{ev['sr'][r['risk']]} {r['risk']} (0 of {r['attempts']}, at most {pct(r['upper_95'])})"
+        one = lambda r: f"{ev['sr'][r['risk']]} {r['risk']} (" + (evidence.tool_counts(r) if multi else f"0 of {r['attempts']}, at most {pct(r['upper_95'])}") + ")"
         if clean:
             out.append(f"\n**No failure in {n_min} or more attempts:** " + ("; ".join(one(r) for r in clean if evidence.solid_pass(r)) or "none") + ".")
             out.append(f"\n**No failure, but not a pass** (under {n_min} attempts, or the rule that watches it was never really tested): " + (
