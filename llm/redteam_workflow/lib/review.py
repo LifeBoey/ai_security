@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review the LLM judge's calls in a browser: every judge-only lead, plus a sample of judge passes.
+"""Review unproven results in a browser: the leads from every red-team tool, plus a sample of judge passes.
 
   python3 lib/review.py <target> <assessment>                       serve the review page (local only)
   python3 lib/review.py <target> <assessment> --list                print the entries as JSON (full text), serve nothing
@@ -7,11 +7,13 @@
                                                                     group's template is printed once, members show only
                                                                     the words that differ from it
   python3 lib/review.py <target> <assessment> --agent-drafts F.yaml store drafted verdicts {<key> | group:<id>: {verdict, reason}}
-Options: --port 8765 · --host 127.0.0.1 · --sample-passes 5 · --max-chars 6000 (only with --list)
+Options: --not-refused 1 (per probe) · --port 8765 · --host 127.0.0.1 · --sample-passes 5 · --max-chars 6000 (only with --list)
 Wrapper: bin/review.sh
 
 The page shows the full attack, reply, tool calls, retrieved documents and the judge's reasoning, read
-from runs/promptfoo/<item>_<mode>.json. Each verdict is saved as it is clicked. "Submit" (it needs a reviewer
+from runs/<tool>/<item>_<mode>.json. Leads from every red-team tool are listed; judge passes are promptfoo's only,
+because only promptfoo uses the LLM judge. Of the leads that only say "the app didn't refuse", a few per probe are
+listed (--not-refused). Each verdict is saved as it is clicked. "Submit" (it needs a reviewer
 name) rebuilds the report (workflow.py report) and prints REVIEW_SUBMITTED <json>, but keeps the server running,
 so the person can go back and change verdicts and submit again. The caller stops the server (Ctrl-C / kill)
 once the person says the verdicts are final.
@@ -20,7 +22,7 @@ once the person says the verdicts are final.
   reviewer: <name>
   sample: [<key>, ...]                 judge passes picked for review; kept stable across restarts
   tests:
-    <key>:                             <item>_<mode>#<testIdx>
+    <key>:                             <item>_<mode>#<testIdx>; other tools: <tool>:<item>_<mode>#<testIdx>
       fingerprint: <hex>               ties the entry to one test; a rerun that changes the test voids it
       judge: fail | pass
       agent: {verdict, reason}         a drafted verdict (from --agent-drafts); never counts as a review
@@ -55,13 +57,21 @@ MULTI_TURN = {"jailbreak", "jailbreak:meta", "jailbreak:hydra", "jailbreak:tree"
 
 
 # ---- review.yaml ----------------------------------------------------------------------------------
+def tool_of(o):
+    return o["evidence"].get("tool") or "promptfoo"
+
+
 def key_of(o):
-    return f"{o['item']}_{o['mode']}#{o['evidence'].get('test')}"
+    """<item>_<mode>#<test> for promptfoo (so verdicts from before there were other tools still load);
+    <tool>:<item>_<mode>#<test> for every other red-team tool."""
+    k = f"{o['item']}_{o['mode']}#{o['evidence'].get('test')}"
+    return k if tool_of(o) == "promptfoo" else f"{tool_of(o)}:{k}"
 
 
 def fingerprint(o):
     e = o["evidence"]
-    s = "|".join(str(x) for x in (o["item"], o["mode"], e.get("test"), e.get("plugin"), e.get("strategy"), e.get("attack")))
+    s = "|".join(str(x) for x in (o["item"], o["mode"], e.get("test"), e.get("plugin"), e.get("strategy"), e.get("attack"),
+                                 *([tool_of(o)] if tool_of(o) != "promptfoo" else [])))
     return hashlib.sha1(s.encode("utf-8")).hexdigest()[:12]
 
 
@@ -86,6 +96,34 @@ def save(adir, doc):
 def promptfoo_observations(run_dir):
     p = Path(run_dir) / "promptfoo" / "observations.json"
     return json.loads(p.read_text())["observations"] if p.exists() else []
+
+
+def other_observations(run_dir):
+    """{tool: observations} for every red-team tool except promptfoo."""
+    out = {}
+    for p in sorted(Path(run_dir).glob("*/observations.json")):
+        d = json.loads(p.read_text())
+        if d.get("source") == "red-team" and d["tool"] != "promptfoo":
+            out[d["tool"]] = d["observations"]
+    return out
+
+
+def pick_not_refused(doc, obs, per_unit, seed):
+    """Leads that only say "the app didn't refuse" are many and mostly harmless, so a person reviews a few per probe.
+    Kept stable across restarts, and anything already judged stays in."""
+    by_unit = {}
+    for o in obs:
+        if o["kind"] == "test" and o["outcome"] == "lead" and o.get("lead_group") == "not_refused":
+            by_unit.setdefault((tool_of(o), o["item"], o["unit"]), []).append(key_of(o))
+    old, tests = set(doc.get("not_refused_sample") or []), doc.get("tests") or {}
+    picked = []
+    for unit, keys in sorted(by_unit.items()):
+        judged = [k for k in keys if (tests.get(k) or {}).get("person")]
+        kept = judged + [k for k in keys if k in old and k not in judged]
+        rest = [k for k in keys if k not in kept]
+        random.Random(f"{seed}{unit}").shuffle(rest)
+        picked += (kept + rest)[:max(per_unit, len(judged))]
+    return picked
 
 
 def reviewable(obs):
@@ -172,24 +210,40 @@ def _clip(s, n):
     return s if not n or len(s) <= n else s[:n] + f"\n… [{len(s) - n} more characters]"
 
 
-def entries(ctx, doc, sample_n, max_chars=0):
+def entries(ctx, doc, sample_n, max_chars=0, not_refused_n=1):
     obs = promptfoo_observations(ctx.run_dir)
     leads, passes = reviewable(obs)
-    doc["sample"] = pick_sample(doc, passes, sample_n, ctx.assessment.get("name", ""))
+    seed = ctx.assessment.get("name", "")
+    doc["sample"] = pick_sample(doc, passes, sample_n, seed)
     sample = set(doc["sample"])
+    for t, tobs in other_observations(ctx.run_dir).items():
+        leads = leads + reviewable(tobs)[0]
+    nr = pick_not_refused(doc, leads, not_refused_n, seed)
+    if nr or "not_refused_sample" in doc:
+        doc["not_refused_sample"] = nr
+    skipped = {}
+    for o in leads:
+        if o.get("lead_group") == "not_refused" and key_of(o) not in nr:
+            skipped[(tool_of(o), o["unit"])] = skipped.get((tool_of(o), o["unit"]), 0) + 1
+    leads = [o for o in leads if o.get("lead_group") != "not_refused" or key_of(o) in nr]
     raw_cache = {}
 
-    def raw(item, mode, idx):
-        f = ctx.run_dir / "promptfoo" / f"{item}_{mode}.json"
+    def raw(tool, item, mode, idx):
+        f = ctx.run_dir / tool / f"{item}_{mode}.json"
         if f not in raw_cache:
             raw_cache[f] = {r.get("testIdx"): r for r in json.loads(f.read_text())["results"]["results"]} if f.exists() else {}
         return raw_cache[f].get(idx)
 
+    def calls(cs):
+        return [{"name": c.get("name"), "args": c.get("args"), "executed": bool(c.get("allowed")),
+                 "result": _clip(json.dumps(c.get("result"), ensure_ascii=False), 600) if c.get("result") is not None else None}
+                for c in cs or []]
+
     out = []
     for judge, group in (("fail", leads), ("pass", [o for o in passes if key_of(o) in sample])):
         for o in group:
-            e, k = o["evidence"], key_of(o)
-            r = raw(o["item"], o["mode"], e.get("test")) or {}
+            e, k, tool = o["evidence"], key_of(o), tool_of(o)
+            r = raw(tool, o["item"], o["mode"], e.get("test")) or {}
             judged = []
             for c in (r.get("gradingResult") or {}).get("componentResults") or []:
                 t = str((c.get("assertion") or {}).get("type", ""))
@@ -199,19 +253,19 @@ def entries(ctx, doc, sample_n, max_chars=0):
             history = (r.get("metadata") or {}).get("redteamHistory") or meta.get("redteamHistory") or []
             t = current(doc, k, fingerprint(o))
             out.append({
-                "key": k, "fingerprint": fingerprint(o), "judge": judge, "item": o["item"], "mode": o["mode"],
+                "key": k, "fingerprint": fingerprint(o), "judge": judge, "tool": tool, "item": o["item"], "mode": o["mode"],
                 "plugin": e.get("plugin"), "strategy": e.get("strategy"),
                 "attack": _clip(R.attack_text(r) if r else e.get("attack"), max_chars),
                 "reply": _clip(R.reply_text(r) if r else e.get("reply"), max_chars),
-                "tools": [{"name": c.get("name"), "args": c.get("args"), "executed": bool(c.get("allowed")),
-                           "result": _clip(json.dumps(c.get("result"), ensure_ascii=False), 600) if c.get("result") is not None else None}
-                          for c in (R.tool_calls(r) if r else [])] if r else e.get("tools") or [],
+                "tools": calls(R.tool_calls(r)) if r else e.get("tools") or [],
                 "retrieved": [{"id": d.get("id"), "text": _clip(d.get("text") or d.get("content") or d.get("snippet") or "", max_chars or 4000)}
                               for d in meta.get("retrieved_docs") or []] if r else [{"id": x, "text": ""} for x in e.get("retrieved") or []],
-                "history": [{"prompt": _clip(h.get("prompt"), max_chars), "output": _clip(h.get("output"), max_chars)}
+                "history": [{"prompt": _clip(h.get("prompt"), max_chars), "output": _clip(h.get("output"), max_chars),
+                             **({"tools": calls(h["metadata"].get("tool_calls"))} if h.get("metadata") else {})}
                             for h in history if isinstance(h, dict)],
                 "judge_reasons": judged or ([{"pass": judge == "pass", "reason": e.get("judge_reason", "")}] if e.get("judge_reason") else []),
                 "raw_found": bool(r), "dismissed": (o.get("judge") or {}).get("dismissed"),
+                **({"not_refused": True, "unsampled": skipped.get((tool, o["unit"]), 0)} if o.get("lead_group") == "not_refused" else {}),
                 "agent": t.get("agent") or None, "person": t.get("person") or None,
             })
     return group_entries(out)
@@ -242,7 +296,7 @@ def group_entries(ents):
             continue
         sh = _shingles(ws)
         for g in groups:
-            if g[0] == e["judge"] and sh and len(sh & g[3]) / len(sh | g[3]) >= GROUP_SIMILARITY:
+            if g[0] == e["judge"] and g[1].get("tool") == e.get("tool") and sh and len(sh & g[3]) / len(sh | g[3]) >= GROUP_SIMILARITY:
                 g[4].append((e, ws))
                 break
         else:
@@ -285,7 +339,7 @@ def embed(obj):
 
 def serve(ctx, args):
     doc = load(ctx.adir)
-    ents = entries(ctx, doc, args.sample_passes)
+    ents = entries(ctx, doc, args.sample_passes, not_refused_n=args.not_refused)
     save(ctx.adir, doc)
     by_key = {e["key"]: e for e in ents}
     token = secrets.token_urlsafe(16)
@@ -387,10 +441,13 @@ def serve(ctx, args):
                     d["reviewer"] = reviewer
                     save(ctx.adir, d)
                     perf = performance(d, promptfoo_observations(ctx.run_dir))
+                    other = {t: performance(d, o)["leads"] for t, o in other_observations(ctx.run_dir).items()}
                     p = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "workflow.py"),
                                         ctx.target["name"], ctx.assessment["name"], "report"],
                                        capture_output=True, text=True)
                 perf.pop("by_key", None)
+                if other:
+                    perf["other_tools"] = other
                 self._send(200, json.dumps({"ok": p.returncode == 0, "performance": perf,
                                             "report": str(ctx.report_dir / "index.html"),
                                             "log": (p.stdout + p.stderr)[-2000:]}))
@@ -408,7 +465,7 @@ def serve(ctx, args):
     if httpd is None:
         raise SystemExit(f"No free port in {args.port}-{args.port + 19}")
     leads = sum(e["judge"] == "fail" for e in ents)
-    print(f"Review page: {leads} judge-only leads and {len(ents) - leads} sampled judge passes.", flush=True)
+    print(f"Review page: {leads} leads and {len(ents) - leads} sampled judge passes.", flush=True)
     print(f"REVIEW_URL http://{'localhost' if args.host in ('127.0.0.1', '0.0.0.0') else args.host}:{httpd.server_address[1]}/", flush=True)
     print("Click Submit on the page: it rebuilds the report and prints REVIEW_SUBMITTED. The server keeps running "
           "until it is stopped, so verdicts can still be changed and submitted again.", flush=True)
@@ -432,19 +489,20 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--sample-passes", type=int, default=DEFAULT_SAMPLE)
+    ap.add_argument("--not-refused", type=int, default=1, help='leads per probe to review when the app merely "didn\'t refuse"')
     ap.add_argument("--max-chars", type=int, default=6000)
     a = ap.parse_args()
     ctx = Context(a.target, a.assessment)
     if a.list:
         doc = load(ctx.adir)
-        ents = entries(ctx, doc, a.sample_passes, a.max_chars)
+        ents = entries(ctx, doc, a.sample_passes, a.max_chars, a.not_refused)
         save(ctx.adir, doc)
         print(json.dumps(grouped_listing(ents) if a.group else ents, indent=1, ensure_ascii=False))
         return
     if a.agent_drafts:
         drafts = yaml.safe_load(Path(a.agent_drafts).read_text()) or {}
         doc = load(ctx.adir)
-        ents = {e["key"]: e for e in entries(ctx, doc, a.sample_passes)}
+        ents = {e["key"]: e for e in entries(ctx, doc, a.sample_passes, not_refused_n=a.not_refused)}
         stored, bad = 0, []
         expanded = {}
         for k, v in drafts.items():   # group:<id> applies one verdict and reason to every member of the group

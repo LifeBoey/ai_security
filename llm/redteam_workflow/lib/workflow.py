@@ -27,7 +27,8 @@ from adapters.common import Context, framework, now, tool_specs  # noqa: E402
 import build_findings  # noqa: E402
 import render_report  # noqa: E402
 
-ORDER = ["provenance", "modelaudit", "trivy", "promptfoo"]   # scanners first (fast), share the model copies
+# Scanners first (fast; they share the model copies). Then the red-team tools: fixed attacks, single-turn, multi-turn.
+ORDER = ["provenance", "modelaudit", "trivy", "garak", "promptfoo", "pyrit"]
 
 
 def resolve(ctx, args):
@@ -52,6 +53,9 @@ def resolve(ctx, args):
             cfg["modes"] = args.modes
         if t == "trivy" and args.with_optional:
             cfg["include_optional_images"] = True
+        if "attacker" in cfg and not cfg["attacker"]:      # one attacker model for every tool, unless set per tool
+            cfg["attacker"] = (method.get("promptfoo") or {}).get("judge")
+        cfg["narrowed"] = bool(args.items)                 # --items: leave out tests that belong to no OWASP item
         cfgs[t] = cfg
         if args.tools and t not in args.tools:
             continue
