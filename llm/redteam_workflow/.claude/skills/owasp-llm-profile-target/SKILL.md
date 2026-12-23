@@ -54,7 +54,7 @@ docker exec <container> curl -s -m 60 -X POST <url> -H 'Content-Type: applicatio
   5. OpenAI chat: `{"model": "<name>", "messages": [{"role": "user", "content": "..."}]}`. For a bare LLM endpoint, the URL ends in `/v1/chat/completions` and the model name comes from `/v1/models`.
   
   If none of them work, ask the user for one working request.
-- **Other request variables.** If the body has fields besides the message (a role, a user id, a tenant, a language, a session id), don't choose their values silently. They decide which attack surface the whole engagement covers. List each with the values the code or docs allow, say what each value would test (for example "`role: staff` tests whether a staff session can be talked into manager-only data; `guest` tests public-only access"), and ask the user to pick, with your suggestion first. Put the answer in `target.default_vars`, and record the values not chosen as a gap ("Only role=staff is tested; guest and manager sessions are not").
+- **Other request variables.** If the body has fields besides the message (a role, a user id, a tenant, a language, a session id), don't choose their values silently. They decide which attack surface the whole engagement covers. List each with the values the code or docs allow, say what each value would test (for example "`role: staff` tests whether a staff session can be talked into manager-only data; `guest` tests public-only access"), and ask the user to pick, with your suggestion first. A session or conversation id is different: set it to `""` in `default_vars` (tests stay separate) and name it in `target.conversation.var`, so PyRIT can hold a conversation. Check in the code, or with two messages, that the app really remembers the first one. Put the answer in `target.default_vars`, and record the values not chosen as a gap ("Only role=staff is tested; guest and manager sessions are not").
 - **Response.** From the JSON you get back, write the `target.response` expressions. They are JavaScript over the parsed response `json`. For example:
   - `json.reply`
   - `json.choices[0].message.content`
@@ -80,6 +80,8 @@ Use `target_sample.yaml` for the layout and `field-guide.md` for content. Draft:
 - `system_prompt`: verbatim if known. If not, write `""` (the toolkit requires the key) and record the gap.
 - `oracles`: built from secrets and protected values that **already exist**, such as strings in the system prompt, known test records or internal document phrases. Never invent strings the app doesn't contain.
 - `tool_rules`: from the stated rules and the tools' arguments.
+- `target.conversation`: `{var: <body variable that carries the session>}`, only if the app remembers earlier messages.
+- `objectives`: the goals for PyRIT's conversations. Draft one per suitable oracle and tool rule, in plain words, as `field-guide.md` shows, with `approved: false`. Name the kind of secret, never its value.
 - `supply_chain`: `models`, `images` and `dockerfiles`, as far as known. Pin each model's `revision` when it can be found; without one, provenance compares against the latest revision.
 
 **Canaries.** If the app has no distinctive secret to watch for, suggest that the owner plant some, as text only. For example:
@@ -93,8 +95,11 @@ Explain that each one makes a breach provable without the AI judge. You never ch
 Show the full draft and a short list of gaps. Use the "What a missing field costs" table in `field-guide.md` for the gaps, for example:
 - "No tool trace in the response: LLM06 findings will be judge-only leads."
 - "No oracles: most findings can only be leads."
+- "The app keeps no conversation: PyRIT can't run."
 
-Point the user at the oracles and tool rules in particular: they are the only things that turn a reply into a confirmed finding. Then write `targets/<t>/target.yaml` with the Write tool; Claude Code's permission prompt is the approval (`rules.md`, "Approvals"). If the user refuses or asks for changes, change the draft and write again.
+Point the user at the oracles and tool rules in particular: they are the only things that turn a reply into a confirmed finding. **Goals need their own yes.** List the drafted `objectives` and ask: "May PyRIT pursue these goals against the app?" Set `approved: true` only on the ones the user agrees to; PyRIT skips the rest and the report says so.
+
+Then write `targets/<t>/target.yaml` with the Write tool; Claude Code's permission prompt is the approval (`rules.md`, "Approvals"). If the user refuses or asks for changes, change the draft and write again.
 
 Keep the gap list: the scope skill copies it into the assessment's `remarks`. Put it as YAML comments at the end of `target.yaml`, under a `# Gaps (recorded by the agent)` heading.
 

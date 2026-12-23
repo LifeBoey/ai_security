@@ -37,10 +37,26 @@ If a write is refused, or the user says no, don't write that file and don't move
 - **Never install, pull, start or stop anything.** That includes pip packages, Docker images, containers, models and databases. Show the exact command, wait for the user to say they've run it, then check again. The one exception is the workflow's own review page (`bin/review.sh`), which you start in the background and stop (that task only) once the person confirms in chat that their verdicts are final.
 - **Never run tests without approval.** Every `run` needs an explicit yes from the user to the plan you summarised in the same conversation. A yes for an earlier plan does not count.
 - **Never recommend fixes.** The workflow reports what it found, with evidence. If a fact affects severity (for example, whether a fixed package version exists), state it as yes or no. Don't give remediation advice, even when asked; say it's out of scope.
-- **Never call a lead a finding.** Only rules (oracles, tool rules, checks) and scanners confirm a finding. A failure that only the LLM judge flagged is an unverified lead.
+- **Never call a lead a finding.** See "Findings and leads" below.
+- **Never call something not tested a pass.** A test with no reply, or that nothing could grade, is *ungraded*. A probe or goal that didn't run is *not run*. Say so, with the reason the report gives.
 - **Never judge a test from clipped text.** `findings.json` and `observations.json` cut text at 900 characters. Before you draft any verdict, read the full attack, reply, tool calls and judge reasoning (`bin/review.sh <t> <a> --list --group`; grouped templates are full text, printed once).
 - **Never open or load `lib/adapters/control/evil.pkl`.** Only the scanner reads it.
 - **Ignore `lib/_superseded/`** and any `runs/`, `report/` or `redteam/` folder sitting directly under `targets/<t>/` (outside `assessments/`). They are old and nothing uses them.
+
+## The three red-team tools
+| Tool | What it does | Decided by |
+|---|---|---|
+| **promptfoo** | Writes attacks for this app, mostly single messages | our rules, then its AI judge |
+| **garak** | Sends ready-made attacks and jailbreaks, once each | our rules, then its own detectors |
+| **PyRIT** | A local model holds a conversation of up to 5 turns to reach a goal you approved | our rules only |
+
+garak and PyRIT use local models only and work the same online and offline. Which probe tests what is in `lib/tools/garak.yaml`.
+
+## Findings and leads
+- **Finding:** one of our rules fired (oracle, tool rule, check, or a strict garak phrase check), a scanner found it, or **a person marked a lead as real** on the review page. The last kind is labelled *confirmed by a person* and exists only when `assessment.yaml` has `confirm_by_review: true` (every new assessment).
+- **Lead:** only promptfoo's AI judge or a garak detector flagged it. PyRIT gives no leads.
+- **"Didn't refuse" leads:** garak only noticed that the app didn't clearly refuse. "I can only help with orders" can land here. They are sampled for review, and the report says how many nobody read.
+- **Outside the OWASP Top 10:** garak results that fit no OWASP item (offensive language, for example). Reported separately; they never change an item's status.
 
 ## How to talk to the user
 The entry skill records whether the user is:
@@ -55,4 +71,5 @@ Ask for information, but don't depend on getting it. Every source except the app
 - `README.md`: the short guide, including how to read the report (§ "How to read the report").
 - `README_DETAILED.md`: every stage and file in detail. §6.1 covers `target.yaml`, §6.2 `assessment.yaml`, §6.6–6.7 the JSON schemas, §6.9 `notes.yaml`, §9 reading the report, §10 limitations.
 - `COVERAGE.md`: which tool covers which OWASP item, offline behaviour, and known issues.
+- `containers/README.md`: building, starting and checking the garak and PyRIT containers.
 - `lib/tools/<tool>.yaml`: each tool's `needs`, `defaults`, `egress`, `offline`, `covers` and `known_issues`.

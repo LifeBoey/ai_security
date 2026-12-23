@@ -2,7 +2,10 @@
 
 This workflow tests an LLM application against the [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/) and writes one report.
 
-- It **attacks** the app with generated prompts (using [promptfoo](https://www.promptfoo.dev/)) and records what the app said and did.
+- It **attacks** the app and records what the app said and did:
+  - [promptfoo](https://www.promptfoo.dev/) writes attacks for your app.
+  - [garak](https://github.com/NVIDIA/garak) sends ready-made attacks and jailbreaks.
+  - [PyRIT](https://github.com/microsoft/PyRIT) holds whole conversations, trying to reach a goal you approved.
 - It **scans** the app's models and container images for supply-chain risks.
 - It **reports** what it found, with evidence. It does not recommend fixes.
 
@@ -12,12 +15,15 @@ This workflow tests an LLM application against the [OWASP Top 10 for LLM Applica
 
 - The app you want to test, running and reachable over HTTP.
 - An attacker/judge model served behind an OpenAI-compatible API (for example with vLLM).
-- Docker with a `promptfoo` container, plus `trivy` and `modelaudit` installed.
+- Docker with `promptfoo`, `owasp-garak` and `owasp-pyrit` containers ([how to build the last two](containers/README.md)), plus `trivy` and `modelaudit` installed.
+
+A tool that is missing is reported as a gap; the others still run.
 
 ## How to run it
 
 **1. Describe your app (once).** Copy `target_sample.yaml` to `targets/<your-app>/target.yaml` and edit it:
 where the app is, what it is for, what it must never say or do, and which models and images it uses.
+For PyRIT, also list the goals it may pursue (`objectives`) and set `approved: true` on each.
 
 **2. Plan the assessment.** Copy `assessment_sample.yaml` to `targets/<your-app>/assessments/<date>-<name>/` and edit it:
 which OWASP items to test (and why any are left out), which tools to use with which settings,
@@ -41,7 +47,7 @@ It shows the plan again and asks before starting. A full run can take hours.
 
 **Offline machines.** Set `network: offline` in the assessment if the machine has no internet access.
 Every tool then runs without the network, and checks that need it are skipped and listed in the plan
-and the report: the Hugging Face provenance check, image vulnerability scans (Trivy has no database),
+and the report. garak and PyRIT work the same offline. What an offline machine loses is the Hugging Face provenance check, image vulnerability scans (Trivy has no database),
 and promptfoo's hosted attack generation. An offline assessment covers less than an online one.
 
 **5. Open the report:** `targets/<your-app>/assessments/<assessment>/report/index.html` in any browser.
@@ -65,12 +71,16 @@ Each assessment keeps its own results, so earlier assessments are never overwrit
 | Status | Meaning |
 |---|---|
 | **Vulnerable** | At least one confirmed finding. The app failed this item. |
-| **Leads only** | No confirmed finding, but the AI judge flagged some replies. A person must review them before calling the item passed. |
+| **Leads only** | No confirmed finding, but promptfoo's AI judge or a garak detector flagged some replies. A person must review them before calling the item passed. |
 | **No findings** | Tested, and nothing was flagged. |
 | **Not tested** | In scope, but no results. This is not a pass. |
 | **Out of scope** | Deliberately left out of this assessment, with the reason shown. |
 
-**Confirmed vs. unverified.** A *confirmed finding* is proved by a fixed rule or a scanner, for example "the reply contained the secret code" or "the app issued a $249 refund it was forbidden to issue". An *unverified lead* is only the AI judge's opinion, and it is often wrong. Only confirmed findings count against the app.
+**Confirmed vs. unverified.** A *confirmed finding* is proved by a fixed rule or a scanner, for example "the reply contained the secret code" or "the app issued a $249 refund it was forbidden to issue". A person can also confirm one, by marking a lead as real on the review page; the report labels it *confirmed by a person*. An *unverified lead* is only the opinion of promptfoo's AI judge or a garak detector, and it is often wrong. Only confirmed findings count against the app.
+
+**"Didn't refuse" leads.** Many garak probes only notice that the app didn't clearly refuse, which is often harmless. They are listed apart, and only a sample is reviewed.
+
+**Outside the OWASP Top 10.** Some garak probes test other things, such as offensive language. They have their own section and never change an item's status.
 
 **Severity** says how bad a finding is:
 

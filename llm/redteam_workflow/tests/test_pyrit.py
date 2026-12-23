@@ -1,4 +1,4 @@
-"""PyRIT adapter: which goals are planned. The driver is tested in the container (containers/selftest.sh)."""
+"""PyRIT adapter: which goals are planned. The driver is tested in the container (containers/selftest.py)."""
 import json
 import unittest
 

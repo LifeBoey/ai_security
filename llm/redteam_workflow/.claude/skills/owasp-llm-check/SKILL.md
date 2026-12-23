@@ -35,7 +35,7 @@ For a new user, describe the whole flow in a few lines before starting:
 2. **Describe the app:** where it is, what it's for, what it must never say or do, and what it's built from.
 3. **Choose scope and settings:** all 10 OWASP items by default.
 4. **Approve the plan, then run.** Nothing runs without your yes. A full run can take hours; a smoke run is offered when the plan is large.
-5. **Review the judge's calls** on a page in your browser: the full attack and reply for every lead, plus a few random passes. This measures how well the AI judge did.
+5. **Review the leads** on a page in your browser: the full attack and reply for every lead from promptfoo and garak, plus a few random judge passes. A lead you mark as real becomes a finding.
 6. **Read the report.**
 
 You approve each settings file as it's written (Claude Code asks), and every run. Otherwise the steps follow on from each other by themselves.

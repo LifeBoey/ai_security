@@ -1,5 +1,5 @@
 """garak adapter: which probes are planned, and what its results become. The driver itself is tested in the container
-(containers/selftest.sh), because it needs garak."""
+(containers/selftest.py), because it needs garak."""
 import json
 import unittest
 

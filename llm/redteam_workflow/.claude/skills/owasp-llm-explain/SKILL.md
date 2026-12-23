@@ -24,14 +24,17 @@ If there are several assessments, ask which one, or use the latest by name. Poin
 ## Reading the results
 **Item status:**
 - **Vulnerable**: at least one confirmed finding.
-- **Leads only**: no confirmed finding, but the judge failed some tests.
+- **Leads only**: no confirmed finding, but promptfoo's judge or a garak detector flagged some tests.
 - **No findings**: tested; nothing confirmed and no leads.
 - **Not tested**: in scope, but no results.
 - **Out of scope**: excluded, with the reason in `assessment.excluded`.
 
 **Confirmed vs unverified.**
-- A confirmed finding was proved by a rule or scanner. Its `key` says which: `oracle:`, `tool_rule:`, `check:`, `exact:` or `llm03:`.
-- A lead is only the AI judge's opinion.
+- A confirmed finding was proved by a rule or scanner, or confirmed by a person. Its `key` says which: `oracle:`, `tool_rule:`, `check:`, `exact:` or `llm03:` for a rule or scanner; `review:<tool>:<probe>` for one **confirmed by a person** who marked a lead as real. Say which kind it is.
+- A lead is only the opinion of promptfoo's AI judge or a garak detector.
+- **Name the tool behind each status** (promptfoo, garak or PyRIT; each finding's evidence has `tool`). For a PyRIT finding, say at which turn the rule broke (`breaking_turn`).
+- `outside_owasp`: garak results that fit no OWASP item. They never change an item's status; mention them separately.
+- `not_run`: probes and goals that didn't run, with the reason. `tool_versions`: versions, and the date garak's data was downloaded.
 - `judge` says how well the AI judge did, and the report's overview shows it as "How well the LLM judge did":
   - `rule_agreement`: of the tests a rule confirmed, the share the judge also failed (computed on every run)
   - `review.precision`: of the leads a person reviewed, the share that were real issues
@@ -54,10 +57,13 @@ When answering about an item, always state:
 - how many leads, how many a person reviewed, and the verdicts
 - what limits the result. Check these, and mention the ones that apply:
   - the network mode, and the tools' offline effects
-  - skipped plugins and `generation_failed`
+  - skipped plugins and `generation_failed`; garak probes and PyRIT goals in `not_run`; ungraded tests
+  - how small the samples are: 1 or 4 prompts per garak probe
+  - PyRIT's attacker is a small local model, so a clean run is weak evidence
+  - "didn't refuse" leads nobody read (`unverified_leads.not_refused`)
   - `remarks` (gaps in the profile or the machine)
   - known issues for that item in `COVERAGE.md`
-  - single-turn tests only, and shared app state (README_DETAILED §10)
+  - whether anything tested it over several turns (PyRIT, or promptfoo's multi-turn strategies), and shared app state (README_DETAILED §10)
 
 ## Don'ts
 - Never recommend fixes. If asked, say remediation is out of scope for this workflow. You can restate a fact the report records, such as whether a fixed package version exists.

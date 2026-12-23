@@ -1,6 +1,6 @@
 ---
 name: owasp-llm-preflight
-description: Machine part of the OWASP LLM intake (U1). Detects the platform (Linux, WSL, macOS, Windows) and how to run commands on it, finds a Python environment with the workflow's libraries and ModelAudit, checks the promptfoo container and the attacker/judge model, asks online or offline, and writes environment.yaml. It installs nothing; it shows the commands for anything missing. Also has a quick re-check mode, used before every run.
+description: Machine part of the OWASP LLM intake (U1). Detects the platform (Linux, WSL, macOS, Windows) and how to run commands on it, finds a Python environment with the workflow's libraries and ModelAudit, checks the promptfoo, garak and PyRIT containers and the attacker/judge model, asks online or offline, and writes environment.yaml. It installs nothing; it shows the commands for anything missing. Also has a quick re-check mode, used before every run.
 ---
 
 # Setup check (U1: the machine)
@@ -41,9 +41,10 @@ Ask these together, each with a detected default. If `environment.yaml` exists, 
 |---|---|---|---|
 | 1 | Is this machine **online or offline**? Offline means no internet at all, not even briefly. | the internet check | `network` |
 | 2 | Which **Docker container runs promptfoo**? | `docker ps` for an image named `*promptfoo*` | `promptfoo.container` |
-| 3 | Where is the **attacker/judge model**? Its OpenAI-compatible base URL **as seen from the promptfoo container**, its served model name, and a readable label | `docker exec <container> curl -s <url>/models` lists served names | `judge.apiBaseUrl`, `judge.id` (`openai:chat:<served name>`), `judge.label` |
+| 3 | Which containers run **garak** and **PyRIT**? | `docker ps` for images named `owasp-garak*` and `owasp-pyrit*` | `garak.container`, `pyrit.container` |
+| 4 | Where is the **attacker/judge model**? Its OpenAI-compatible base URL **as seen from the promptfoo container**, its served model name, and a readable label | `docker exec <container> curl -s <url>/models` lists served names | `judge.apiBaseUrl`, `judge.id` (`openai:chat:<served name>`), `judge.label` |
 
-You may ask questions 1–3 in the same message as the Python question. If the user doesn't know an answer, use the detected default and say so. Free-text questions go in plain text; a multiple-choice question needs at least two real options.
+You may ask questions 1–4 in the same message as the Python question. If the user doesn't know an answer, use the detected default and say so. Free-text questions go in plain text; a multiple-choice question needs at least two real options.
 
 Don't ask about promptfoo's online mode here: it depends on the app, so `owasp-llm-scope` asks it for each assessment.
 
@@ -54,7 +55,7 @@ For each failure:
 - **Online machine:** show the exact install, pull or start command from `checks.md` for the user to run. Wait until they say it's done, then run that check again.
 - **Offline machine:** don't suggest downloading anything. Report what's missing and what it means: which tool or item won't run.
 
-The judge not answering is a blocker for any red-team run. Tell the user plainly, and say what to check: is the container up, and is it on the same Docker network as promptfoo?
+A missing garak or PyRIT container is a gap, not a blocker: the other tools still run. The judge not answering is a blocker for promptfoo and PyRIT (PyRIT uses it as the attacker); garak doesn't need it. Tell the user plainly, and say what to check: is the container up, and is it on the same Docker network as promptfoo?
 
 ### 5. Record every caveat as a gap
 Every check that failed, **or passed only with a workaround**, becomes one line under `gaps` with what it costs. Keep existing lines that a run added (they may be intermittent): a check that passes today doesn't prove they're gone, so leave them and mention them; remove one only when the user says it's fixed. Never leave `gaps: []` when a check needed a workaround. For example:
@@ -72,9 +73,10 @@ nothing needs wrapping): later skills and new sessions read them from here. Set 
 ## Mode B: quick re-check (called by `owasp-llm-run` before every run)
 Read `environment.yaml` and the target's `target.yaml`. If `platform` or `run_prefix` is missing, detect them again and add
 them. Then run only these checks, wrapped in `run_prefix`:
-- the promptfoo container is running
-- the judge answers from inside the container
-- the app's `target.url` answers from inside the container
+- the container of every tool in the assessment is running (promptfoo, garak, PyRIT)
+- the judge answers from inside the promptfoo and PyRIT containers
+- the app's `target.url` answers from inside each of those containers
+- for garak: free memory is at least 2 GB (its detector models run on the CPU, one at a time)
 - the `reset_url` answers from the host, if one is set
 
 Report them in one line each. If any fails, stop and tell the user; don't run. If everything passes, update `checked_at` (a value change in a file the user already approved; no new approval needed).
