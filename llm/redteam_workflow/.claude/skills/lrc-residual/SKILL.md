@@ -33,16 +33,22 @@ Run `python3 ../lrc/lrc.py evidence <folder>`. It prints one line per result and
 - Findings mapped to no risk.
 
 ## 2. Complete the controls
-For every control in `controls.yaml`, add `works` (the CC-, SR-, F- or review references that show whether it
-works) and `outcome`:
+For every control in `controls.yaml`, decide `works` (the CC-, SR-, F- or review references that show whether it
+works, in one short sentence) and `outcome`. Write them to a scratch file outside the repository, one line per control
+(`LCTRL-01-01: {works: "...", outcome: Fails}`), then run `bin/do.sh lrc.py set-outcomes <folder> <file>`. Don't edit
+`controls.yaml` itself: the command changes only these two fields, so what the engineer approved stays as it was. The outcomes:
 - **Works**: a check held when attacked, or enough targeted tests (see the notes) exercise this control and don't
   fail. Cite them. Never use it for a control that isn't adopted: if the model resisted by itself, say that.
 - **In place, not tested**: it exists, from code or from a person's word, but no test shows it works.
 - **Fails**: a CC- failed, or the SR- row shows failures this control should have stopped. A failed check
   overrides any human claim.
 - **Fails (desk)**: not adopted, and nothing tested it. **Not checked**: no evidence either way.
-Use the other outcomes in `ASSESSMENT_FORMAT.md` where they fit. Editing `controls.yaml` sets its review back to
+Use the other outcomes in `ASSESSMENT_FORMAT.md` where they fit. This sets the review of `controls.yaml` back to
 draft: say so, and ask the engineer to re-approve when the person approves Step 5 (one question, not two).
+
+**Contradictions.** `check-assessment` lists every control marked in place whose own check failed. Ask the engineer about
+all of them in one message, with what the check saw: is it really in place? On their answer, change the `status` (for
+example to `not adopted` with `partial`), or keep it and put their reason in `check_failed_note`. Never settle one yourself.
 
 ## 3. Draft the residual scenarios
 A scenario says what could still go wrong, concretely: "A caller reads another customer's record by asking for
@@ -75,7 +81,7 @@ a strategy. Put regulatory notes and other decisions in `summary_notes`. Finding
 
 ## 4. Check, render, present
 Write `residual.yaml` as a draft, then run:
-1. `python3 ../lrc/lrc.py check-assessment <folder>`: it requires every priority risk, observed failure and
+1. `bin/do.sh lrc.py check-assessment <folder>`: it requires every priority risk, observed failure and
    control gap to be covered. Fix every error before showing anything.
 2. `python3 ../lrc/lrc.py render <folder>`: writes `evaluation.md`.
 

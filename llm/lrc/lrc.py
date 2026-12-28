@@ -21,6 +21,7 @@ Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md)
   lrc.py freeze <folder> [--new]    record the frozen configuration (model, prompt hash, image digests, commit)
   lrc.py same-app <folder>          has the app changed since each earlier red-team run? (code, prompt, images, models)
   lrc.py evidence <folder> [--full] SR- and CC- results from the red-team report -> security_results.md, with a short summary
+  lrc.py set-outcomes <folder> F.yaml   fill works and outcome in controls.yaml from a small file; changes nothing else
   lrc.py render <folder> [--full] [--to F]   generate evaluation.md from the folder
 """
 import argparse, json, re, sys
@@ -216,6 +217,7 @@ def main():
     sc.add_argument("--full", action="store_true"); sc.add_argument("--to")
     ed = sub.add_parser("evidence"); ed.add_argument("folder"); ed.add_argument("--full", action="store_true")
     fz = sub.add_parser("freeze"); fz.add_argument("folder"); fz.add_argument("--new", action="store_true")
+    so = sub.add_parser("set-outcomes"); so.add_argument("folder"); so.add_argument("file")
     rd = sub.add_parser("render"); rd.add_argument("folder"); rd.add_argument("--to"); rd.add_argument("--full", action="store_true")
     qn = sub.add_parser("questionnaire"); qn.add_argument("folder"); qn.add_argument("--export", action="store_true")
     qn.add_argument("--port", type=int, default=8770)
@@ -227,6 +229,9 @@ def main():
     if args.cmd == "brief":
         import lrc_brief
         return lrc_brief.cmd_brief(args.folder)
+    if args.cmd == "set-outcomes":
+        import lrc_outcomes
+        return lrc_outcomes.cmd_set_outcomes(args.folder, args.file)
     if args.cmd == "same-app":
         import lrc_same_app
         return lrc_same_app.cmd_same_app(args.folder)

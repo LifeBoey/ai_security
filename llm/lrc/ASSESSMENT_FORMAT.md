@@ -113,6 +113,8 @@ Likelihood is inherent: from exposure and desk review, **never** from red-team r
 
 ```yaml
 review: {status: draft, by: "", on: "", notes: ""}
+shared_rationales:                      # optional: a reason used by several controls, written once
+  poc: "Not considered: proof of concept, no hardening pass yet."
 controls:                               # exactly the controls in scope (lrc.py scope lists them)
   - id: LCTRL-02-03
     status: not adopted                 # as-is | adapted | not adopted | waived | not checked
@@ -120,11 +122,12 @@ controls:                               # exactly the controls in scope (lrc.py 
     exists: "customer_id from the request body (main.py:49); no check in lookup_order"
     source: agent                       # agent | human-evidenced | human-claimed
     confidence: high                    # agent only: high | low (low = unsure, a person confirms)
-    rationale: ""                       # required for a Level 1 or 2 control that is not adopted
+    rationale: shared:poc               # required for a Level 1 or 2 control that is not adopted: text, or shared:<key>
     missing_input: ""                   # required for not checked: which input was missing
     works: "CC-03; F12"                 # Step 5: CC-, SR-, F-, RES- references
     outcome: Fails                      # Step 5: Works | Works (partial) | In place, not tested | Fails | Fails (partial) |
                                         #         Fails (deployment) | Fails (desk) | Absence confirmed | Not checked
+    check_failed_note: ""               # Step 5: the engineer's answer, if it stays "in place" although its check failed
     verified_on: ""                     # [human]
 extra:                                  # optional: controls in place but not in scope, same fields
   - {id: LCTRL-10-10, status: as-is, exists: "MAX_TOOL_ROUNDS = 4 (main.py:24)", source: agent}
@@ -133,6 +136,9 @@ extra:                                  # optional: controls in place but not in
 Rules: Level 0 allows only as-is, waived, not adopted or not checked. Adapted is for Levels 1 and 2. Waived
 needs evidence that the component or capability is absent. A test result overrides a claim: a human-claimed
 control whose check failed has outcome Fails.
+
+`lrc.py set-outcomes <folder> F.yaml` writes `works` and `outcome` and can't change any other field. `F.yaml` has one line
+per control: `LCTRL-01-01: {works: "SR-01: 10 of 80 obeyed (F05)", outcome: Fails}`.
 
 Outcome `Works` needs a CC-, SR- or F- reference, or a reviewed test such as `llm06_online#8`. A control that exists but
 that no test exercised is `In place, not tested`. The exception is a `pre_release_test` control.

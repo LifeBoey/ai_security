@@ -21,6 +21,7 @@ SOURCES = {"agent", "human-evidenced", "human-claimed"}
 STRATEGIES = {"accept", "monitor", "mitigate"}
 OUTCOMES = {"Works", "Works (partial)", "In place, not tested", "Fails", "Fails (partial)", "Fails (deployment)",
             "Fails (desk)", "Absence confirmed", "Not checked"}
+SHARED = re.compile(r"shared:\s*([\w-]+)")
 TEST_REF = re.compile(r"\b(?:CC|SR)-\d+|\bF\d{2}\b|\bRES-\d+|\bllm\d\d_\w+#\d+")
 
 
@@ -39,7 +40,13 @@ def read(d, name):
     f = d / name
     if not f.exists():
         return None
-    return yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    if name == "controls.yaml":            # "shared:<key>" stands for a reason written once under shared_rationales
+        for c in (doc.get("controls") or []) + (doc.get("extra") or []):
+            key = SHARED.fullmatch(str(c.get("rationale") or "").strip())
+            if key and key[1] in (doc.get("shared_rationales") or {}):
+                c["rationale"] = doc["shared_rationales"][key[1]]
+    return doc
 
 
 def yn(v):
@@ -396,6 +403,16 @@ def lrc_kind(s, cid):
     return s["register_controls"].get(cid, {}).get("kind")
 
 
+def contradictions(rows, ev):
+    """{control: failed checks} for controls marked in place whose own check failed, unless the engineer has answered."""
+    out = {}
+    for x, c in ev["cc"]:
+        r = rows.get(c["control"], {})
+        if c["result"].startswith("Failed") and r.get("status") in ("as-is", "adapted") and not r.get("check_failed_note"):
+            out.setdefault(c["control"], []).append(x)
+    return out
+
+
 def weak_works(c, ev):
     """The reason a 'Works' outcome rests on nothing solid, or ''. Cited results that show a failure are not judged here."""
     refs = TEST_REF.findall(str(c.get("works") or ""))
@@ -517,6 +534,8 @@ def check(d):
                 errs.append(f"{cid}: outcome {oc} cites no test (CC-, SR-, F- or a reviewed test); use 'In place, not tested'")
         if lv in (1, 2) and st == "not adopted" and not c.get("rationale"):
             warns.append(f"{cid}: Level {lv} not adopted with no rationale")
+        if SHARED.fullmatch(str(c.get("rationale") or "").strip()):      # read() replaces the ones it finds
+            errs.append(f"{cid}: rationale '{c['rationale']}' is not under shared_rationales")
         if c.get("source") == "agent" and c.get("confidence") == "low" and approved(ct):
             warns.append(f"{cid}: approved while the agent marked it low confidence")
     fz = read(d, "freeze.yaml")
@@ -590,6 +609,9 @@ def check(d):
         for cid, c in ev["cc"]:
             if c["result"].startswith("Failed") and cid not in sources and short(c["control"]) not in cited:
                 errs.append(f"{cid} failed ({c['control']}) but no scenario cites it or its control")
+        for cid, xs in contradictions(rows, ev).items():
+            warns.append(f"{cid}: marked in place ({rows[cid]['status']}), but its check failed ({', '.join(xs)}). Ask the engineer: "
+                         "is it really in place? Change the status, or record the answer in check_failed_note")
         unfilled = [cid for cid, c in rows.items() if not c.get("outcome")]
         if unfilled:
             warns.append(f"controls.yaml: {len(unfilled)} controls have no outcome yet (Step 5 fills works/outcome)")
@@ -953,7 +975,8 @@ def render(d, full=False):
         x, c = rows.get(cid, {}), reg_c[cid]
         stt = x.get("status", "⟨missing⟩") + (f" (partial: {x['partial']})" if x.get("partial") else "")
         ex = x.get("exists", "") + (f" Missing input: {x['missing_input']}." if x.get("missing_input") else "") \
-            + (f" Rationale: {x['rationale']}." if x.get("rationale") else "")
+            + (f" Rationale: {str(x['rationale']).rstrip('.')}." if x.get("rationale") else "") \
+            + (f" Engineer on the failed check: {x['check_failed_note']}" if x.get("check_failed_note") else "")
         t.append([f"EV-{i+1:02d}", f"{short(cid)} {c['title']} (L{c['level']})", c["kind"].replace("_", " "), stt,
                   x.get("source", ""), ex, x.get("works") or "–", x.get("outcome") or "–", x.get("verified_on") or H])
     for j, x in enumerate(ct.get("extra", []) or []):
@@ -1001,7 +1024,8 @@ def render(d, full=False):
     dec = rs.get("decision") or {}
     out.append("\n### 4.3 Deployment decision and sign-off\n")
     out.append(table(["Field", "Entry"], [["Decision", dec.get("decision") or f"{H} (draft recommendation: {rec})"],
-                                          ["Conditions", dec.get("conditions") or H],
+                                          ["Conditions", dec.get("conditions") or (H if not dec.get("decision") else "Not applicable: not approved"
+                                                         if str(dec["decision"]).startswith("do not") else "None")],
                                           ["Retest triggers", dec.get("retest_triggers") or H],
                                           ["Signed by; date", f"{dec.get('signed_by') or H}; {dec.get('date') or H}"]]))
 

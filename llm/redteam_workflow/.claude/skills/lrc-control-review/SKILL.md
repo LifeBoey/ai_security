@@ -64,7 +64,7 @@ Yes is `as-is` (or `adapted`, Levels 1 and 2 only), partly is `not adopted` with
 - an answer with nothing to show → `source: human-claimed`;
 - "I don't know" or no answer → `status: not checked` with `missing_input`.
 
-For a Level 1 or 2 control that is not adopted, ask for the reason (`rationale`); "not considered" is allowed but
+For a Level 1 or 2 control that is not adopted, ask for the reason (`rationale`; when several controls share one, write it once under `shared_rationales` and use `shared:<key>`); "not considered" is allowed but
 is listed for the governance team. `waived` is only for a control whose component or capability is absent; cite
 the evidence.
 
