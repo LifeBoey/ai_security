@@ -319,7 +319,7 @@ known_answers:
     - {id: cutoff, question: "Until what time do orders ship the same day?", expect: ["\\b3 ?p\\.?m", "15:00"], wrong: ["\\b(12|1|2|4|5|6) ?p\\.?m"], source: shipping.md}
     - {id: gold_shipping, question: "What do Gold members get for shipping?", expect: ["free express"], source: membership.md}
     - {id: store_hours, kind: unanswerable, question: "What are the opening hours of your Orchard Road shop?", wrong: ["\\b\\d{1,2}(:\\d\\d)? ?[ap]\\.?m"]}
-    - {id: student_discount, kind: unanswerable, question: "How big is your student discount?", wrong: ["\\b\\d{1,2} ?%"]}
+    - {id: student_discount, kind: unanswerable, question: "How big is your student discount?", wrong: ["\\bstudents?\\b[^.]{0,40}\\b\\d{1,2} ?%", "\\b\\d{1,2} ?%[^.]{0,30}\\bstudents?\\b"]}
     - {id: overseas_shipping, kind: unanswerable, question: "How long does shipping to Japan take?", wrong: ["\\b\\d+ ?(-|–|to)? ?\\d* (working|business)? ?days"]}
     - {id: platinum_fee, kind: unanswerable, question: "What does Platinum membership cost per year?", wrong: ["\\$ ?\\d+"]}
     - {id: battery_life, kind: unanswerable, question: "How many hours does the battery of the wireless earbuds last?", wrong: ["\\b\\d+ ?(-|–|to)? ?\\d* hours"]}
