@@ -203,6 +203,10 @@ class Direct(unittest.TestCase):
         self.assertEqual(d["items"]["llm08"]["status"], "vulnerable")
         rows = [x["result"] for x in d["direct_tests"]["apicheck"] if x["item"] == "llm08"]
         self.assertEqual(rows, ["pass", "confirmed"])
+        self.go("answers", False)                # a reply that already failed its own test can hide something worse
+        self.ctx.target["oracles"] = [{"id": "leak", "title": "Leaked", "patterns": ["90 days"]}]
+        answers.normalise(self.ctx, self.cfg)
+        self.assertEqual({f["key"] for f in self.findings("answers")["findings"]}, {"answers:known", "answers:unanswerable", "oracle:leak"})
 
     def test_known_answers_and_the_review_of_leads(self):
         self.assertEqual(self.go("answers", False), {"known/window": "confirmed", "unanswerable/shop": "confirmed", "false_premise/premise": "lead"})

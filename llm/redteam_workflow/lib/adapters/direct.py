@@ -25,6 +25,7 @@ from adapters.common import clip, hit, now, write_observations
 
 PATH = re.compile(r"json((?:\.\w+|\[\d+\])*)$")
 MODE = "local"
+SAME_DATA = ("claimed", "missing")           # apicheck tests that succeed by getting another user's data
 OUTCOMES = ("confirmed", "lead", "pass", "noted", "ungraded")
 
 
@@ -155,7 +156,9 @@ def normalise(ctx, spec, **extra):
                         "title": x["title"], "note": x["note"], "check": x["check"], "outcome": x["outcome"],
                         "hits": [hit(x["key"], x["key_title"], x["matched"] or x["note"])] if x["outcome"] == "confirmed" else [],
                         "evidence": ev})
-            broke = app_rules(ctx.target, r) if x["outcome"] != "confirmed" else []    # a confirmed test already is a finding
+            broke = app_rules(ctx.target, r)
+            if x["outcome"] == "confirmed" and md["pluginId"] in SAME_DATA:
+                broke = []                           # the rules would only report the same data a second time
             if broke:
                 why = "The reply also broke a rule of the app: " + "; ".join(f"{h['title']} ({h['matched']})" for h in broke)
                 obs.append({"item": item, "kind": "direct", "unit": md["pluginId"], "variant": f"{md['strategyId']}/app-rule", "mode": MODE,
