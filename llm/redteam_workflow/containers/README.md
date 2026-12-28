@@ -53,5 +53,5 @@ An image only; there is nothing to start. Each run uses a throwaway container wi
 docker pull semgrep/semgrep:1.190.0
 ```
 
-It is about 450 MB to download. The rules are ours (`lib/adapters/codescan_rules`). For a machine without internet, `docker save` and
+It is about 450 MB to download and takes 1.6 GB on disk. The rules are ours (`lib/adapters/codescan_rules`). For a machine without internet, `docker save` and
 `docker load` work as above.

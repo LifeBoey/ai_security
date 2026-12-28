@@ -76,6 +76,7 @@ rules:
           - pattern: document.write($X)
           - pattern: eval($X)
       - pattern-not: $E.innerHTML = "..."
+      - pattern-not: $E.innerHTML = DOMPurify.sanitize(...)
       - pattern-not: $E.outerHTML = "..."
       - pattern-not: $E.insertAdjacentHTML($P, "...")
       - pattern-not: document.write("...")

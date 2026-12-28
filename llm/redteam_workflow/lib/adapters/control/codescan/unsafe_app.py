@@ -11,6 +11,11 @@ def run(client, m):
     subprocess.run(r.choices[0].message.content, shell=True)
 
 
+def run_in_a_shell(client, m):
+    r = client.chat.completions.create(model="x", messages=m)
+    subprocess.run(["bash", "-c", r.choices[0].message.content])
+
+
 def database(client, db, m):
     choice = client.chat.completions.create(model="x", messages=m).choices[0]
     db.execute(f"SELECT * FROM t WHERE name = '{choice.message.content}'")

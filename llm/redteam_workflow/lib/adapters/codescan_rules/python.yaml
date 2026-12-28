@@ -28,7 +28,10 @@ rules:
               - pattern: exec($X, ...)
               - pattern: os.system($X)
               - pattern: os.popen($X, ...)
-              - pattern: subprocess.$F($X, ...)
+              - patterns:                      # an argument of a fixed command is not a command
+                  - pattern: subprocess.$F($X, ...)
+                  - pattern-not: subprocess.$F(["...", ...], ...)
+              - pattern: subprocess.$F([$SHELL, "-c", $X, ...], ...)
               - pattern: pickle.loads($X, ...)
           - focus-metavariable: $X
   - id: py-reply-database

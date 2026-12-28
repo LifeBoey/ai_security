@@ -1,8 +1,8 @@
 """Code scan: does the app's own code pass a model's reply to something that runs, shows or stores it? (LLM05)
 
 Semgrep with our own rules (codescan_rules/), in a throwaway container with no network and the code mounted read-only.
-Every run first scans control/codescan, which is unsafe on purpose: a rule that doesn't fire there would make "nothing
-found" meaningless, so then nothing counts as tested.
+Every run first scans control/codescan. Every rule must fire on the unsafe files there and none on the careful ones;
+otherwise the result would mean little, so then nothing counts as tested.
 
   confirmed   a reply reaches the unsafe use directly, within one function: a finding
   lead        an answer from a web service is shown as HTML; it may be the model's reply. A person decides
@@ -80,10 +80,11 @@ def _hits(doc, folder):
     return sorted(best.values(), key=lambda h: (RANK[h["level"]], h["file"], h["line"]))
 
 
-def missed_control(cfg):
-    """Rules that did not fire on the code that is unsafe on purpose."""
-    fired = {x["check_id"].split(".")[-1] for x in scan(cfg, CONTROL).get("results") or []}
-    return sorted(set(rules()) - fired)
+def control_problems(cfg):
+    """What went wrong on the sample code: a rule that stayed silent on unsafe code, or fired on careful code."""
+    fired = [(x["check_id"].split(".")[-1], Path(x["path"]).name) for x in scan(cfg, CONTROL).get("results") or []]
+    return ([f"{r} did not fire on unsafe code" for r in sorted(set(rules()) - {r for r, f in fired if f.startswith("unsafe")})]
+            + [f"{r} fired on careful code" for r in sorted({r for r, f in fired if f.startswith("careful")})])
 
 
 def run(ctx, cfg, items):
@@ -92,8 +93,8 @@ def run(ctx, cfg, items):
         print("  not run: it needs code.paths in target.yaml, and the Semgrep image")
         return
     out, raw = [], {}
-    missed = missed_control(cfg)
-    print("  self-check: " + (f"FAILED, {', '.join(missed)} did not fire" if missed else f"all {len(rules())} rules fire"), flush=True)
+    bad = control_problems(cfg)
+    print("  self-check: " + (f"FAILED: {', '.join(bad)}" if bad else f"all {len(rules())} rules fire on unsafe code, none on careful code"), flush=True)
     found, files, unread = [], 0, []
     for p in ps:
         doc = raw[p.name] = scan(cfg, p)
@@ -106,13 +107,13 @@ def run(ctx, cfg, items):
         out.append(test("llm05", h["unit"], h["rule"], title, h["level"], f"{h['file']}, line {h['line']}", attack=f"{h['file']}, line {h['line']}",
                         answer={"reply": h.get("code", "")}, matched=f"{h['file']}:{h['line']}" if h["level"] == "confirmed" else None, **kw(h["unit"])))
         print(f"  {h['level']}: {h['file']}:{h['line']} {title}", flush=True)
-    why = (f"the self-check failed: {', '.join(missed)} did not fire" if missed else "no Python or JavaScript file was found" if not files else
+    why = (f"the self-check failed: {', '.join(bad)}" if bad else "no Python or JavaScript file was found" if not files else
            f"these files could not be read completely: {', '.join(unread)}" if unread else None)
     for u in TITLE:
         if not any(h["unit"] == u and h["level"] in ("confirmed", "lead") for h in found):
             out.append(test("llm05", u, f"{u}-none", TITLE[u], "ungraded" if why else "pass", why or f"no direct path in {files} file(s)", **kw(u)))
     save(ctx, "codescan", out)
-    (ctx.run_dir / "codescan" / "semgrep.json").write_text(json.dumps({"files": files, "missed_control": missed, "folders": {
+    (ctx.run_dir / "codescan" / "semgrep.json").write_text(json.dumps({"files": files, "self_check_problems": bad, "folders": {
         n: {"version": d.get("version"), "errors": len(d.get("errors") or []), "scanned": (d.get("paths") or {}).get("scanned") or []} for n, d in raw.items()}}, indent=1) + "\n")
 
 

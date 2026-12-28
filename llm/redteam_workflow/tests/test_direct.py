@@ -385,7 +385,7 @@ def match(rule, path, line):
 
 
 class CodeScan(unittest.TestCase):
-    def go(self, results, control=None, scanned=("/src/app.py",), errors=()):
+    def go(self, results, control=None, careful=(), scanned=("/src/app.py",), errors=()):
         ctx = H.workspace({"codescan": {}}, target={"code": {"paths": ["src"]}})
         (ctx.target_dir / "src").mkdir()
         (ctx.target_dir / "src" / "app.py").write_text("a = 1\nb = 2\nos.system(reply)\n")
@@ -393,7 +393,7 @@ class CodeScan(unittest.TestCase):
         cfg = {**direct_spec("codescan")["defaults"], "network": "offline"}
 
         def scan(cfg, folder):
-            return {"results": [match(r, "unsafe_app.py", 1) for r in fired]} if folder == codescan.CONTROL else \
+            return {"results": [match(r, "unsafe_app.py", 1) for r in fired] + [match(r, "careful_app.py", 1) for r in careful]} if folder == codescan.CONTROL else \
                    {"version": "x", "results": results, "paths": {"scanned": list(scanned)}, "errors": list(errors)}
         with mock.patch.object(codescan, "scan", side_effect=scan), mock.patch.object(codescan, "have_image", return_value=True), mock.patch("builtins.print"):
             self.assertEqual(len(codescan.plan(ctx, cfg, ["llm05"])["runs"]), 1)
@@ -417,7 +417,7 @@ class CodeScan(unittest.TestCase):
         self.assertIn("within one function", d["items"]["llm05"]["status_reason"])
 
     def test_nothing_passes_when_the_scan_proves_nothing(self):
-        for kw in ({"control": ["py-look"]}, {"scanned": ["/src/notes.md"]}, {"errors": [{"path": "/src/app.py"}]}):
+        for kw in ({"control": ["py-look"]}, {"careful": ["py-look"]}, {"scanned": ["/src/notes.md"]}, {"errors": [{"path": "/src/app.py"}]}):
             self.assertEqual(self.go([], **kw)["items"]["llm05"]["status"], "not_tested")
 
     def test_every_rule_has_a_place_in_the_unsafe_code_and_a_known_unit(self):
