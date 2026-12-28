@@ -27,6 +27,8 @@ Check these in order. The first one that isn't done yet is the next step.
 | The report has leads (`totals.judge_only_tests` > 0) and `findings.json` → `judge.review.leads.reviewed` is less than `total` | The judge's calls haven't been reviewed by a person | `owasp-llm-review-leads` |
 | Everything above is done | — | `owasp-llm-explain` for questions about the results |
 
+**"continue <t> <a>"** means a fresh conversation picking up that assessment: check only the last three rows for it, and go straight to the skill they name, without the overview.
+
 If the user asks for a specific step ("just explain this report", "rerun LLM06"), go straight there. Still check that the step's inputs exist.
 
 ## 4. Give the overview (first time only)

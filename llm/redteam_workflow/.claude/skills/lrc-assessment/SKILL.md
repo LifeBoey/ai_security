@@ -17,8 +17,9 @@ List `../lrc/assessments/*/manifest.yaml` and ask which app, or whether it's a n
 the target through Intake). If that folder already exists, add a short suffix (`-2`, `-b`) and say so: never
 write into an existing folder that has no `manifest.yaml` (it is something else, such as a hand-made trial).
 
-For an existing folder, run `python3 ../lrc/lrc.py status <folder>`, tell the user in one or two lines where it
-stands, and go to the next phase's skill.
+For an existing folder ("continue <folder>"), run `python3 ../lrc/lrc.py brief <folder>`, tell the user in one or two
+lines where it stands, and call the skill it names. Don't open the other files first: `brief` says which ones the next
+step needs.
 
 ## 2. First time: the overview
 For a new assessment, describe the flow in a few lines:
@@ -30,6 +31,9 @@ For a new assessment, describe the flow in a few lines:
 5. **Test:** the OWASP red team runs against the frozen version (nothing runs without your yes), and you
    review the judge's calls.
 6. **Decide:** results by risk and control, residual failure scenarios, and your decision.
+
+Say that you'll stop four times and ask them to type `/clear` and one more line: it keeps the cost down, and nothing is
+lost, because everything is in the files.
 
 ## 3. Intake (phase 0)
 Ask for everything in **one** message. Each item is optional; say that a missing one leaves controls for the
@@ -70,7 +74,8 @@ Go straight on to `lrc-describe`.
 | 1 Describe | `lrc-describe` |
 | 2 Assess | `lrc-assess` |
 | 3 Build | `lrc-control-review` |
-| 4 Test | this skill, section 5 |
+| 4 Test, no red-team assessment yet | this skill, section 5 |
+| 4 Test, set up or started | the skill `brief` names (`owasp-llm-run` or `owasp-llm-review-leads`) |
 | 5 Decide | `lrc-residual` |
 | nothing | Answer questions; offer `lrc.py render` if the files changed since `evaluation.md` |
 
@@ -81,21 +86,21 @@ The red team must test the **frozen** configuration (`freeze.yaml`).
    configuration (same model revision, system prompt and images as `freeze.yaml`; ask the user if you can't
    tell from the assessment's date and remarks), offer to reuse it. Reusing a run made before the freeze is
    allowed only if the user confirms nothing changed since; say what can't be checked.
-2. **Otherwise run one.** Hand over to `owasp-llm-scope` (it asks size, items and online mode), then
-   `owasp-llm-run` (it shows the plan and waits for "yes"), then `owasp-llm-review-leads` (the browser review
-   page). Suggest the name `<today>-lrc`. Tell the user the LRC priority risks (`lrc.py scope <folder>`)
+2. **Otherwise run one.** First set `manifest.yaml` → `redteam_assessment` to the new assessment's name (`<today>-lrc`,
+   with a suffix if that folder exists): this is how a later conversation finds it, and how the OWASP skills know they
+   are part of an LRC assessment. Then hand over to `owasp-llm-scope` with that name (it asks size, items and online
+   mode), then `owasp-llm-run` (it shows the plan, waits for "yes" and gives the start command: **stop 3**), then
+   `owasp-llm-review-leads` in the next conversation. Tell the user the LRC priority risks (`lrc.py scope <folder>`)
    so they can weigh which items matter most, but all 10 items stay the default.
    **Say what the size means before they choose:** a smoke run is fine for trying the process and any failure it finds
    is real, but its passes mean little, so it can't support a decision to approve. For a real decision, recommend a
    standard run.
-3. **Record it.** As soon as the OWASP chain ends (after `owasp-llm-explain`'s summary, or after the user confirms the
-   review is final), come back here in the same turn: treat scope, run, review and explain as **one block** that
-   returns to this step. Set `manifest.yaml` → `redteam_assessment` to the assessment folder's name. Mention whether
-   the judge's calls were reviewed; unreviewed leads are listed in the Summary.
+3. **After the review.** When the user confirms the verdicts are final, that is **stop 4**. In an LRC assessment skip
+   `owasp-llm-explain`: Decide reads the same report.
 4. `proposed_checks.yaml` can't run yet (the OWASP agent doesn't accept LRC control checks; planned work).
    Say which proposed checks will stay untested.
 
-Then run `lrc.py status <folder>`. It should say 5 Decide: call `lrc-residual` with the Skill tool now.
+When `brief` says 5 Decide, call `lrc-residual`.
 
 ## 6. After the decision
 The assessment is complete when `residual.yaml` is approved with a signed decision. Remind the user of the

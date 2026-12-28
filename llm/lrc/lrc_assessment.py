@@ -139,14 +139,23 @@ def scope(d, require_scores=True):
             "register_risks": risks, "threshold": rules}
 
 
-def cmd_scope(arg, fmt):
+def cmd_scope(arg, fmt, full=False, to=None):
     d = folder(arg)
     s = scope(d)
+    if to:                          # compact: what the control reviewer needs, one control per line
+        rows = ",\n".join(json.dumps(c, ensure_ascii=False) for c in s["controls_in_scope"])
+        titles = json.dumps({a["id"]: a["title"] for a in s["applicable"]}, ensure_ascii=False)
+        Path(to).write_text(f'{{"risks": {titles},\n"controls_in_scope": [\n{rows}\n]}}\n', encoding="utf-8")
+        print(f"wrote {to}: {len(s['controls_in_scope'])} controls in scope")
+        return
     if fmt == "json":
         out = {k: s[k] for k in ("capabilities", "borderline", "applicable", "combinations", "priority", "unscored",
                                  "controls_in_scope", "threshold")}
         print(json.dumps(out, indent=2, default=str))
         return
+    scored = [a for a in s["applicable"] if a["priority"] is not None]
+    if scored and not full:
+        return short_scope(s)
     print(f"Capabilities: {', '.join(s['capabilities'])}; borderline: {', '.join(s['borderline']) or 'none'}")
     print(f"\n## Applicable risks ({len(s['applicable'])}); priority {len(s['priority'])}")
     for a in s["applicable"]:
@@ -165,6 +174,35 @@ def cmd_scope(arg, fmt):
     print(f"\n## Controls in scope ({len(s['controls_in_scope'])}: L0 {lv[0]}, L1 {lv[1]}, L2 {lv[2]})")
     for c in s["controls_in_scope"]:
         print(f"- {c['id']} L{c['level']} ({c['kind']}, {c['responsibility']}) {c['title']}  -> {', '.join(c['risks'])}")
+
+
+def near_threshold(a, rules):
+    """True if one point more or less on impact or likelihood would change this risk's priority."""
+    i, l = a["score"]["impact"], a["score"]["likelihood"]
+    pr = lambda i, l: any(i >= r.get("impact_min", 1) and l >= r.get("likelihood_min", 1) for r in rules)
+    return any(pr(i + x, l + y) != pr(i, l) for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+
+def short_scope(s):
+    """What a person checks once the risks are scored. The full lists: --full, or --to FILE."""
+    sc = lambda a: f"{a['id']} {a['title']} {a['score']['impact']}/{a['score']['likelihood']}"
+    print(f"{len(s['applicable'])} applicable risks, {len(s['priority'])} priority: {', '.join(s['priority']) or 'none'}")
+    near = [a for a in s["applicable"] if a["priority"] is not None and near_threshold(a, s["threshold"])]
+    print(f"\n## One point from the threshold ({len(near)})")
+    for a in near:
+        print(f"- {sc(a)}{' PRIORITY' if a['priority'] else ''}")
+    open_ = [c for c in s["combinations"] if c["verdict"] == "possible"]
+    print("\n## Possible combinations: " + ("; ".join(f"{c['risk']} -> {c['final'] or 'TO SETTLE'}" for c in open_) or "none"))
+    if s["unscored"]:
+        print(f"\nUnscored: {', '.join(s['unscored'])}")
+    lv = [sum(1 for c in s["controls_in_scope"] if c["level"] == n) for n in (0, 1, 2)]
+    kinds = {}
+    for c in s["controls_in_scope"]:
+        kinds.setdefault(c["kind"], []).append(short(c["id"]))
+    print(f"\n## Controls in scope ({len(s['controls_in_scope'])}: L0 {lv[0]}, L1 {lv[1]}, L2 {lv[2]})")
+    for k, v in kinds.items():
+        print(f"- {k} ({len(v)}): {', '.join(v)}")
+    print("\nFull lists: --full, or --to FILE.")
 
 
 # ---------------------------------------------------------------- evidence
@@ -237,7 +275,32 @@ def earlier_markdown(ev):
     return "\n".join(out) + "\n"
 
 
-def cmd_evidence(arg):
+def short_evidence(d, ev):
+    """One line per result; the tables are in security_results.md."""
+    pct = lambda x: "–" if x is None else f"{x:.1%}"
+    m = ev["meta"]
+    print(f"{m['assessment']}: {m['tests']} tests" + (" (SMOKE: passes mean little)" if m["smoke"] else "")
+          + f"; judge calls {'reviewed' if m['judge_reviewed'] else 'NOT reviewed'}. Full tables: {d / 'security_results.md'}\n")
+    print("## By risk: failures / targeted attempts (upper 95%), hits in any test")
+    for r in ev["rows"]:
+        if r["risk"] not in ev["sr"]:
+            continue
+        state = "FAILED" if evidence.shows_failure(r) else "pass" if evidence.solid_pass(r) else "scan only" if r["scans"] and not r["attempts"] else "weak"
+        notes = "; ".join(evidence.notes_for(r, m["min_attempts"]))
+        print(f"- {ev['sr'][r['risk']]} {r['risk']} {state}: {r['failed']}/{r['attempts']} ({pct(r['upper_95'])}), {r['hits_any']} hits"
+              + (f"; {', '.join(r['findings'])}" if r["findings"] else "") + (f"; {notes}" if notes else ""))
+    none = [r["risk"] for r in ev["rows"] if r["risk"] not in ev["sr"]]
+    print(f"\nNo evidence at all (desk only): {', '.join(none) or 'none'}")
+    if m["unmapped_findings"]:
+        print(f"Findings mapped to no risk: {'; '.join(m['unmapped_findings'])}")
+    now = {r["risk"] for r in ev["rows"] if evidence.rule_failure(r)}
+    for e in ev["earlier"]:
+        gone = sorted(set(e["risks"]) - now)
+        print(f"\nEarlier run {e['assessment']} (same app: {e['same_app']}): failed then, not now: {', '.join(gone) or 'none'}"
+              + (f"; {len(e['notes'])} analyst notes to read in its notes.yaml" if e["notes"] else ""))
+
+
+def cmd_evidence(arg, full=False):
     d = folder(arg)
     ev = run_evidence(d)
     if not ev:
@@ -247,7 +310,12 @@ def cmd_evidence(arg):
     if un:
         md += f"\nOther runs of this target, not listed in manifest.yaml `earlier_runs`: {', '.join(un)}\n"
     (d / "security_results.md").write_text(md, encoding="utf-8")
-    print(md, end="")
+    if full:
+        print(md, end="")
+    else:
+        short_evidence(d, ev)
+        if un:
+            print(f"\nOther runs of this target, not in earlier_runs: {', '.join(un)}")
     # per-control summary, to help fill controls.yaml works / outcome
     by_ctrl = {}
     for cid, c in ev["cc"]:
@@ -258,6 +326,17 @@ def cmd_evidence(arg):
 
 
 # ---------------------------------------------------------------- status
+
+def unreviewed_leads(fp):
+    """How many judge-only failures no person has looked at yet."""
+    if not fp:
+        return 0
+    f = json.loads(fp.read_text(encoding="utf-8"))
+    leads = ((f.get("judge") or {}).get("review") or {}).get("leads")
+    if leads:
+        return max(0, (leads.get("total") or 0) - (leads.get("reviewed") or 0))
+    return (f.get("totals") or {}).get("judge_only_tests") or 0
+
 
 def status(d):
     man = read(d, "manifest.yaml")
@@ -276,13 +355,20 @@ def status(d):
     step("0 Intake", bool(man), "manifest.yaml " + ("present" if man else "missing"), "lrc-assessment")
     step("1 Describe", approved(cap), f"capabilities.yaml: {rv(cap)}", "lrc-describe")
     step("2 Assess", approved(ra), f"risk_assessment.yaml: {rv(ra)}", "lrc-assess")
-    step("3 Build", approved(ct) and bool(fz), f"controls.yaml: {rv(ct)}; freeze.yaml " + ("present" if fz else "missing"),
-         "lrc-control-review")
     fp = findings_path(man) if man else None
-    step("4 Test", bool(fp), f"red-team results: {fp or 'none'}", "owasp-llm-scope / owasp-llm-run (via lrc-assessment)")
+    # Step 5 writes works/outcome into controls.yaml, which sets it back to draft. That is not a return to Build.
+    reopened = bool(ct and fz and fp) and not approved(ct) and any(c.get("outcome") for c in ct.get("controls") or [])
+    step("3 Build", (approved(ct) or reopened) and bool(fz), f"controls.yaml: {rv(ct)}"
+         + (" (results being added in Step 5; the engineer approves it again there)" if reopened else "")
+         + "; freeze.yaml " + ("present" if fz else "missing"), "lrc-control-review")
+    todo = 0 if rs else unreviewed_leads(fp)
+    step("4 Test", bool(fp) and not todo, f"red-team results: {man.get('redteam_assessment') if fp else 'none'}"
+         + (f"; {todo} judge calls not reviewed yet" if todo else ""),
+         "owasp-llm-review-leads" if todo else "owasp-llm-scope / owasp-llm-run (via lrc-assessment)")
     dec = (rs or {}).get("decision") or {}
-    step("5 Decide", approved(rs) and bool(dec.get("decision")) and bool(dec.get("signed_by")),
-         f"residual.yaml: {rv(rs)}; decision: {dec.get('decision') or 'none'}", "lrc-residual")
+    step("5 Decide", approved(rs) and not reopened and bool(dec.get("decision")) and bool(dec.get("signed_by")),
+         f"residual.yaml: {rv(rs)}; decision: {dec.get('decision') or 'none'}"
+         + ("; controls.yaml needs approval again" if reopened else ""), "lrc-residual")
     return rows, nxt
 
 

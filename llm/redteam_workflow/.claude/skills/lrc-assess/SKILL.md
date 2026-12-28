@@ -38,7 +38,8 @@ known failures** to set likelihood: those measure residual risk in Step 5. Start
 in `hazards.yaml`.
 
 ## 3. Review and approve
-Write the draft, then run `python3 ../lrc/lrc.py scope <folder>` again: it now computes **priority** from the
+Write the draft, then run `python3 ../lrc/lrc.py scope <folder>` again: it now prints a short version, with the risks one
+point from the threshold and the controls in scope by kind. It computes **priority** from the
 threshold (`meta.yaml` → `scoring.threshold`, or `manifest.yaml` → `threshold`) and lists the **controls in
 scope**: Level 0 for every applicable risk, Levels 1 and 2 for priority risks.
 
@@ -56,4 +57,5 @@ Show the person:
 Ask the team to review the scores and approve. They may change any score: edit it, note the change in the review
 block's `notes`, and show the new priority count. On a yes, set the review block (rules.md).
 
-Run `check-assessment` and fix any risk-assessment error. Go straight on to `lrc-control-review`.
+Run `check-assessment` and fix any risk-assessment error. This is **stop 1** (rules.md): hand over to a fresh
+conversation for Build.

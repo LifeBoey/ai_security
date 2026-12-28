@@ -2,7 +2,7 @@
 
 One folder per assessment: `llm/lrc/assessments/<app>-<YYYY-MM-DD>/`. Agents write the YAML files; people
 review them and approve each phase. `evaluation.md` is **generated** by `lrc.py render` and never edited by
-hand. `lrc.py status <folder>` says which phase is next, and `lrc.py check-assessment <folder>` validates the
+hand. `lrc.py brief <folder>` says where it stands and which phase is next, and `lrc.py check-assessment <folder>` validates the
 folder. A worked example of the format is `assessments/exampleco-2026-12-21-agent/`.
 
 | File | Phase | Written by | Approved by |
@@ -11,6 +11,7 @@ folder. A worked example of the format is `assessments/exampleco-2026-12-21-agen
 | `capabilities.yaml` | 1 Describe | `lrc-describe` | system owner |
 | `risk_assessment.yaml` | 2 Assess | `lrc-assess` | team |
 | `controls.yaml` | 3 Build (status); 5 Decide (works, outcome) | `lrc-control-review`, then `lrc-residual` | engineer |
+| `scope.json` | 3 Build | `lrc.py scope --to` | none (generated; for the control reviewer) |
 | `finding_map.yaml` | 3 Build | `lrc-control-review` | reviewed with `controls.yaml` |
 | `proposed_checks.yaml` | 3 Build | `lrc-control-review` | none (proposals) |
 | `questionnaire.yaml` | 3 Build | `lrc-control-review` | none (questions) |

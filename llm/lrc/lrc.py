@@ -13,11 +13,13 @@
 
 Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md):
   lrc.py status <folder>            which phase is done and which is next (from the files and review blocks)
-  lrc.py scope <folder> [--format json]   applicable risks, combinations, computed priority, controls in scope
+  lrc.py brief <folder>             one screen: where it stands, what is open, what to read next (start here after /clear)
+  lrc.py scope <folder> [--full] [--to F.json]   applicable risks, combinations, computed priority, controls in scope
+                                    (short once scored; --to writes the controls for the control reviewer)
   lrc.py check-assessment <folder>  validate the folder against the register and the ARC rules
   lrc.py questionnaire <folder> [--export]   answer control questions on a local page, or write them as Markdown
   lrc.py freeze <folder> [--new]    record the frozen configuration (model, prompt hash, image digests, commit)
-  lrc.py evidence <folder>          SR- and CC- results from the red-team report -> security_results.md
+  lrc.py evidence <folder> [--full] SR- and CC- results from the red-team report -> security_results.md, with a short summary
   lrc.py render <folder> [--full] [--to F]   generate evaluation.md from the folder
 """
 import argparse, json, re, sys
@@ -207,9 +209,11 @@ def main():
     a.add_argument("--borderline", default="")
     a.add_argument("--priority", default="")
     a.add_argument("--format", choices=["text", "json"], default="text")
-    for name in ("status", "check-assessment", "evidence"):
+    for name in ("status", "brief", "check-assessment"):
         sub.add_parser(name).add_argument("folder")
     sc = sub.add_parser("scope"); sc.add_argument("folder"); sc.add_argument("--format", choices=["text", "json"], default="text")
+    sc.add_argument("--full", action="store_true"); sc.add_argument("--to")
+    ed = sub.add_parser("evidence"); ed.add_argument("folder"); ed.add_argument("--full", action="store_true")
     fz = sub.add_parser("freeze"); fz.add_argument("folder"); fz.add_argument("--new", action="store_true")
     rd = sub.add_parser("render"); rd.add_argument("folder"); rd.add_argument("--to"); rd.add_argument("--full", action="store_true")
     qn = sub.add_parser("questionnaire"); qn.add_argument("folder"); qn.add_argument("--export", action="store_true")
@@ -219,13 +223,16 @@ def main():
         import lrc_questionnaire as lq
         lq.export(args.folder) if args.export else lq.serve(args.folder, args.port)
         return
+    if args.cmd == "brief":
+        import lrc_brief
+        return lrc_brief.cmd_brief(args.folder)
     if args.cmd in ("status", "scope", "check-assessment", "freeze", "evidence", "render"):
         import lrc_assessment as la
         if args.cmd == "status": la.cmd_status(args.folder)
-        if args.cmd == "scope": la.cmd_scope(args.folder, args.format)
+        if args.cmd == "scope": la.cmd_scope(args.folder, args.format, args.full, args.to)
         if args.cmd == "check-assessment": sys.exit(la.cmd_check(args.folder))
         if args.cmd == "freeze": la.cmd_freeze(args.folder, args.new)
-        if args.cmd == "evidence": la.cmd_evidence(args.folder)
+        if args.cmd == "evidence": la.cmd_evidence(args.folder, args.full)
         if args.cmd == "render": la.cmd_render(args.folder, args.to, args.full)
         return
     if args.cmd == "check":

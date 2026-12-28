@@ -22,7 +22,7 @@ this matters: outside WSL, `freeze` can't see the images and refuses to run.
 ## What you may write
 Only these, inside the assessment folder: `manifest.yaml`, `capabilities.yaml`, `risk_assessment.yaml`,
 `controls.yaml`, `finding_map.yaml`, `proposed_checks.yaml`, `questionnaire.yaml`, `residual.yaml`.
-`lrc.py` writes `questionnaire_answers.yaml`, `controls_questionnaire.md`, `freeze.yaml`, `security_results.md` and `evaluation.md`; never write those yourself, and never
+`lrc.py` writes `scope.json`, `questionnaire_answers.yaml`, `controls_questionnaire.md`, `freeze.yaml`, `security_results.md` and `evaluation.md`; never write those yourself, and never
 edit `evaluation.md` (change the YAML and run `lrc.py render`).
 
 Never edit the register, `lrc.py`, the app under test, or the OWASP workflow's files. The OWASP skills own
@@ -36,7 +36,8 @@ Write files with the **Write tool** (not shell redirects), so the user sees each
 ## Phases and approval
 The phases run in order: 0 Intake, 1 Describe, 2 Assess, 3 Build, 4 Test, 5 Decide. **The state lives in the
 files only:** `python3 ../lrc/lrc.py status <folder>` reports which phase is done and which is next, from the
-files and their `review:` blocks. Use it whenever you start or resume; never rely on memory of an earlier chat.
+files and their `review:` blocks. `lrc.py brief <folder>` adds the counts, open questions and which files the next step
+needs. Run `brief` whenever you start or resume; never rely on memory of an earlier chat.
 
 Each approved file has a `review:` block. The rules:
 1. You write files as `status: draft`.
@@ -48,10 +49,33 @@ Each approved file has a `review:` block. The rules:
 4. A phase never starts until the previous file is approved. If an approved file is changed later, set it
    back to `draft` and say which later files may need another look.
 
-Between approvals, carry straight on to the next step; the user shouldn't have to type "continue". Carrying on means
-**calling the next skill with the Skill tool in the same turn**, not writing "moving on to X" and stopping. The OWASP
-skills don't know they are part of an LRC assessment, so when one of their chains ends, you bring the flow back:
-run `lrc.py status <folder>` and call the skill it names.
+## Four stops, to keep the conversation small
+Every reply re-sends the whole conversation, so one long conversation makes the late steps cost ten times the early
+ones. **Stop and hand over to a fresh conversation at exactly these four points:**
+
+| Stop | When |
+|---|---|
+| 1 | Assess is approved (before Build) |
+| 2 | Build is approved and frozen (before Test) |
+| 3 | The user has the command that starts the red-team run |
+| 4 | The review of the judge's calls is final (before Decide) |
+
+At a stop: check that everything is written to the files, run `lrc.py status <folder>`, say in two or three lines what was
+decided, then end your turn with exactly this (each command in its own block, with the real folder name):
+
+> This step is saved. The next one starts in a fresh conversation, which keeps it cheap and loses nothing. Type:
+> `/clear`
+> then `/lrc-assessment continue <folder name>`
+
+Only the user can type `/clear`. If they'd rather carry on here, do so. Anything the next step needs must be in a file
+before you stop: an answer that exists only in the chat is lost.
+
+**Everywhere else, carry straight on**; the user shouldn't have to type "continue". Carrying on means **calling the next
+skill with the Skill tool in the same turn**, not writing "moving on to X" and stopping.
+
+**Keep output small everywhere.** Make independent tool calls together in one reply. Read only the files `brief` names,
+and only the part you need. Use the short output of `lrc.py scope` and `evidence`; `--full` only when you need it. Leave
+long reading (code, many transcripts) to a subagent that returns a short result.
 
 **Ask one thing at a time when it is a decision.** A decision is its own question, never a remark inside a list
 ("I'll reuse X unless you object" is not a question). Never ask for "approval" when two things could be meant.

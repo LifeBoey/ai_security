@@ -109,5 +109,5 @@ Get a yes in chat for the proposed entries and rule changes, then write them and
 
 The verdicts themselves don't go in `notes.yaml`: the report shows them from `review.yaml`.
 
-## 6. Next, without waiting to be told
-Go straight on to `owasp-llm-explain` and give its short summary.
+## 6. Stop here
+This is a stop (`rules.md`, "Two stops"): give the numbers from step 4 in a few lines, then the two lines to type. An LRC assessment goes on to its Decide step; otherwise the next conversation explains the report.

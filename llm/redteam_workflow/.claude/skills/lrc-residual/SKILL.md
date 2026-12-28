@@ -13,7 +13,8 @@ Inputs: the red-team `report/findings.json` and `review.yaml` (via `manifest.yam
 outcome), `residual.yaml`, then `security_results.md` and `evaluation.md` (by `lrc.py`).
 
 ## 1. Results by risk and by control
-Run `python3 ../lrc/lrc.py evidence <folder>`. It writes `security_results.md` and prints:
+Run `python3 ../lrc/lrc.py evidence <folder>`. It prints one line per result and writes the full tables to
+`security_results.md`; open that only for the rows you need. The results:
 - **SR- rows** per applicable risk: targeted attempts, confirmed failures (rules and scanners only), rate, the
   one-sided 95% upper bound, hits in any test, judge-only failures, findings and scans.
 - **CC- rows** per control check, with what the raw runs show, over every turn of every test:

@@ -21,6 +21,12 @@ Never edit `lib/`, `bin/`, `COVERAGE.md`, the samples, the app under test, or an
 ## Approvals
 There are a few approval points, not one per question. Between them, carry straight on to the next step without waiting to be told: the user shouldn't have to type "continue to …".
 
+**Two stops, to keep the conversation small.** Every reply re-sends the whole conversation, so a long one is expensive. Stop once the user has the command that starts the run, and once the review's verdicts are final. Check that everything is in the files, then end your turn with the two lines to type:
+- `/clear`
+- then, if this assessment belongs to an LRC assessment (`grep -l "redteam_assessment:.*<a>" ../lrc/assessments/*/manifest.yaml` names one): `/lrc-assessment continue <that folder's name>`. Otherwise: `/owasp-llm-check continue <t> <a>`.
+
+Say it saves tokens and loses nothing. Only the user can type `/clear`; if they'd rather carry on here, do so. Make independent tool calls together in one reply, and read only the part of a file you need.
+
 0. **Ask before you assume.** Three things are asked every time, never inferred from what you found yourself or from an earlier engagement: the app's **source path** before you read it, the values of **request variables** such as a role, and, before any `assessment.yaml` is drafted, the run's **size, items and online mode** (one question, see `owasp-llm-scope` step 1). A file's permission prompt is not a substitute for asking first.
 1. **Setup** (`environment.yaml`) and **the app** (`target.yaml`): write them with the **Write tool only** (never a shell redirect, `tee` or `sed -i`). The workflow's `.claude/settings.json` has `ask` rules for these two files and `assessment.yaml`, so Claude Code shows the user the full content and asks before each write. **That prompt is the approval.** Summarise in chat what's in the file and what to check, then call Write; don't ask a separate "shall I save it?" question first.
 2. **The assessment and the plan, together:** write `assessment.yaml` (its prompt is the approval for the settings), run `plan`, and ask "Run this plan?" in chat. Only an explicit yes in the conversation starts a run.

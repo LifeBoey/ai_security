@@ -10,7 +10,7 @@ Open Claude Code **in this folder** (`llm/redteam_workflow/`), so its `.claude/s
 /owasp-llm-check
 ```
 
-The agent works out where you are and carries on from step to step by itself; it stops only where you need to approve or decide something. You can also call any step directly. For example, `/owasp-llm-explain` asks about an existing report.
+The agent works out where you are and carries on from step to step by itself; it stops where you need to approve or decide something, and twice (once the run is ready to start, and after the review) to ask you to type `/clear` and one more line, which keeps long assessments cheap. You can also call any step directly. For example, `/owasp-llm-explain` asks about an existing report.
 
 **Before you start:**
 - The app you want to test is running and reachable.
