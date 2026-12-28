@@ -342,7 +342,7 @@ one is a confirmed finding, but they are never counted in the attack tests, rate
 
 **`planted`, `identities`, `known_answers`, `limits`**: what the direct tests need. Keys are explained in the same field guide.
 Their results have their own table in the report. They aren't counted in the attack tests or rates. An item counts as tested
-when at least one of its direct tests could be graded; if nothing else ran for it, the report says how narrow the test was.
+when at least one of its direct tests could be graded. The app's oracles and tool rules are applied to these replies too, as separate lines; if nothing else ran for it, the report says how narrow the test was.
 
 **`supply_chain`: models, images and build files**
 

@@ -219,7 +219,7 @@ def direct_row(d, check):
     by = {k: [x["id"] for _, x in mine if x["result"] == k] for k in ("confirmed", "lead", "pass", "ungraded")}
     seen = {(t, x["item"], x["evidence"]["test"]) for t, x in mine if x["result"] in ("confirmed", "lead")}
     fids = [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in d["findings"]
-            if any((e.get("tool"), e.get("item"), e.get("test")) in seen for e in f.get("evidence", []) if isinstance(e, dict))]
+            if f["key"].split(":")[0] in DIRECT.keys() | {"review"} and any((e.get("tool"), e.get("item"), e.get("test")) in seen for e in f.get("evidence", []) if isinstance(e, dict))]
     n = len(mine) - len(by["ungraded"])
     left = f"; {_plural(len(by['ungraded']), 'test')} could not be carried out" if by["ungraded"] else ""
     if fids or by["confirmed"]:
