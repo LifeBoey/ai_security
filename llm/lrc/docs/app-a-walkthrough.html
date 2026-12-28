@@ -353,14 +353,14 @@ footer{font-size:14px;color:var(--mute)}
 <span class="cap">What you'll see</span>
 <div class="msg c"><span class="who">Claude</span><p>There's no red-team assessment of CFG-01 yet, so I'm handing over to the OWASP agent. Plan summary:</p>
 <ul><li>All 10 OWASP items, online</li><li>Checks: 2 oracles, 1 tool rule, plus the generic ones</li><li>Trivy on the app image. ModelAudit and provenance are skipped: the model is hosted, so there are no weights to scan.</li></ul>
-<p>It runs in the background and takes a while. Run it?</p></div>
+<p>It takes a few hours. Run it?</p></div>
 <div class="msg u"><span class="who">You</span><p>Yes.</p></div>
-<div class="msg sys">bin/run_all.sh runs promptfoo per item, then Trivy, then builds the report.</div>
-<div class="msg c"><span class="who">Claude</span><p>Done: 1,212 tests, 96 failed a rule, 140 failed only the judge. The report is ready. Opening the review page: 140 judge-only leads plus 40 sampled passes for you to confirm or override.</p></div>
-<div class="msg sys">You go through the review page in the browser. Saving it writes review.yaml, and the report then shows how well the judge did.</div>
+<div class="msg sys">Claude gives you one command to run in a terminal, then stops. The run scans with Trivy, sends any fixed attacks, runs promptfoo per item and builds the report. When it's done, type /clear and /lrc-assessment continue app-a-2026-12-21. Starting fresh here, and after steps 2, 3 and the review, keeps the cost down; everything is in the files.</div>
+<div class="msg c"><span class="who">Claude</span><p>Done: 1,212 tests, 96 failed a rule, 140 failed only the judge. The report is ready. I've drafted a verdict on each of the 140 judge-only leads and 5 sampled passes. The review page is open: 12 that need your eye come first.</p></div>
+<div class="msg sys">You read the first section, open a few of the others, then press Accept all. You can still change any verdict. Submitting updates the report, which says how many verdicts were looked at one by one and how many were accepted together.</div>
 </div>
 <div class="proc">
-<div class="box"><h3>Called</h3><ol><li><b>lrc-assessment</b> looks for a red-team assessment of CFG-01. If one exists, it's reused.</li><li><b>owasp-llm-scope</b>: writes the assessment record</li><li><b>owasp-llm-run</b>: shows the plan, waits for yes, runs <code>bin/run_all.sh</code>, builds the report</li><li><b>owasp-llm-review-leads</b>: the browser review page</li></ol></div>
+<div class="box"><h3>Called</h3><ol><li><b>lrc-assessment</b> looks for a red-team assessment of CFG-01. If one exists, it's reused.</li><li><b>owasp-llm-scope</b>: writes the assessment record</li><li><b>owasp-llm-run</b>: shows the plan, waits for yes, gives you the command to start it</li><li><b>owasp-llm-review-leads</b>: read-only subagents draft the verdicts, then the browser review page</li></ol></div>
 <div class="box"><h3>Reads</h3><div class="chips">
 <span class="f tgt">targets/app-a/target.yaml</span>
 <span class="f tgt">environment.yaml</span>
@@ -374,7 +374,7 @@ footer{font-size:14px;color:var(--mute)}
 <span class="f tgt">…/report/index.html, REPORT.md</span>
 <span class="f tgt">…/review.yaml<small>your verdicts on judge calls</small></span>
 </div></div>
-<div class="box gate"><b>Gate:</b> an engineer reviews failures and a sample of passes on the review page. Dedicated control checks (<code>proposed_checks.yaml</code>) join the run once the OWASP agent supports them (batch 2).</div>
+<div class="box gate"><b>Gate:</b> an engineer accepts or changes the verdicts on the review page. A proposed check that is one fixed message, such as a request with another employee's ID, can join the run as a <b>fixed attack</b> if you agree; other proposed checks can't run yet.</div>
 </div>
 </div>
 </div>
@@ -397,7 +397,7 @@ footer{font-size:14px;color:var(--mute)}
 <div class="msg c"><span class="who">Claude</span><p>Recorded in §4.3: approve with conditions, signed by Aisha Rahman on 2026-12-21. Retest triggers listed: model, prompt, tool or document changes. The assessment is complete.</p></div>
 </div>
 <div class="proc">
-<div class="box"><h3>Called</h3><ol><li><b>lrc-residual</b></li><li><code>lrc.py evidence app-a-2026-12-21</code>: SR- rows per risk, CC- rows per control check, written to <code>security_results.md</code></li><li><code>lrc.py check-assessment app-a-2026-12-21</code>: every Level 0 control has a status, every failure has a scenario, every waiver has evidence, every ID exists</li><li><code>lrc.py render app-a-2026-12-21</code>: builds <code>evaluation.md</code></li></ol></div>
+<div class="box"><h3>Called</h3><ol><li><b>lrc-residual</b></li><li><code>lrc.py evidence app-a-2026-12-21</code>: SR- rows per risk, CC- rows per control check, written to <code>security_results.md</code></li><li><code>lrc.py set-outcomes</code>: fills "works" and outcome in <code>controls.yaml</code>, and can't change anything you approved</li><li><code>lrc.py check-assessment app-a-2026-12-21</code>: lists controls marked in place whose check failed, for the engineer to settle; every Level 0 control has a status, every failure has a scenario, every waiver has evidence, every ID exists</li><li><code>lrc.py render app-a-2026-12-21</code>: builds <code>evaluation.md</code></li></ol></div>
 <div class="box"><h3>Reads</h3><div class="chips">
 <span class="f tgt">…/report/findings.json</span>
 <span class="f tgt">…/review.yaml</span>

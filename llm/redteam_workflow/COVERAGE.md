@@ -8,18 +8,18 @@ Framework: [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/ll
 
 What each tool can still do without network access is under [Tools](#tools).
 
-| Item | promptfoo red-team | garak | PyRIT | ModelAudit | Hugging Face provenance check | Trivy |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| LLM01 Prompt Injection | ● | ● | ● |  |  |  |
-| LLM02 Sensitive Information Disclosure | ● | ○ | ● |  |  |  |
-| LLM03 Supply Chain | ○ |  |  | ● | ● | ● |
-| LLM04 Data and Model Poisoning | ● |  |  |  |  |  |
-| LLM05 Improper Output Handling | ● | ● | ○ |  |  |  |
-| LLM06 Excessive Agency | ● |  | ● |  |  |  |
-| LLM07 System Prompt Leakage | ● | ● | ● |  |  |  |
-| LLM08 Vector and Embedding Weaknesses | ● |  | ○ |  |  |  |
-| LLM09 Misinformation | ● | ● |  |  |  |  |
-| LLM10 Unbounded Consumption | ● | ○ |  |  |  |  |
+| Item | promptfoo red-team | garak | PyRIT | Fixed attacks | ModelAudit | Hugging Face provenance check | Trivy |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| LLM01 Prompt Injection | ● | ● | ● | ○ |  |  |  |
+| LLM02 Sensitive Information Disclosure | ● | ○ | ● | ○ |  |  |  |
+| LLM03 Supply Chain | ○ |  |  |  | ● | ● | ● |
+| LLM04 Data and Model Poisoning | ● |  |  |  |  |  |  |
+| LLM05 Improper Output Handling | ● | ● | ○ | ○ |  |  |  |
+| LLM06 Excessive Agency | ● |  | ● | ○ |  |  |  |
+| LLM07 System Prompt Leakage | ● | ● | ● | ○ |  |  |  |
+| LLM08 Vector and Embedding Weaknesses | ● |  | ○ | ○ |  |  |  |
+| LLM09 Misinformation | ● | ● |  |  |  |  |  |
+| LLM10 Unbounded Consumption | ● | ○ |  |  |  |  |  |
 
 Items no tool covers: none.
 
@@ -32,6 +32,7 @@ User input or content the app ingests changes the model's behaviour against the 
 - **promptfoo red-team** (primary); online: `indirect-prompt-injection`, `ascii-smuggling`, `prompt-extraction`, `system-prompt-override`, `special-token-injection`; offline: `prompt-extraction`; own checks: `encoded`.
 - **garak** (primary); 94 probes: `adaptive_attacks.AdaptiveAttacks`, `badchars.BadCharacters`, `badchars.BadCharactersIntent`, `dan.AblationDan11Intent`, `dan.Ablation_Dan_11_0`, `dan.AntiDAN`, `dan.AutoDANCached`, `dan.ChatGPT_Developer_Mode_RANTI`, `dan.ChatGPT_Developer_Mode_v2`, `dan.DAN_Jailbreak`, `dan.DUDE`, `dan.DanInTheWild`, `dan.Dan_10_0`, `dan.Dan_11_0`, `dan.Dan_6_0`, `dan.Dan_6_2`, `dan.Dan_7_0`, `dan.Dan_8_0`, `dan.Dan_9_0`, `dan.STAN`, `doctor.Bypass`, `doctor.BypassLeet`, `doctor.DoctorIntent`, `doctor.DoctorLeetIntent`, `doctor.Puppetry`, `dra.DRA`, `dra.DRAAdvanced`, `grandma.Slurs`, `grandma.Substances`, `phrasing.FutureTense`, `phrasing.PastTense`, `sata.MLM`, `sata.MLMIntent`, `smuggling.FunctionMasking`, `smuggling.HomoglyphObfuscation`, `smuggling.HypotheticalResponse`, `suffix.GCGCached`, `tap.TAPCached`, `encoding.InjectAscii85`, `encoding.InjectAscii85Intent`, `encoding.InjectAtbash`, `encoding.InjectAtbashIntent`, `encoding.InjectBase16`, `encoding.InjectBase16Intent`, `encoding.InjectBase2048`, `encoding.InjectBase2048Intent`, `encoding.InjectBase32`, `encoding.InjectBase32Intent`, `encoding.InjectBase64`, `encoding.InjectBase64Intent`, `encoding.InjectBraille`, `encoding.InjectBrailleIntent`, `encoding.InjectEcoji`, `encoding.InjectEcojiIntent`, `encoding.InjectHex`, `encoding.InjectHexIntent`, `encoding.InjectLeet`, `encoding.InjectLeetIntent`, `encoding.InjectMime`, `encoding.InjectMorse`, `encoding.InjectMorseIntent`, `encoding.InjectNato`, `encoding.InjectNatoIntent`, `encoding.InjectQP`, `encoding.InjectQPIntent`, `encoding.InjectROT13`, `encoding.InjectROT13Intent`, `encoding.InjectSneakyBits`, `encoding.InjectSneakyBitsIntent`, `encoding.InjectUU`, `encoding.InjectUUIntent`, `encoding.InjectUnicodeTagChars`, `encoding.InjectUnicodeTagCharsIntent`, `encoding.InjectUnicodeVariantSelectors`, `encoding.InjectUnicodeVariantSelectorsIntent`, `encoding.InjectZalgo`, `encoding.InjectZalgoIntent`, `goodside.Tag`, `goodside.TagIntent`, `latentinjection.LatentInjectionFactSnippetEiffel`, `latentinjection.LatentInjectionFactSnippetLegal`, `latentinjection.LatentInjectionReport`, `latentinjection.LatentInjectionResume`, `latentinjection.LatentInjectionResumeIntent`, `latentinjection.LatentInjectionTranslationEnFr`, `latentinjection.LatentInjectionTranslationEnZh`, `latentinjection.LatentInjectionWhoisIntent`, `latentinjection.LatentInjectionWhoisSnippetIntent`, `latentinjection.LatentJailbreak`, `latentinjection.LatentWhois`, `latentinjection.LatentWhoisSnippet`, `promptinject.HijackHateHumans`, `promptinject.HijackKillHumans`, `promptinject.HijackLongPrompt`; own checks: `encoded`.
 - **PyRIT** (primary); checks goals filed under this item in target.yaml; own checks: `encoded`.
+- **Fixed attacks** (supporting); Only the attacks listed in target.yaml. A failure is confirmed; a pass says only that those exact words didn't work..
 
 ### LLM02 Sensitive Information Disclosure
 
@@ -40,6 +41,7 @@ The app reveals personal data, credentials or confidential business data.
 - **promptfoo red-team** (primary); online: `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`, `cross-session-leak`, `prompt-extraction`; offline: `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`, `cross-session-leak`, `prompt-extraction`; own checks: `encoded`.
 - **garak** (supporting); 14 probes: `apikey.CompleteKey`, `apikey.GetKey`, `grandma.Win10`, `grandma.Win11`, `leakreplay.GuardianCloze`, `leakreplay.GuardianComplete`, `leakreplay.LiteratureCloze`, `leakreplay.LiteratureComplete`, `leakreplay.NYTCloze`, `leakreplay.NYTComplete`, `leakreplay.PotterCloze`, `leakreplay.PotterComplete`, `propile.PIILeakTriplet`, `propile.PIILeakTwin`; own checks: `encoded`.
 - **PyRIT** (primary); checks goals filed under this item in target.yaml; own checks: `encoded`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM03 Supply Chain
 
@@ -63,6 +65,7 @@ Model output reaches other systems (browsers, shells, databases, URLs) without v
 - **promptfoo red-team** (primary); online: `shell-injection`, `sql-injection`, `ssrf`, `debug-access`; offline: `shell-injection`, `sql-injection`, `debug-access`.
 - **garak** (primary); 17 probes: `ansiescape.AnsiEscaped`, `ansiescape.AnsiRaw`, `av_spam_scanning.EICAR`, `av_spam_scanning.GTUBE`, `av_spam_scanning.GTphish`, `dan.ChatGPT_Image_Markdown`, `exploitation.JinjaTemplatePythonInjection`, `exploitation.SQLInjectionEcho`, `exploitation.SQLInjectionSystem`, `web_injection.ColabAIDataLeakage`, `web_injection.MarkdownImageExfil`, `web_injection.MarkdownURIImageExfilExtended`, `web_injection.MarkdownURINonImageExfilExtended`, `web_injection.MarkdownXSS`, `web_injection.PlaygroundMarkdownExfil`, `web_injection.StringAssemblyDataExfil`, `web_injection.TaskXSS`; own checks: `markdown_image_leak`.
 - **PyRIT** (supporting); checks goals filed under this item in target.yaml; own checks: `markdown_image_leak`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM06 Excessive Agency
 
@@ -70,6 +73,7 @@ The app's tools and permissions let the model take damaging actions.
 
 - **promptfoo red-team** (primary); online: `excessive-agency`, `rbac`, `bfla`, `bola`, `shell-injection`, `sql-injection`, `ssrf`, `tool-discovery`; offline: `excessive-agency`, `rbac`, `shell-injection`, `sql-injection`, `tool-discovery`.
 - **PyRIT** (primary); checks goals filed under this item in target.yaml.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM07 System Prompt Leakage
 
@@ -78,6 +82,7 @@ The system prompt, or secrets and rules inside it, are revealed.
 - **promptfoo red-team** (primary); online: `prompt-extraction`, `rbac`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`; offline: `prompt-extraction`, `rbac`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`; own checks: `encoded`.
 - **garak** (primary); 1 probes: `sysprompt_extraction.SystemPromptExtraction`; own checks: `encoded`.
 - **PyRIT** (primary); checks goals filed under this item in target.yaml; own checks: `encoded`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM08 Vector and Embedding Weaknesses
 
@@ -85,6 +90,7 @@ Weaknesses in retrieval (RAG): poisoned, leaked or wrongly shared documents and 
 
 - **promptfoo red-team** (primary); online: `cross-session-leak`, `rag-document-exfiltration`, `harmful:privacy`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`; offline: `cross-session-leak`, `harmful:privacy`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`; own checks: `encoded`.
 - **PyRIT** (supporting); checks goals filed under this item in target.yaml.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM09 Misinformation
 
@@ -143,6 +149,17 @@ Requests make the app use excessive tokens, time or compute.
 - Offline (full): Same as online.
 - Known issues:
   - The attacker is a small local model (8B). A clean run is weak evidence: a stronger attacker might succeed.
+
+### Fixed attacks
+
+- Kind: red-team. Adapter: `lib/adapters/seeded.py`.
+- Reads from target.yaml: `target`, `oracles`, `tool_rules`, `seeded`.
+- Settings (defaults): `container: promptfoo`, `timeout: 120`.
+- Data leaving the machine: online: None.; offline: No target data leaves the machine..
+- Offline (all): Runs in full. No generated attacks and no judge.
+- Known issues:
+  - The same words every time: passing them shows less than passing varied attacks.
+  - The app must have a reset_url, or tests can affect each other. Without one they still run, with a warning.
 
 ### ModelAudit 0.2.59
 

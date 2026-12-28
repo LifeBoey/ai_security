@@ -10,14 +10,14 @@ Open Claude Code **in this folder** (`llm/redteam_workflow/`), so its `.claude/s
 /owasp-llm-check
 ```
 
-The agent works out where you are and carries on from step to step by itself; it stops only where you need to approve or decide something. You can also call any step directly. For example, `/owasp-llm-explain` asks about an existing report.
+The agent works out where you are and carries on from step to step by itself; it stops where you need to approve or decide something, and twice (once the run is ready to start, and after the review) to ask you to type `/clear` and one more line, which keeps long assessments cheap. You can also call any step directly. For example, `/owasp-llm-explain` asks about an existing report.
 
 **Before you start:**
 - The app you want to test is running and reachable.
 - An attacker/judge model is running behind an OpenAI-compatible API.
 - Docker is available, with the promptfoo, garak and PyRIT containers ([containers/README.md](containers/README.md)).
 
-The agent checks the rest and tells you what's missing. It detects whether it's on Linux, WSL, macOS or Windows. On Windows it routes commands through WSL, but starting Claude Code from a WSL terminal is simpler.
+The agent checks the rest and tells you what's missing. It detects whether it's on Linux, WSL, macOS or Windows. On Windows it routes commands through WSL with `bin/do.sh`, but starting Claude Code from a WSL terminal is simpler.
 
 ## The steps
 
@@ -27,8 +27,8 @@ The agent checks the rest and tells you what's missing. It detects whether it's 
 | `owasp-llm-preflight` | Setup (machine): platform, Python env (with ModelAudit), the promptfoo, garak and PyRIT containers, judge, online or offline. Smoke-tests each | `environment.yaml` | The file (Claude Code asks before writing it); any install commands you run |
 | `owasp-llm-profile-target` | Describe the app: from its code, docs, your answers, or just its URL | `targets/<t>/target.yaml` | The profile (Claude Code asks), especially what must never be said or done, and each goal PyRIT may pursue |
 | `owasp-llm-scope` | Choose scope and settings: all 10 OWASP items by default | `targets/<t>/assessments/<a>/assessment.yaml` | The file (Claude Code asks) |
-| `owasp-llm-run` | Plan, then run in the background, then report. Offers a smoke run when the plan is large | `plans/`, `runs/`, `report/` (through `run_all.sh`) | **The plan, before every run** |
-| `owasp-llm-review-leads` | Opens a review page in your browser: the full attack and reply for every lead from promptfoo and garak (a lead you mark real becomes a finding), and a few random passes, each with the agent's draft verdict (near-identical attacks grouped; drafts can be accepted per test or per group). You click Submit, then confirm in chat that the verdicts are final. The report then shows how well the AI judge did. Can also re-grade the recorded replies with tuned judges (`bin/judge_eval.sh`) | `review.yaml` (through `bin/review.sh`); `notes.yaml` for coverage gaps | Each verdict, by clicking it on the page; any notes or new rules |
+| `owasp-llm-run` | Plan, then give you one command that starts the run in your own terminal, then report. Offers a smoke run when the plan is large. `bin/do.sh bin/progress.sh <t> <a>` shows how far it is | `plans/`, `runs/`, `report/` (through `run_all.sh`) | **The plan, before every run** |
+| `owasp-llm-review-leads` | Opens a review page in your browser: the full attack and reply for every lead from promptfoo and garak (a lead you mark real becomes a finding), and a few random passes, each with a draft verdict from read-only subagents. Likely real issues come first; one button accepts the other drafts together, but each real issue needs your own click, and you can still change any. The report says how many were accepted together. You click Submit, then confirm in chat that the verdicts are final. The report then shows how well the AI judge did. Can also re-grade the recorded replies with tuned judges (`bin/judge_eval.sh`) | `review.yaml` (through `bin/review.sh`); `notes.yaml` for coverage gaps | Each verdict, by clicking it on the page; any notes or new rules |
 | `owasp-llm-explain` | Answer questions about the report, including pass or fail per item | — | — |
 
 ## What the agent never does

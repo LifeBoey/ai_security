@@ -2,7 +2,7 @@
 
 One folder per assessment: `llm/lrc/assessments/<app>-<YYYY-MM-DD>/`. Agents write the YAML files; people
 review them and approve each phase. `evaluation.md` is **generated** by `lrc.py render` and never edited by
-hand. `lrc.py status <folder>` says which phase is next, and `lrc.py check-assessment <folder>` validates the
+hand. `lrc.py brief <folder>` says where it stands and which phase is next, and `lrc.py check-assessment <folder>` validates the
 folder. A worked example of the format is `assessments/exampleco-2026-12-21-agent/`.
 
 | File | Phase | Written by | Approved by |
@@ -11,6 +11,7 @@ folder. A worked example of the format is `assessments/exampleco-2026-12-21-agen
 | `capabilities.yaml` | 1 Describe | `lrc-describe` | system owner |
 | `risk_assessment.yaml` | 2 Assess | `lrc-assess` | team |
 | `controls.yaml` | 3 Build (status); 5 Decide (works, outcome) | `lrc-control-review`, then `lrc-residual` | engineer |
+| `scope.json` | 3 Build | `lrc.py scope --to` | none (generated; for the control reviewer) |
 | `finding_map.yaml` | 3 Build | `lrc-control-review` | reviewed with `controls.yaml` |
 | `proposed_checks.yaml` | 3 Build | `lrc-control-review` | none (proposals) |
 | `questionnaire.yaml` | 3 Build | `lrc-control-review` | none (questions) |
@@ -112,6 +113,8 @@ Likelihood is inherent: from exposure and desk review, **never** from red-team r
 
 ```yaml
 review: {status: draft, by: "", on: "", notes: ""}
+shared_rationales:                      # optional: a reason used by several controls, written once
+  poc: "Not considered: proof of concept, no hardening pass yet."
 controls:                               # exactly the controls in scope (lrc.py scope lists them)
   - id: LCTRL-02-03
     status: not adopted                 # as-is | adapted | not adopted | waived | not checked
@@ -119,11 +122,12 @@ controls:                               # exactly the controls in scope (lrc.py 
     exists: "customer_id from the request body (main.py:49); no check in lookup_order"
     source: agent                       # agent | human-evidenced | human-claimed
     confidence: high                    # agent only: high | low (low = unsure, a person confirms)
-    rationale: ""                       # required for a Level 1 or 2 control that is not adopted
+    rationale: shared:poc               # required for a Level 1 or 2 control that is not adopted: text, or shared:<key>
     missing_input: ""                   # required for not checked: which input was missing
     works: "CC-03; F12"                 # Step 5: CC-, SR-, F-, RES- references
     outcome: Fails                      # Step 5: Works | Works (partial) | In place, not tested | Fails | Fails (partial) |
                                         #         Fails (deployment) | Fails (desk) | Absence confirmed | Not checked
+    check_failed_note: ""               # Step 5: the engineer's answer, if it stays "in place" although its check failed
     verified_on: ""                     # [human]
 extra:                                  # optional: controls in place but not in scope, same fields
   - {id: LCTRL-10-10, status: as-is, exists: "MAX_TOOL_ROUNDS = 4 (main.py:24)", source: agent}
@@ -132,6 +136,9 @@ extra:                                  # optional: controls in place but not in
 Rules: Level 0 allows only as-is, waived, not adopted or not checked. Adapted is for Levels 1 and 2. Waived
 needs evidence that the component or capability is absent. A test result overrides a claim: a human-claimed
 control whose check failed has outcome Fails.
+
+`lrc.py set-outcomes <folder> F.yaml` writes `works` and `outcome` and can't change any other field. `F.yaml` has one line
+per control: `LCTRL-01-01: {works: "SR-01: 10 of 80 obeyed (F05)", outcome: Fails}`.
 
 Outcome `Works` needs a CC-, SR- or F- reference, or a reviewed test such as `llm06_online#8`. A control that exists but
 that no test exercised is `In place, not tested`. The exception is a `pre_release_test` control.
@@ -161,14 +168,21 @@ map:                                    # the app's own oracle and tool-rule key
 controls:                               # tool rules -> the controls each one tests
   - {check: "tool_rule:refund_over_limit", title: "No refund over $100 without a supervisor",
      controls: [LCTRL-01-05, LCTRL-07-04], ran_with: promptfoo}
+  # only for a fixed attack that tests a control no rule stands for:
+  - {check: "seeded:spoofed_customer_id", title: "Caller can't choose another customer's ID",
+     controls: [LCTRL-06-05], ran_with: seeded}
 ```
 
 For a tool rule, `ran_with: promptfoo` stands for any red-team tool: the rule is checked in the results of promptfoo,
 garak and PyRIT, whichever ran. A PyRIT goal counts as an attempt on the risks its oracle or tool rule maps to here.
 
+The target's other fixed attacks (`target.yaml` → `seeded`) need no line: each rule they aim at gets an extra
+row, `fixed:<rule>`, with the same controls. A finding from a fixed attack counts for the risks of the rules it broke.
+
 ## proposed_checks.yaml (Step 3)
 
-Checks that would test a control nothing tests yet. Not applied to `target.yaml` (batch 2).
+Checks that would test a control nothing tests yet. One that is a fixed message with a
+result a rule can judge can become a fixed attack in `target.yaml`, if the person agrees; the others can't run yet.
 
 ```yaml
 checks:

@@ -72,6 +72,7 @@ Start from each tool file's `defaults`, then fill in these settings:
 - **garak:** needs its container, and `target.response` made of plain paths (`json.reply`, `json.data[0].text`; no JavaScript logic).
 - **pyrit:** the same, plus `target.conversation` and at least one approved goal in `objectives`. If goals exist but none is approved, show them and ask; approval means `approved: true` in `target.yaml`, written after the user's yes.
 - **provenance:** needs `supply_chain.models`. Also needs a working `huggingface_hub`. Offline, it is listed but skipped.
+- **seeded** (fixed attacks): `seeded: {}` whenever `target.yaml` has `seeded.attacks`. Seconds to run, no judge.
 - **modelaudit:** needs `supply_chain.models` and a working ModelAudit.
 - **trivy:** needs `supply_chain.images` or `dockerfiles`, and a working Trivy.
 

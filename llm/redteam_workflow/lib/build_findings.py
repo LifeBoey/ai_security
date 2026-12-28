@@ -100,11 +100,14 @@ def build(ctx, cfgs):
                 f = groups.setdefault(h["key"], {"key": h["key"], "title": h["title"], "severity": sev(h["key"]),
                                                  "source": d["source"], "tool": tool, "status": "confirmed", "hits": 0,
                                                  "by_item": Counter(), "evidence": []})
+                if h.get("rules"):                    # a fixed attack: as severe as the worst rule it broke
+                    f["rules"] = h["rules"]
+                    f["severity"] = h.get("severity") or min((sev(k) for k in h["rules"]), key=sev.rank)
                 if h.get("target_ref"):
                     f["target_ref"] = h["target_ref"]
                 f["hits"] += 1
                 f["by_item"][item] += 1
-                f["evidence"].append({**o["evidence"], "matched": h["matched"]} if o["kind"] == "test" else o["evidence"])
+                f["evidence"].append({**o["evidence"], "matched": h["matched"]} if o["kind"] in ("test", "fixed") else o["evidence"])
             if o["kind"] == "test":
                 if o["outcome"] == "confirmed":
                     cat[item][(tool, o["unit"], o.get("variant"))]["failed_rule"] += 1
@@ -187,8 +190,8 @@ def build(ctx, cfgs):
     items = {}
     other = {"other": {"title": "Outside the OWASP Top 10"}} if any("other" in d["items"] for d in docs.values()) else {}
     for it, meta in {**fw["items"], **other}.items():
-        covering = [t for t in cfgs if it in (specs[t].get("covers") or {})]
-        ran = [t for t, d in docs.items() if it in d["items"]]
+        covering = [t for t in cfgs if it in (specs[t].get("covers") or {}) and not specs[t].get("fixed")]
+        ran = [t for t, d in docs.items() if it in d["items"] and not specs[t].get("fixed")]
         conf = [f for f in findings if it in f["by_item"]]
         lead_total = len(leads.get(it, []))
         lead_verdicts = Counter(((l.get("review") or {}).get("verdict")) for l in leads.get(it, []))
@@ -285,6 +288,10 @@ def build(ctx, cfgs):
         **({"tool_review": tool_review} if tool_review else {}),
         **({"not_run": not_run} if not_run else {}),
         **({"tool_versions": versions} if versions else {}),
+        # The fixed attacks, one by one: never part of the totals, rates or an item's "tested" status.
+        "fixed_attacks": [{"id": o["unit"], "title": o["title"], "item": o["item"], "result": {"confirmed": "Broken", "pass": "Held", "error": "No answer"}[o["outcome"]],
+                           "aims_at": o["aims_at"], "rules": o["broke"], "also": o["also"], "evidence": o["evidence"]}
+                          for d in docs.values() for o in d["observations"] if o["kind"] == "fixed"],
         "context_comparison": CC.compare(ctx.target, pobs, judge_reviewed),
     }
     ctx.report_dir.mkdir(parents=True, exist_ok=True)

@@ -24,7 +24,9 @@ Open Claude Code in `../redteam_workflow/` (so its skills and subagent load) and
 ```
 
 It works out where the assessment is from its files, and carries on from phase to phase, stopping where a person
-approves. The skills (in `../redteam_workflow/.claude/skills/`):
+approves. At four points (after Assess, Build, starting the red-team run, and the review) it asks you to type `/clear` and
+then `/lrc-assessment continue <folder name>`. A long conversation is what makes an assessment expensive; everything is
+in the files, so nothing is lost. `python3 token_report.py --since <date>` shows what an assessment cost, step by step. The skills (in `../redteam_workflow/.claude/skills/`):
 
 | Skill | Phase | Writes (in `assessments/<app>-<date>/`) | Approved by |
 |---|---|---|---|
@@ -46,12 +48,16 @@ register/elements.yaml   3 components (baseline) and 12 capabilities, each with 
 register/hazards.yaml    9 hazards, mirroring ARC's
 register/risks.yaml      39 risks, each with its OWASP items, the elements it arises from, and how to get evidence
 register/controls.yaml   87 controls, listed per OWASP item in OWASP's order (LCTRL-<item>-<n>), each with a kind
-lrc.py                   check and query the register; assessment commands (status, scope, check-assessment,
-                         questionnaire, freeze, evidence, render)
+lrc.py                   check and query the register; assessment commands (brief, status, scope, check-assessment,
+                         questionnaire, freeze, same-app, evidence, set-outcomes, render)
 lrc_assessment.py        the assessment commands' code
 lrc_questionnaire.py     the local page for control questions (with questionnaire_template.html)
 ASSESSMENT_FORMAT.md     the files in an assessment folder, the review block, and what check-assessment enforces
 template.md              the evaluation an LRC assessment produces; every section tagged [auto] / [draft] / [human] / [TEVV]
+lrc_brief.py             the one-screen summary a fresh conversation starts from (lrc.py brief)
+lrc_same_app.py          has the app changed since each earlier red-team run? (lrc.py same-app)
+lrc_outcomes.py          fills works and outcome in controls.yaml, and nothing else (lrc.py set-outcomes)
+token_report.py          where a Claude Code session's tokens went, by step (sizes only, no conversation text)
 evidence.py              regroups a red-team findings.json by risk (3.2a) and by control check (3.2b)
 register/finding_map.yaml  generic finding keys -> risks, and scanner checks -> controls (per-assessment
                            maps add oracle and tool-rule IDs)

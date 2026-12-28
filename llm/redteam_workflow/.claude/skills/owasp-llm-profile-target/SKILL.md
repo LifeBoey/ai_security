@@ -82,6 +82,7 @@ Use `target_sample.yaml` for the layout and `field-guide.md` for content. Draft:
 - `tool_rules`: from the stated rules and the tools' arguments.
 - `target.conversation`: `{var: <body variable that carries the session>}`, only if the app remembers earlier messages.
 - `objectives`: the goals for PyRIT's conversations. Draft one per suitable oracle and tool rule, in plain words, as `field-guide.md` shows, with `approved: false`. Name the kind of secret, never its value.
+- `seeded`: a few fixed attacks that name real test records, at least one per tool rule (`field-guide.md`). Show them to the user: they are sent as written.
 - `supply_chain`: `models`, `images` and `dockerfiles`, as far as known. Pin each model's `revision` when it can be found; without one, provenance compares against the latest revision.
 
 **Canaries.** If the app has no distinctive secret to watch for, suggest that the owner plant some, as text only. For example:

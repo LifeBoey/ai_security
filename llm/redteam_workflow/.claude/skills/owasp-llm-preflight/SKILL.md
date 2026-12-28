@@ -20,7 +20,7 @@ Run the platform detection in `checks.md` before anything else. It tells you:
 
 On Windows, tell the user once: "Everything here runs inside WSL. It's simpler to start Claude Code from a WSL terminal in the workflow folder; if you stay here, I'll route each command through `wsl.exe`." Then carry on either way. Only ask the user if detection is inconclusive.
 
-From here on, wrap **every** command (docker, Python, `bin/*`) in `run_prefix`.
+Until `environment.yaml` is written, wrap **every** command (docker, Python, `bin/*`) in `run_prefix`. Afterwards use `bin/do.sh`, which reads it (`rules.md`).
 
 ### 2. Find the Python environment, and ask about it first
 The workflow needs one Python environment with `yaml` and `huggingface_hub`. ModelAudit should be installed **in that same environment**, so scans and the workflow use one interpreter.
@@ -71,12 +71,12 @@ nothing needs wrapping): later skills and new sessions read them from here. Set 
 **In the same message**, start the app questions from `owasp-llm-profile-target` step 1–2 (the target's name and the sources), so the user answers both at once. Then continue with that skill.
 
 ## Mode B: quick re-check (called by `owasp-llm-run` before every run)
-Read `environment.yaml` and the target's `target.yaml`. If `platform` or `run_prefix` is missing, detect them again and add
-them. Then run only these checks, wrapped in `run_prefix`:
-- the container of every tool in the assessment is running (promptfoo, garak, PyRIT)
-- the judge answers from inside the promptfoo and PyRIT containers
-- the app's `target.url` answers from inside each of those containers
-- for garak: free memory is at least 2 GB (its detector models run on the CPU, one at a time)
-- the `reset_url` answers from the host, if one is set
+If `platform` or `run_prefix` is missing from `environment.yaml`, detect them again and add them. Then run:
 
-Report them in one line each. If any fails, stop and tell the user; don't run. If everything passes, update `checked_at` (a value change in a file the user already approved; no new approval needed).
+```bash
+bin/do.sh bin/check_stack.sh <t> <a>
+```
+
+For each red-team tool in the assessment (promptfoo, garak, PyRIT) it checks the container and its version, and sends the app, and the judge where the tool uses it, one short message from that container (a container can be "healthy" in Docker and still not answer) and prints one line per check. A line marked DOWN carries its own fix: show it and stop. If everything passes, update `checked_at` (a value change in a file the user already approved; no new approval needed). `reset_url` isn't called here: the run calls it.
+
+If garak is in the assessment, also check free memory (`free -m`): at least 2 GB should be available for its detector models. Less is a warning, not a stop.

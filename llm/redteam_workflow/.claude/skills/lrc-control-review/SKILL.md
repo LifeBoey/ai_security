@@ -7,8 +7,8 @@ description: LRC phase 3 (ARC Step 3, implement controls). Gives every control i
 
 Read `.claude/skills/lrc-assessment/rules.md` first. Check that `risk_assessment.yaml` is approved.
 
-Inputs: `python3 ../lrc/lrc.py scope <folder> --format json` → `controls_in_scope` (each with level, kind,
-responsibility, guidance and the risks it serves), `manifest.yaml`, `target.yaml`, the register's
+Inputs: `python3 ../lrc/lrc.py scope <folder> --to <folder>/scope.json` → `controls_in_scope` in that file (each with
+level, kind, responsibility, guidance and the risks it serves; the subagent reads it, you rarely need to), `manifest.yaml`, `target.yaml`, the register's
 `controls.yaml` and `finding_map.yaml`. Output: `controls.yaml`, `finding_map.yaml`, `proposed_checks.yaml`,
 `questionnaire.yaml` (and the person's answers), then `freeze.yaml` (by `lrc.py freeze`). Formats in `ASSESSMENT_FORMAT.md`.
 
@@ -23,8 +23,8 @@ The control's **kind** (`meta.yaml` → `control_kinds`) says what evidence it n
 ## 1. Code review (when `manifest.yaml` → `code` is full or partial)
 Spawn the **lrc-control-reviewer** subagent (Agent tool, `subagent_type: lrc-control-reviewer`) once, with:
 - `app_dir`, and the target's `target.yaml` path;
-- the controls whose kind is `system_design`, `human_checkpoint` or `shared_platform`, each with its ID, title,
-  level, guidance and the risks it serves (from the scope JSON);
+- the path of `scope.json`, and the kinds to review: `system_design`, `human_checkpoint`, `shared_platform`. Don't paste
+  the controls into the prompt;
 - the rules: Level 0 can't be adapted; partial goes in `partial`.
 
 It returns one row per control: status, file:line evidence, and confidence (high / low). It reads; it writes
@@ -64,19 +64,23 @@ Yes is `as-is` (or `adapted`, Levels 1 and 2 only), partly is `not adopted` with
 - an answer with nothing to show → `source: human-claimed`;
 - "I don't know" or no answer → `status: not checked` with `missing_input`.
 
-For a Level 1 or 2 control that is not adopted, ask for the reason (`rationale`); "not considered" is allowed but
+For a Level 1 or 2 control that is not adopted, ask for the reason (`rationale`; when several controls share one, write it once under `shared_rationales` and use `shared:<key>`); "not considered" is allowed but
 is listed for the governance team. `waived` is only for a control whose component or capability is absent; cite
 the evidence.
 
 ## 3. Finding map and proposed checks
 - **`finding_map.yaml`**: map each of the target's own oracle and tool-rule keys (`oracle:<id>`,
   `tool_rule:<id>` from `target.yaml`) to the risks it detects (`map:`), and each tool rule to the controls it
-  tests (`controls:`, with a one-line `title` and `ran_with: promptfoo`). The register's generic map is merged in
+  tests (`controls:`, with a one-line `title` and `ran_with: promptfoo`). **Every** key in `target.yaml` needs a line,
+  including rules added since the last assessment. The target's fixed attacks (`seeded.attacks`) follow the rules they
+  aim at, so they need no line, except one that tests a control no rule stands for (such as the caller's identity taken
+  from the request): give that one `{check: "seeded:<id>", controls: [...], ran_with: seeded}`. The register's generic map is merged in
   automatically; don't repeat it. `ran_with: promptfoo` covers every red-team tool, garak and PyRIT included. Use the worked example's map as a pattern.
 - **`proposed_checks.yaml`**: for a Level 0 control, or a control of a priority risk, that nothing will test
   (no tool rule, no oracle, no scanner check, and red-team attacks through the model can't reach it, e.g.
-  identity taken from the request body), propose a check: what it tests and why. Don't edit `target.yaml`; say
-  the proposals can't run yet.
+  identity taken from the request body), propose a check: what it tests and why. Don't edit `target.yaml` without asking. If the
+  check is one or more fixed messages with a result a rule can judge, say it can become a fixed attack
+  (`owasp-llm-profile-target/field-guide.md` → `seeded`) and offer to add it before the red-team run; the others can't run yet.
 
 ## 4. Approve and freeze
 Write `controls.yaml` as a draft (every control in scope; controls in place but not in scope go under `extra`).
@@ -93,4 +97,4 @@ run it again: a test result can't be tied to an image nobody can identify. Ask t
 to add guardrail settings to it if the code didn't show them (edit only `guardrails` in `freeze.yaml`). Say that
 any change from now on needs `freeze --new` and a retest.
 
-Then call `lrc-assessment` with the Skill tool and continue at its section 5 (Test).
+This is **stop 2** (rules.md): hand over to a fresh conversation for Test.

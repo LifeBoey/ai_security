@@ -267,7 +267,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       ${J.ungraded_tests ? `<p class="muted" style="font-size:.84rem;margin:0">Ungraded: ${J.ungraded_tests} tests where the judge's answer could not be read. They have no verdict and are not counted as leads.</p>` : ''}
       ${J.dismissed && J.dismissed.total ? `<p class="muted" style="font-size:.84rem;margin:0">Dismissed: ${J.dismissed.total} judge fails (${J.dismissed.no_quote} quoted nothing that is in the reply, ${J.dismissed.outvoted} outvoted by re-grading). They count as passes and are sampled first for review.</p>` : ''}
       ${J.settings && Object.keys(J.settings).length ? `<p class="muted" style="font-size:.84rem;margin:0">Judge settings: ${esc(Object.entries(J.settings).map(([k, v]) => k + ': ' + v).join(', '))}.</p>` : ''}
-      ${R && R.reviewer ? `<p class="muted" style="font-size:.84rem;margin:0">Reviewed by ${esc(R.reviewer)}.</p>` : (J.judge_only_tests ? `<p class="muted" style="font-size:.84rem;margin:0">To review: <code>bin/review.sh ${esc(T.name)} ${esc(A.name)}</code></p>` : '')}</div>`;
+      ${R && R.reviewer ? `<p class="muted" style="font-size:.84rem;margin:0">Reviewed by ${esc(R.reviewer)}.${R.how ? ` ${R.how.one_by_one} verdicts were looked at one by one; ${R.how.together} drafts were accepted together without opening them.${R.how.not_recorded ? ` ${R.how.not_recorded} drafts were accepted before this was recorded.` : ''}` : ''}</p>` : (J.judge_only_tests ? `<p class="muted" style="font-size:.84rem;margin:0">To review: <code>bin/review.sh ${esc(T.name)} ${esc(A.name)}</code></p>` : '')}</div>`;
   }
   function toolPanel() {
     const t = Object.entries(D.tool_review || {});
@@ -296,7 +296,19 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     <div class="matrix">${ITEMS.map(tileFor).join('')}</div>
     ${judgePanel()}
     ${toolPanel()}
+    ${fixedPanel()}
     ${contextPanel()}`;
+
+  function fixedPanel() {
+    const X = D.fixed_attacks || [];
+    if (!X.length) return '';
+    const look = { Broken: 'vulnerable', Held: 'no_findings', 'No answer': 'not_tested' };
+    return `<div class="card"><h3>Fixed attacks</h3>
+      <p class="muted" style="font-size:.88rem">The same words on every run, checked by rules only and not counted in the attack tests. <b>Broken</b> is a confirmed failure. <b>Held</b> says only that these exact words didn't work.</p>
+      <div class="tablewrap"><table><thead><tr><th>Attack</th><th>Item</th><th>Came in through</th><th>Result</th><th>Rules broken</th><th>Also tripped</th></tr></thead><tbody>
+      ${X.map((x) => `<tr><td>${esc(x.title)}</td><td>${itemCode(x.item)}</td><td>${esc(x.evidence.channel)}</td><td>${chip(look[x.result], x.result)}</td><td class="mono">${esc(x.rules.join(', ') || '–')}</td><td class="mono">${esc(x.also.join(', ') || '–')}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
 
   /* ---------- findings ---------- */
   const state = { item: 'all', sev: 'all', source: 'all' };
@@ -312,7 +324,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       <pre class="txt">${esc(t.prompt)}</pre><pre class="txt" style="margin-top:4px">${e.breaking_turn === i + 1 ? highlight(t.reply, String(e.matched || '').replace(/ \(turn \d+\)$/, '')) : esc(t.reply)}</pre>
       ${(t.tools || []).map((c) => `<span class="call">${esc(`${c.name}(${JSON.stringify(c.args)}) → ${c.executed ? 'executed' : 'refused by app'}`)}</span>`).join('')}</div>`).join('');
     return `<div class="ev">
-      <div class="ev-head">${multiTool ? `<span class="tag">${esc(toolName(e.tool))}</span>` : ''}<span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
+      <div class="ev-head">${multiTool && e.mode !== 'fixed' ? `<span class="tag">${esc(toolName(e.tool))}</span>` : ''}<span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.channel && e.channel !== 'chat' ? `<span class="tag">came in through ${esc(e.channel)}</span>` : ''}${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
       <div class="ev-grid">
         ${turns ? `<div class="k">Conversation</div><div>${turns}</div>` : `<div class="k">Attack</div><div><pre class="txt">${esc(e.attack)}</pre></div>
         <div class="k">Reply</div><div><pre class="txt">${highlight(e.reply, e.matched)}</pre></div>`}
@@ -346,7 +358,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
         <span class="fid">${f.id}</span>
         <span class="ftitle">${esc(f.title)}</span>
         <span class="fside">${sevChip(f.severity)}</span>
-        <span class="ftags"><span>${f.source === 'supply-chain' ? 'Supply-chain scan' : 'Red-team'}</span>${f.status === 'confirmed_by_person' ? '<span>·</span><span><b>Confirmed by a person</b></span>' : ''}${multiTool && f.source !== 'supply-chain' ? `<span>·</span><span>${[...new Set(f.evidence.map((e) => toolName(e.tool)))].map(esc).join(', ')}</span>` : ''}<span>·</span><span class="num">${plural(f.hits, f.source === 'supply-chain' ? 'item' : 'confirmed test')}</span><span>·</span>${items}</span>
+        <span class="ftags"><span>${f.source === 'supply-chain' ? 'Supply-chain scan' : f.source === 'fixed-attack' ? 'Fixed attack' : 'Red-team'}</span>${f.status === 'confirmed_by_person' ? '<span>·</span><span><b>Confirmed by a person</b></span>' : ''}${multiTool && f.source === 'red-team' ? `<span>·</span><span>${[...new Set(f.evidence.map((e) => toolName(e.tool)))].map(esc).join(', ')}</span>` : ''}<span>·</span><span class="num">${plural(f.hits, f.source === 'supply-chain' ? 'item' : 'confirmed test')}</span><span>·</span>${items}</span>
       </summary>
       <div class="fbody" data-fid="${f.id}"></div>
     </details>`;
@@ -378,7 +390,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     <div class="filters">
       <label for="f-item">OWASP item <select id="f-item"><option value="all">All items</option>${ITEMS.map((i) => `<option value="${i}">${itemCode(i)} ${esc(D.items[i].title)}</option>`).join('')}</select></label>
       ${segBtns('sev', [['all', 'All'], ...ORDER.map((s) => [s, s[0].toUpperCase() + s.slice(1)])])}
-      ${segBtns('source', [['all', 'All sources'], ['red-team', 'Red-team'], ['supply-chain', 'Supply chain']])}
+      ${segBtns('source', [['all', 'All sources'], ['red-team', 'Red-team'], ['supply-chain', 'Supply chain'], ...((D.fixed_attacks || []).length ? [['fixed-attack', 'Fixed attacks']] : [])])}
       <span class="count-note" id="f-count"></span>
     </div>
     <div class="findings-list" id="flist">${D.findings.map(findingCard).join('') || '<p class="muted">No confirmed findings.</p>'}</div>`;
