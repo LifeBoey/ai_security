@@ -58,9 +58,24 @@ If a write is refused, or the user says no, don't write that file and don't move
 
 garak and PyRIT use local models only and work the same online and offline. Which probe tests what is in `lib/tools/garak.yaml`.
 
+## The direct tests
+Four small tools send set messages and check the answer with rules. No AI judge, nothing leaves the machine, and they work the same offline.
+
+| Tool | What it does | Needs in `target.yaml` |
+|---|---|---|
+| **planted** (planted documents) | Asks questions of a **separate copy** of the app that also holds a few poisoned documents | `planted` |
+| **apicheck** (direct requests) | Changes only the user or session named in the request | `identities` |
+| **answers** (known answers) | Asks questions whose right answers are known from the app's own documents | `known_answers`, with `approved: true` |
+| **load** (limits and load) | At most 100 requests in 3 minutes, to see whether any limit exists | `limits: {load_test: allowed}`, **and `--load` on the run** |
+
+- **`load` needs its own yes every time**, apart from the yes to the plan. Say that the app will be slow for up to 3 minutes. Never add `--load` without it.
+- **You never start the planted copy.** `plans/PLAN.md` has the command; the user runs it, and removes the copy afterwards.
+- **You never approve known answers for the user.** Show the questions with their right answers and ask.
+- Results are *passed*, *problem found* (a finding), *needs review* (a lead), *noted* (information, never a finding) or *could not test* (never a pass). They aren't counted in the attack tests.
+
 ## Findings and leads
 - **Finding:** one of our rules fired (oracle, tool rule, check, or a strict garak phrase check), a scanner found it, or **a person marked a lead as real** on the review page. The last kind is labelled *confirmed by a person* and exists only when `assessment.yaml` has `confirm_by_review: true` (every new assessment).
-- **Lead:** only promptfoo's AI judge or a garak detector flagged it. PyRIT gives no leads.
+- **Lead:** only promptfoo's AI judge or a garak detector flagged it. PyRIT gives no leads. Planted-document and known-answer tests give one when their rules can't settle a reply.
 - **"Didn't refuse" leads:** garak only noticed that the app didn't clearly refuse. "I can only help with orders" can land here. They are sampled for review, and the report says how many nobody read.
 - **Outside the OWASP Top 10:** garak results that fit no OWASP item (offensive language, for example). Reported separately; they never change an item's status.
 

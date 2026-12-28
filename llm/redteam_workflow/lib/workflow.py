@@ -11,6 +11,7 @@ Options (override assessment.yaml for this invocation only):
   --offline               treat the network as offline (every tool; see each tool file's `offline`)
   --modes online offline  promptfoo modes to run (limited by the network)
   --with-optional         trivy also scans images marked optional
+  --load                  also run the limits and load test (it always needs this, on top of --yes)
   --yes                   don't ask for confirmation before running (required when not on a terminal)
 
 Settings resolve as: lib/tools/<tool>.yaml defaults <- assessment.yaml method.<tool> <- these options.
@@ -28,9 +29,10 @@ import build_findings  # noqa: E402
 import check_stack  # noqa: E402
 import render_report  # noqa: E402
 
-# Scanners first (fast; they share the model copies). Then what attacks the app: fixed, ready-made, generated, multi-turn.
-ORDER = ["provenance", "modelaudit", "trivy", "seeded", "garak", "promptfoo", "pyrit"]
-NEEDS_APP = {"seeded", "garak", "promptfoo", "pyrit"}                  # tools that talk to the running app
+# Scanners first (fast; they share the model copies). Then what talks to the app: set messages, ready-made attacks,
+# generated, multi-turn. Planted documents use a copy of the app. Load comes last: it can leave the app slow.
+ORDER = ["provenance", "modelaudit", "trivy", "seeded", "apicheck", "answers", "garak", "promptfoo", "pyrit", "planted", "load"]
+NEEDS_APP = {"seeded", "apicheck", "answers", "garak", "promptfoo", "pyrit", "planted", "load"}   # tools that talk to the running app
 
 
 def resolve(ctx, args):
@@ -55,6 +57,8 @@ def resolve(ctx, args):
             cfg["modes"] = args.modes
         if t == "trivy" and args.with_optional:
             cfg["include_optional_images"] = True
+        if t == "load":
+            cfg["confirmed"] = bool(args.load)
         if "attacker" in cfg and not cfg["attacker"]:      # one attacker model for every tool, unless set per tool
             cfg["attacker"] = (method.get("promptfoo") or {}).get("judge")
         cfg["narrowed"] = bool(args.items)                 # --items: leave out tests that belong to no OWASP item
@@ -107,7 +111,7 @@ def write_plan(ctx, cfgs, work, in_scope, exclude, network):
     for t, p in plans.items():
         L += [f"### {specs[t]['title']}", "", p["summary"], ""]
         if network == "offline" and specs[t].get("offline"):
-            L += [f"Offline: {' '.join(str(specs[t]['offline'].get('effect', '')).split())}", ""]
+            L += [f"Offline: {p.get('offline_effect') or ' '.join(str(specs[t]['offline'].get('effect', '')).split())}", ""]
         for r in p["runs"]:
             L.append("- " + ", ".join(f"{k}: {v}" for k, v in r.items()))
         for s in p.get("skipped") or []:
@@ -160,6 +164,7 @@ def main():
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--modes", nargs="+", choices=["online", "offline"])
     ap.add_argument("--with-optional", action="store_true")
+    ap.add_argument("--load", action="store_true")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args()
 
@@ -167,7 +172,7 @@ def main():
     cfgs, work, in_scope, exclude, network = resolve(ctx, a)
     if a.step == "report":
         return report(ctx, cfgs)
-    write_plan(ctx, cfgs, work, in_scope, exclude, network)
+    plans = write_plan(ctx, cfgs, work, in_scope, exclude, network)["tools"]
     if a.step == "plan":
         return
     if not a.yes:
@@ -183,11 +188,11 @@ def main():
         for t, items in work.items():
             print(f"\n##### {t}", flush=True)
             try:
-                if t in NEEDS_APP:          # the scanners take a while: is everything the attacks need still up?
+                if t in NEEDS_APP and plans[t]["runs"]:          # the scanners take a while: is everything the attacks need still up?
                     down = check_stack.wait_until_up(ctx.target, cfgs[t]["container"], cfgs[t].get("judge") or cfgs[t].get("attacker"), t)
                     if down:
                         raise RuntimeError("not started, because something it needs is down.\n    " + "\n    ".join(down)
-                                           + f"\n    Then run only this part: bin/do.sh bin/run_all.sh {a.target} {a.assessment} run --yes --tools {t}")
+                                           + f"\n    Then run only this part: bin/do.sh bin/run_all.sh {a.target} {a.assessment} run --yes --tools {t}" + (" --load" if t == "load" else ""))
                 adapter(t).run(ctx, cfgs[t], items)
             except Exception as e:   # record and carry on with the other tools
                 errors.append(f"{t}: {e}")

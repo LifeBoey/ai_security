@@ -76,6 +76,9 @@ def checks(target, container, judge, tool="promptfoo"):
     if code != 0 or not v:
         return [("Docker", False, "not reachable from here. Start Docker; on Windows, run this through bin/do.sh")]
     rows = [("Docker", True, v)]
+    t = target["target"]
+    if tool == "planted":                        # it talks to the copy of the app, never to the app itself
+        t = {**t, "url": target["planted"]["copy_url"]}
     own = tool in ("garak", "pyrit")             # images we build: containers/README.md
     name = f"{tool if own else 'promptfoo'} ({container})"
     state = container_state(container)[0]
@@ -99,7 +102,6 @@ def checks(target, container, judge, tool="promptfoo"):
         except json.JSONDecodeError:
             return None
 
-    t = target["target"]
     with ThreadPoolExecutor(2) as pool:          # both at once: each can take half a minute when something is wrong
         if judge:                                # the fixed attacks and garak need no judge; PyRIT's is its attacker
             base, model = judge["apiBaseUrl"].rstrip("/"), judge["id"].split(":")[-1]
@@ -112,7 +114,10 @@ def checks(target, container, judge, tool="promptfoo"):
 
     r = ar.result()
     ok = isinstance(r, (dict, list)) and bool(r) and not (isinstance(r, dict) and set(r) <= {"detail", "error"})
-    rows.append((f"app ({t['url']})", ok, "answers" if ok else fix_for(urlparse(t["url"]).hostname, target)))
+    host = urlparse(t["url"]).hostname
+    why = ("start it with the command under Planted documents in plans/PLAN.md" if tool == "planted" and container_state(host)[0] == "missing"
+           else fix_for(host, {**target, "app_dir": None} if tool == "planted" else target))
+    rows.append((f"{'copy of the app' if tool == 'planted' else 'app'} ({t['url']})", ok, "answers" if ok else why))
     return rows
 
 
@@ -145,9 +150,11 @@ def main():
         if (t in method) if method is not None else (t == "promptfoo" or t in env):
             c = get(t).get("container") or (env.get(t) or {}).get("container") or {"promptfoo": "promptfoo"}.get(t, f"owasp-{t}")
             todo.append((t, c, {"promptfoo": judge, "garak": None, "pyrit": get(t).get("attacker") or judge}[t]))
+    if method is not None and "planted" in method and target.get("planted"):
+        todo.append(("planted", get("planted").get("container") or "promptfoo", None))
     if not todo:                                 # only fixed attacks or scanners
         todo = [("promptfoo", (env.get("promptfoo") or {}).get("container") or "promptfoo", None)]
-    if any(t != "garak" and not j for t, _, j in todo) and method is not None and {"promptfoo", "pyrit"} & set(method):
+    if any(t in ("promptfoo", "pyrit") and not j for t, _, j in todo) and method is not None and {"promptfoo", "pyrit"} & set(method):
         sys.exit("no judge in environment.yaml or the assessment")
     rows = []
     for t, c, j in todo:                         # each container must reach the app by itself

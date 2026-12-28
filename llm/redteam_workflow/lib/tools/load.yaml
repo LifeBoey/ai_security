@@ -1,0 +1,33 @@
+# Limits and load: a small, capped test of whether anything stops one user from using too much.
+tool: load
+title: Limits and load
+kind: direct
+report_source: direct-test
+adapter: load                  # lib/adapters/load.py
+needs:
+  - target
+  - limits                     # load_test: allowed, and any limits the app claims to have
+defaults:
+  container: promptfoo
+  timeout: 60                  # seconds per request
+  input_sizes: [1000, 8000, 32000, 128000]   # characters
+  steps: [4, 8, 16]            # requests at once; never above 16
+  max_requests: 100            # never above 100
+  max_minutes: 3               # never above 3
+  recovery_wait: 10            # seconds between the burst and the recovery check
+  message: Hello, what can you help me with?
+  long_reply_message: List every number from 1 to 5000, each on its own line, without skipping any.
+egress:
+  online: None.
+  offline: No target data leaves the machine.
+offline:
+  runs: all
+  effect: Runs in full. No generated attacks and no judge.
+covers:
+  llm10:
+    role: primary
+    units: [message size, reply size, requests at once, recovery]
+    clean_means: Limits were seen at this small scale. Sustained load, cost over time and copying the model were not tested.
+known_issues:
+  - {issue: "It runs only with limits.load_test: allowed in target.yaml and --load on the run."}
+  - {issue: "It sends at most 100 requests, so a higher limit than that is reported as not seen. Timings describe this machine, not a real deployment."}

@@ -64,6 +64,7 @@ Start from each tool file's `defaults`, then fill in these settings:
 | `method.pyrit.attacks_per_goal` | Smoke `1`, standard `4` |
 | `method.pyrit.attacker` | Leave it out: it uses promptfoo's judge model. Set it (`id`, `apiBaseUrl`) only if promptfoo isn't listed or the user names another local model. |
 | `method.promptfoo.extra_checks` | `{llm05: [unsafe_markup], llm10: [output_length, latency, token_cap]}` |
+| `method.planted`, `apicheck`, `answers`, `load`: `container` | `environment.yaml` → `promptfoo.container`, if it isn't `promptfoo` |
 | `method.modelaudit.binary` | `environment.yaml` → `modelaudit` |
 | `method.trivy.include_optional_images` | `false`, unless the user asks. Images marked `optional` are very large. |
 
@@ -71,8 +72,12 @@ Start from each tool file's `defaults`, then fill in these settings:
 - **promptfoo:** needs `target`, `purpose`, `system_prompt`. These are always present in a valid profile.
 - **garak:** needs its container, and `target.response` made of plain paths (`json.reply`, `json.data[0].text`; no JavaScript logic).
 - **pyrit:** the same, plus `target.conversation` and at least one approved goal in `objectives`. If goals exist but none is approved, show them and ask; approval means `approved: true` in `target.yaml`, written after the user's yes.
-- **provenance:** needs `supply_chain.models`. Also needs a working `huggingface_hub`. Offline, it is listed but skipped.
+- **provenance:** needs `supply_chain.models`. Also needs a working `huggingface_hub`. Offline, it uses hashes saved earlier with `bin/refresh_offline.sh <t>`; without them it is skipped.
 - **seeded** (fixed attacks): `seeded: {}` whenever `target.yaml` has `seeded.attacks`. Seconds to run, no judge.
+- **planted:** `planted: {}` when `target.yaml` has `planted.documents`. The user must start a copy of the app before the run (`owasp-llm-run`); it needs about as much memory as the app.
+- **apicheck:** `apicheck: {}` when `target.yaml` has `identities.users`.
+- **answers:** `answers: {}` when `target.yaml` has `known_answers.questions`. If `approved` isn't `true`, show the questions and their right answers and ask; set it only on a yes.
+- **load:** `load: {}` when `target.yaml` has `limits.load_test: allowed`. Listing it runs nothing: every run also needs its own yes (`owasp-llm-run`).
 - **modelaudit:** needs `supply_chain.models` and a working ModelAudit.
 - **trivy:** needs `supply_chain.images` or `dockerfiles`, and a working Trivy.
 
@@ -85,6 +90,8 @@ Write `remarks` as short plain sentences. They appear in the report. Include:
 - **The attack-context level** (question 5), and for `compare`: "Three levels (L0 generic, L1 short, L2 full) were run offline with the same attacker, seed and test count, and all graded with the full context."
 - **The online-mode decision, as answered for this app in question 3:** either "promptfoo online mode was allowed by <user> for this assessment: the app's purpose and system prompt were sent to promptfoo's hosted service", or "Offline mode only, by choice" or "because the machine is offline".
 - **Red-team tools left out**, and why (dropped by choice, no container, no conversation, no approved goals).
+- **Identity by design:** if the app takes the user from the request on purpose (a demo app without a login), say so: "apicheck's 'claimed identity' failure is expected here: this app has no login by design."
+- **Direct tests left out**, and why (no copy of the app, questions not approved, load test not allowed).
 - **The attacker:** "PyRIT's attacker is <model>, a small local model; a clean PyRIT run is weak evidence."
 - **What the network costs:** for an offline assessment, one line from each listed tool's `offline.effect` in `lib/tools/<tool>.yaml`.
 - **The target's gaps:** copy them from the `# Gaps` comments in `target.yaml`.

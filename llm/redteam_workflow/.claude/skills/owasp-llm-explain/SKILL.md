@@ -33,6 +33,8 @@ If there are several assessments, ask which one, or use the latest by name. Poin
 - A confirmed finding was proved by a rule or scanner, or confirmed by a person. Its `key` says which: `oracle:`, `tool_rule:`, `check:`, `exact:` or `llm03:` for a rule or scanner; `review:<tool>:<probe>` for one **confirmed by a person** who marked a lead as real. Say which kind it is.
 - A lead is only the opinion of promptfoo's AI judge or a garak detector.
 - **Name the tool behind each status** (promptfoo, garak or PyRIT; each finding's evidence has `tool`). For a PyRIT finding, say at which turn the rule broke (`breaking_turn`).
+- `direct_tests`: planted documents, direct requests, known answers, and limits and load. `confirmed` is a finding, `lead` needs review, `noted` is information only, `ungraded` could not be tested and is never a pass. When only these ran for an item, its `status_reason` says how little that covers; always repeat it.
+- **"No limit seen"** means none within the number of requests stated, not that none exists. A "claimed identity" failure on an app without a login is by design if the remarks say so.
 - `outside_owasp`: garak results that fit no OWASP item. They never change an item's status; mention them separately.
 - `not_run`: probes and goals that didn't run, with the reason. `tool_versions`: versions, and the date garak's data was downloaded.
 - `judge` says how well the AI judge did, and the report's overview shows it as "How well the LLM judge did":

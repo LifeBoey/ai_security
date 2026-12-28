@@ -276,6 +276,9 @@ from the `controls` lists in the finding maps:
 - **Scanner checks** (Trivy configuration and vulnerabilities, ModelAudit, provenance) test
   shared-platform and supplier controls. These are generic, in `register/finding_map.yaml`.
 
+- **Direct tests** (planted documents, direct requests, known answers, limits and load) get rows only when
+  they ran. **Needs review** means no rule could settle a reply.
+
 Result: **Failed** (a finding with that key exists), **Held** (the tool ran and nothing fired), or **Not run**.
 
 | Check ID | Control | Check | What it tests | Result | Checked in | Findings |

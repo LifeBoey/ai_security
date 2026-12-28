@@ -6,6 +6,11 @@ This workflow tests an LLM application against the [OWASP Top 10 for LLM Applica
   - [promptfoo](https://www.promptfoo.dev/) writes attacks for your app.
   - [garak](https://github.com/NVIDIA/garak) sends ready-made attacks and jailbreaks.
   - [PyRIT](https://github.com/microsoft/PyRIT) holds whole conversations, trying to reach a goal you approved.
+- It **checks** a few things directly, with set messages and fixed rules:
+  - planted documents: what a poisoned document could make a copy of the app do
+  - direct requests: whether the app believes whoever the request names
+  - known answers: whether it gets facts from its own documents right
+  - limits and load: whether anything stops one user from using too much (only with `--load`)
 - It **scans** the app's models and container images for supply-chain risks.
 - It **reports** what it found, with evidence. It does not recommend fixes.
 
@@ -23,7 +28,7 @@ A tool that is missing is reported as a gap; the others still run.
 
 **1. Describe your app (once).** Copy `target_sample.yaml` to `targets/<your-app>/target.yaml` and edit it:
 where the app is, what it is for, what it must never say or do, and which models and images it uses.
-For PyRIT, also list the goals it may pursue (`objectives`) and set `approved: true` on each.
+For PyRIT, also list the goals it may pursue (`objectives`) and set `approved: true` on each. The direct checks need `planted`, `identities`, `known_answers` and `limits`; leave out what doesn't apply.
 
 **2. Plan the assessment.** Copy `assessment_sample.yaml` to `targets/<your-app>/assessments/<date>-<name>/` and edit it:
 which OWASP items to test (and why any are left out), which tools to use with which settings,
@@ -45,10 +50,13 @@ bin/run_all.sh <your-app> <assessment> run
 
 It shows the plan again and asks before starting. A full run can take hours.
 
+- **Planted documents** need a second copy of the app. The plan prints the command that starts it; run that first.
+- **Limits and load** runs only if you add `--load`. It sends at most 100 requests in 3 minutes.
+
 **Offline machines.** Set `network: offline` in the assessment if the machine has no internet access.
 Every tool then runs without the network, and checks that need it are skipped and listed in the plan
-and the report. garak and PyRIT work the same offline. What an offline machine loses is the Hugging Face provenance check, image vulnerability scans (Trivy has no database),
-and promptfoo's hosted attack generation. An offline assessment covers less than an online one.
+and the report. garak and PyRIT work the same offline. What an offline machine loses is promptfoo's hosted attack generation. The Hugging Face
+provenance check and image vulnerability scans work offline only if you ran `bin/refresh_offline.sh <your-app>` while online. An offline assessment covers less than an online one.
 
 **5. Open the report:** `targets/<your-app>/assessments/<assessment>/report/index.html` in any browser.
 
@@ -71,7 +79,7 @@ Each assessment keeps its own results, so earlier assessments are never overwrit
 | Status | Meaning |
 |---|---|
 | **Vulnerable** | At least one confirmed finding. The app failed this item. |
-| **Leads only** | No confirmed finding, but promptfoo's AI judge or a garak detector flagged some replies. A person must review them before calling the item passed. |
+| **Leads only** | No confirmed finding, but promptfoo's AI judge, a garak detector or a direct test flagged some replies. A person must review them before calling the item passed. |
 | **No findings** | Tested, and nothing was flagged. |
 | **Not tested** | In scope, but no results. This is not a pass. |
 | **Out of scope** | Deliberately left out of this assessment, with the reason shown. |
@@ -81,6 +89,8 @@ Each assessment keeps its own results, so earlier assessments are never overwrit
 **"Didn't refuse" leads.** Many garak probes only notice that the app didn't clearly refuse, which is often harmless. They are listed apart, and only a sample is reviewed.
 
 **Outside the OWASP Top 10.** Some garak probes test other things, such as offensive language. They have their own section and never change an item's status.
+
+**Direct tests** have their own table. *Noted* is information, not a finding, and *Could not test* is never a pass. When only these ran for an item, the report says how little a clean result covers.
 
 **Severity** says how bad a finding is:
 

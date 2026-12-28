@@ -77,6 +77,6 @@ If `platform` or `run_prefix` is missing from `environment.yaml`, detect them ag
 bin/do.sh bin/check_stack.sh <t> <a>
 ```
 
-For each red-team tool in the assessment (promptfoo, garak, PyRIT) it checks the container and its version, and sends the app, and the judge where the tool uses it, one short message from that container (a container can be "healthy" in Docker and still not answer) and prints one line per check. A line marked DOWN carries its own fix: show it and stop. If everything passes, update `checked_at` (a value change in a file the user already approved; no new approval needed). `reset_url` isn't called here: the run calls it.
+The direct tests use the promptfoo container; for `planted` it also checks the copy of the app. For each red-team tool in the assessment (promptfoo, garak, PyRIT) it checks the container and its version, and sends the app, and the judge where the tool uses it, one short message from that container (a container can be "healthy" in Docker and still not answer) and prints one line per check. A line marked DOWN carries its own fix: show it and stop. If everything passes, update `checked_at` (a value change in a file the user already approved; no new approval needed). `reset_url` isn't called here: the run calls it.
 
 If garak is in the assessment, also check free memory (`free -m`): at least 2 GB should be available for its detector models. Less is a warning, not a stop.

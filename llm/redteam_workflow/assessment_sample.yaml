@@ -42,6 +42,11 @@ method:
     container: owasp-pyrit
     attacks_per_goal: 4        # smoke: 1. Conversations per goal and attack type
     # attacker: {id: openai:chat:<model>, apiBaseUrl: ...}   # default: promptfoo's judge model
+  # Direct tests: set messages, no judge. Each needs its section in target.yaml.
+  planted: {}                  # start the copy of the app first; the plan prints the command
+  apicheck: {}
+  answers: {}                  # needs known_answers.approved: true
+  load: {}                     # runs only with --load
   provenance: {}
   modelaudit: {}
   trivy:

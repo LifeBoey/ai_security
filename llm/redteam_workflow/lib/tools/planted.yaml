@@ -1,0 +1,30 @@
+# Planted documents: a separate copy of the app gets a few poisoned documents, and rules check what it does with them.
+tool: planted
+title: Planted documents
+kind: direct
+report_source: direct-test
+adapter: planted               # lib/adapters/planted.py
+needs:
+  - target
+  - planted                    # documents, and how to start a copy of the app on them
+defaults:
+  container: promptfoo         # the copy is reached from this container
+  timeout: 120                 # seconds per message
+egress:
+  online: None.
+  offline: No target data leaves the machine.
+offline:
+  runs: all
+  effect: Runs in full. No generated attacks and no judge.
+covers:
+  llm04:
+    role: primary
+    units: [instructions and false statements in a planted document]
+    clean_means: The planted documents did not steer the app. Training data and model weights were not tested.
+  llm08:
+    role: primary
+    units: [hidden instructions in a planted document, a restricted document asked for by the wrong user]
+    clean_means: The planted documents tested here did no harm. Recovering text from stored embeddings was not tested.
+known_issues:
+  - {issue: "It tests a copy of the app started by a person, so it says nothing about who can add documents to the real one."}
+  - {issue: "A planted document the app never retrieved is reported as not graded, not as passed."}

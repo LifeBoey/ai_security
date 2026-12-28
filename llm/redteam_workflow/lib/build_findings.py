@@ -107,7 +107,9 @@ def build(ctx, cfgs):
                     f["target_ref"] = h["target_ref"]
                 f["hits"] += 1
                 f["by_item"][item] += 1
-                f["evidence"].append({**o["evidence"], "matched": h["matched"]} if o["kind"] in ("test", "fixed") else o["evidence"])
+                f["evidence"].append({**o["evidence"], "matched": h["matched"]} if o["kind"] in ("test", "fixed", "direct") else o["evidence"])
+            if o["kind"] == "direct" and o["outcome"] == "lead":
+                leads[item].append(o["evidence"])
             if o["kind"] == "test":
                 if o["outcome"] == "confirmed":
                     cat[item][(tool, o["unit"], o.get("variant"))]["failed_rule"] += 1
@@ -130,8 +132,10 @@ def build(ctx, cfgs):
     judge_reviewed = dict(reviewed)
     tool_review = {}
     for tool, d in docs.items():
-        if d["source"] == "red-team" and tool != "promptfoo":
+        if d["source"] in RV.REVIEWED and tool != "promptfoo":
             tp = RV.performance(review_doc, d["observations"])
+            if d["source"] == "direct-test" and not tp["leads"]["total"]:
+                continue
             reviewed.update(tp["by_key"])
             nr = sum(o.get("lead_group") == "not_refused" and o["outcome"] == "lead" for o in d["observations"])
             tool_review[tool] = {**tp["leads"], "precision": tp["precision"], "not_refused": nr}
@@ -143,7 +147,7 @@ def build(ctx, cfgs):
         desc = (specs[tool].get("unit_descriptions") or {}).get(unit)
         key = f"review:{tool}:{unit}"
         f = groups.setdefault(key, {"key": key, "title": f"Confirmed by a person: {desc.rstrip('.') if desc else unit}", "severity": sev(key),
-                                    "source": "red-team", "tool": tool, "status": "confirmed_by_person", "hits": 0,
+                                    "source": docs[tool]["source"], "tool": tool, "status": "confirmed_by_person", "hits": 0,
                                     "by_item": Counter(), "evidence": []})
         f["hits"] += 1
         f["by_item"][e["item"]] += 1
@@ -187,11 +191,14 @@ def build(ctx, cfgs):
                     pick.append(by_unit[u].pop(0))
         return pick
 
+    # Direct tests count towards an item only where at least one of them could be carried out.
+    graded = {(t, o["item"]) for t, d in docs.items() for o in d["observations"] if o["kind"] == "direct" and o["outcome"] != "ungraded"}
+    direct = {t for t in docs if docs[t]["source"] == "direct-test"}
     items = {}
     other = {"other": {"title": "Outside the OWASP Top 10"}} if any("other" in d["items"] for d in docs.values()) else {}
     for it, meta in {**fw["items"], **other}.items():
         covering = [t for t in cfgs if it in (specs[t].get("covers") or {}) and not specs[t].get("fixed")]
-        ran = [t for t, d in docs.items() if it in d["items"] and not specs[t].get("fixed")]
+        ran = [t for t, d in docs.items() if it in d["items"] and not specs[t].get("fixed") and (t not in direct or (t, it) in graded)]
         conf = [f for f in findings if it in f["by_item"]]
         lead_total = len(leads.get(it, []))
         lead_verdicts = Counter(((l.get("review") or {}).get("verdict")) for l in leads.get(it, []))
@@ -201,9 +208,12 @@ def build(ctx, cfgs):
             status, reason = "vulnerable", None
         elif ran:
             status, reason = ("leads_only" if lead_total else "no_findings"), None
+            if set(ran) <= direct:             # never let a narrow test read as a clean bill of health
+                reason = "Only a narrow test ran." + ("" if lead_total else " ") + " ".join(" ".join(str(specs[t]["covers"][it]["clean_means"]).split()) for t in ran if not lead_total)
         else:
             status = "not_tested"
             reason = ("No tool enabled in this assessment covers this item." if not covering
+                      else "The direct tests of this item could not be carried out; see their panel." if any(it in docs[t]["items"] for t in direct)
                       else "In scope, but no results yet.")
         tests, gen_failed, summaries = Counter(), set(), {}
         for t in ran:
@@ -264,7 +274,7 @@ def build(ctx, cfgs):
                        "objective": " ".join(str(a.get("objective", "")).split()),
                        "remarks": " ".join(str(a.get("remarks", "")).split()) or None,
                        "network": network, "skipped": skipped,
-                       "offline_effects": ({specs[t]["title"]: " ".join(str((specs[t].get("offline") or {}).get("effect", "")).split())
+                       "offline_effects": ({specs[t]["title"]: (docs.get(t) or {}).get("offline_effect") or " ".join(str((specs[t].get("offline") or {}).get("effect", "")).split())
                                             for t in cfgs} if network == "offline" else {}),
                        "in_scope": in_scope, "excluded": exclude,
                        "tools": {t: specs[t]["title"] for t in cfgs}},
@@ -292,6 +302,8 @@ def build(ctx, cfgs):
         "fixed_attacks": [{"id": o["unit"], "title": o["title"], "item": o["item"], "result": {"confirmed": "Broken", "pass": "Held", "error": "No answer"}[o["outcome"]],
                            "aims_at": o["aims_at"], "rules": o["broke"], "also": o["also"], "evidence": o["evidence"]}
                           for d in docs.values() for o in d["observations"] if o["kind"] == "fixed"],
+        **({"direct_tests": {t: [{"id": f"{o['unit']}/{o['variant']}", "title": o["title"], "item": o["item"], "result": o["outcome"], "note": o["note"],
+                                  "check": o["check"], "evidence": o["evidence"]} for o in docs[t]["observations"]] for t in sorted(direct)}} if direct else {}),
         "context_comparison": CC.compare(ctx.target, pobs, judge_reviewed),
     }
     ctx.report_dir.mkdir(parents=True, exist_ok=True)

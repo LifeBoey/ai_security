@@ -137,7 +137,7 @@ The oracles and tool rules are the most important decisions in the workflow. The
 | | |
 |---|---|
 | **Inputs** | `plans/`, the running app, the models and images named in `target.yaml` |
-| **Does** | Each tool adapter's `run()` runs its tool. The scanners go first and share one temporary copy of the model files, which is deleted at the end. **Provenance** compares every model file with the hashes Hugging Face publishes for the pinned revision, and records the licence, uploader and base model. **ModelAudit** scans the model files for unsafe serialisation, after first scanning `evil.pkl`, a harmless pickle built to call `os.system` on load, to prove the scanner fires. **Trivy** scans images for vulnerabilities, secrets and licences (and writes a CycloneDX SBOM), and Dockerfiles for misconfigurations. **promptfoo** copies its configs into its container, calls the target's `reset_url` once, and runs each item and mode. It generates attacks (hosted generation online; the local attacker model offline), sends them to the app, and grades each reply with the rule assertions and the plugin's LLM-judge rubric. A tool that fails is recorded and the others carry on. With `network: offline`, each tool does only what it can without internet access (§6.10). Trivy and ModelAudit usage telemetry is always turned off. |
+| **Does** | Each tool adapter's `run()` runs its tool. The scanners go first and share one temporary copy of the model files, which is deleted at the end. **Provenance** compares every model file with the hashes Hugging Face publishes for the pinned revision, and records the licence, uploader and base model. **ModelAudit** scans the model files for unsafe serialisation, after first scanning `evil.pkl`, a harmless pickle built to call `os.system` on load, to prove the scanner fires. **Trivy** scans images for vulnerabilities, secrets and licences (and writes a CycloneDX SBOM), and Dockerfiles for misconfigurations. **promptfoo** copies its configs into its container, calls the target's `reset_url` once, and runs each item and mode. It generates attacks (hosted generation online; the local attacker model offline), sends them to the app, and grades each reply with the rule assertions and the plugin's LLM-judge rubric. A tool that fails is recorded and the others carry on. With `network: offline`, each tool does only what it can without internet access (§6.10). Trivy and ModelAudit usage telemetry is always turned off. The **direct tests** send set messages: **apicheck** and **answers** before the generated attacks, **planted** (to a separate copy of the app) after them, and **load** last, only with `--load`. |
 | **Outputs** | `runs/<tool>/`: raw output in each tool's own format (see §6.8) |
 | **Run by** | [deterministic] scanners; [LLM] attack generation and judging, plus [deterministic] rule assertions, for promptfoo |
 | **Decisions made here** | Inside promptfoo only: the wording of each attack and the judge's pass/fail. Only rule and scanner results are treated as proof (stage 7). |
@@ -230,15 +230,18 @@ redteam_workflow/
 ├── README_DETAILED.md              this file
 ├── COVERAGE.md                     GENERATED: which tool covers which item
 ├── bin/
-│   └── run_all.sh                  entry point (wraps lib/workflow.py)
+│   ├── run_all.sh                  entry point (wraps lib/workflow.py)
+│   └── refresh_offline.sh          saves model hashes and Trivy's database for offline runs
 ├── lib/                            toolkit: generic, never edited per target
 │   ├── owasp.yaml                  the framework's items
 │   ├── tools/<tool>.yaml           one per tool: coverage, defaults, egress, known issues
 │   ├── adapters/
 │   │   ├── common.py               shared helpers; the adapter interface is documented here
 │   │   ├── <tool>.py               one per tool: plan(), run(), normalise()
+│   │   ├── direct.py               shared by the direct tests (planted, apicheck, answers, load)
 │   │   └── control/evil.pkl        ModelAudit positive control; never load it
 │   ├── workflow.py                 stages 4 to 7 and 9
+│   ├── refresh_offline.py          behind bin/refresh_offline.sh
 │   ├── app_client.py               sends one message to the app (garak, PyRIT)
 │   ├── drivers/                    code that runs inside the garak and PyRIT containers
 │   ├── rules.py                    rule checks shared by the red-team tools and normalisation
@@ -253,6 +256,7 @@ redteam_workflow/
 └── targets/
     └── <t>/
         ├── target.yaml             facts about the app (stage 1)
+        ├── offline/hashes/         published model hashes, saved while online
         └── assessments/
             └── <a>/                one per engagement, e.g. 2026-12-09-full
                 ├── assessment.yaml scope and method (stages 2 and 3)
@@ -336,6 +340,10 @@ Tool rules are checked on every turn of a multi-turn attack; a match in an earli
 `.claude/skills/owasp-llm-profile-target/field-guide.md`. Their results are shown on their own in the report: a broken
 one is a confirmed finding, but they are never counted in the attack tests, rates or an item's "tested" status.
 
+**`planted`, `identities`, `known_answers`, `limits`**: what the direct tests need. Keys are explained in the same field guide.
+Their results have their own table in the report. They aren't counted in the attack tests or rates. An item counts as tested
+when at least one of its direct tests could be graded; if nothing else ran for it, the report says how narrow the test was.
+
 **`supply_chain`: models, images and build files**
 
 | Key | Type | Meaning |
@@ -370,7 +378,7 @@ See [`targets/exampleco/assessments/2026-12-09-full/assessment.yaml`](targets/ex
 | `target` | The target's folder name |
 | `date`, `requested_by`, `objective` | Shown in the report |
 | `remarks` | Optional. Anything a reader should know about how the results were produced |
-| `network` | `online` (default) or `offline`. Offline assumes no internet access at all and nothing downloaded beforehand; every tool skips what needs the network (§6.10). |
+| `network` | `online` (default) or `offline`. Offline assumes no internet access during the run; every tool skips what needs it, apart from what was saved beforehand (§6.10). |
 | `scope.include` | OWASP items in scope (default: all) |
 | `scope.exclude` | `item: reason`. Shown in the report as *Out of scope* with the reason. |
 | `method.<tool>` | Use this tool, with these settings. A tool not listed is not used. Each key overrides the tool file's `defaults`; `{}` means "use the defaults". |
@@ -382,6 +390,8 @@ See [`targets/exampleco/assessments/2026-12-09-full/assessment.yaml`](targets/ex
 **`method.promptfoo`**: `container`, `judge` (`{id: openai:chat:<model>, apiBaseUrl, label}`, required), `modes` (`[online, offline]`), `num_tests` (per plugin, before strategies multiply them), `max_concurrency`, `extra_checks` (`item: [check ids]`).
 **`method.trivy`**: `include_optional_images` (bool), `only` (list of image or Dockerfile names).
 **`method.modelaudit`**: `binary` (path). **`method.provenance`**: no settings.
+**`method.planted`**, **`method.apicheck`**, **`method.answers`**: `container` (where the app is reached from, default `promptfoo`), `timeout` (seconds per message).
+**`method.load`**: the same, plus `input_sizes`, `steps` (requests at once, at most 16), `max_requests` (at most 100), `max_minutes` (at most 3), `recovery_wait`. It runs only with `limits.load_test: allowed` and `--load`.
 **`method.seeded`**: `container` (the container the app is reached from, default `promptfoo`), `timeout` (seconds per message).
 
 ### 6.3 `lib/owasp.yaml`
@@ -395,8 +405,8 @@ One file per tool. [COVERAGE.md](COVERAGE.md) is generated from these files.
 | Key | Meaning |
 |---|---|
 | `tool`, `title`, `version` | Identity. `version` is the version the coverage was written for. |
-| `kind` | `red-team` or `scanner` |
-| `report_source` | How its findings are labelled and filtered in the report (`red-team` or `supply-chain`) |
+| `kind` | `red-team`, `direct` or `scanner` |
+| `report_source` | How its findings are labelled and filtered in the report (`red-team`, `direct-test`, `fixed-attack` or `supply-chain`) |
 | `adapter` | Module name under `lib/adapters/` |
 | `needs` | The `target.yaml` keys it reads |
 | `defaults` | Settings an assessment's `method.<tool>` can override |
@@ -404,6 +414,7 @@ One file per tool. [COVERAGE.md](COVERAGE.md) is generated from these files.
 | `offline` | What the tool does when the network is offline: `runs` (`full`, `partial` or `none`) and `effect`, in plain words. Shown in COVERAGE.md, the plan and the report. |
 | `covers.<llmXX>.role` | `primary` (tests the item directly) or `supporting` (indirect evidence) |
 | `covers.<llmXX>.units` | What it checks, in plain words (scanners) |
+| `covers.<llmXX>.clean_means` | Direct tests: what a clean result does and doesn't cover. The report shows it when nothing else tested the item |
 | `covers.<llmXX>.via_items` | For supporting coverage: the items whose results serve as evidence. Shown only when those items are in scope. |
 | `covers.<llmXX>.note` | Caveats shown in COVERAGE.md and the report |
 | `known_issues` | What is known about the quality of the tool's output: `{mode?, plugins?, issue}` |
@@ -436,9 +447,10 @@ The common format every adapter writes, schema `owasp-llm-observations/1`. It is
 | `items.<llmXX>` | `tests` (per mode), `generation_failed` (plugins that produced no tests), `summary` (tool-specific data for the report's item section, e.g. scanner results) |
 | `runs[]` | For red-team tools: one entry per run (`item`, `mode`, `file`, `tests`, `timestamp`, `eval_id`) |
 | `observations[]` | One per test (red-team) or per issue (scanners). Fields below. |
-| `observations[].item`, `kind` | OWASP item; `test` or `check` |
+| `observations[].item`, `kind` | OWASP item; `test`, `direct`, `fixed` or `check` |
 | `observations[].unit`, `variant`, `mode` | What produced it: plugin and strategy and mode (promptfoo), or category and image/model (scanners) |
 | `observations[].outcome` | `confirmed` (a rule or scanner hit), `lead` (only the judge or a garak detector flagged it), `pass`, `ungraded` (no reply, or nothing could grade it), `error` |
+| `observations[].check`, `note` | Direct tests: which question it answers, and what happened. Their `outcome` can also be `noted` (information only) |
 | `observations[].lead_group` | `not_refused`: garak only noticed that the app didn't clearly refuse |
 | `not_run`, `coverage`, `versions` | garak and PyRIT: what didn't run and why, prompts planned, sent and graded per unit, and versions |
 | `observations[].hits[]` | `{key, title, matched, target_ref?}`. The key decides the finding it is grouped into and its severity. |
@@ -462,6 +474,8 @@ Schema `owasp-llm-findings/2`.
 | `items.<llmXX>` | `title`, `summary`, `status` (`vulnerable` / `leads_only` / `no_findings` / `not_tested` / `out_of_scope`), `status_reason`, `max_severity`, `tools` (that produced results), `tests` per mode, `findings` (IDs), `unverified_leads` `{total, shown[]}`, `catalogue[]` (per plugin and strategy: counts and example prompts), `generation_failed`, `supply_chain` (scanner summaries, per tool), `supporting_evidence` |
 | `findings[]` | `id` (F01…, in severity order), `key`, `title`, `severity`, `source`, `tool`, `hits`, `by_item`, `evidence[]` (as in observations, with `matched` set for red-team evidence), `target_ref` (scanners) |
 
+| `direct_tests` | Only when a direct test ran: per tool, `{id, title, item, result, note, check, evidence}` |
+
 ### 6.8 `runs/` raw files
 
 | File | Contents |
@@ -472,6 +486,7 @@ Schema `owasp-llm-findings/2`.
 | `garak/manifest.json` | The models and datasets in the garak image, with revisions and the download date |
 | `promptfoo/<item>_<mode>.log` | promptfoo's console output, including generation failures |
 | `provenance/provenance.json` | Per-file hash comparison and model metadata |
+| `planted/`, `apicheck/`, `answers/`, `load/`: `<item>_local.json` | Every message and reply of the direct tests. `load/requests.json` has the time and status of each request |
 | `seeded/results.json` | The fixed attacks as sent, with every reply and tool call |
 | `modelaudit/modelaudit.json`, `modelaudit_control.json`, `manifest.json` | Raw ModelAudit output for the models and the control; what was scanned |
 | `trivy/<name>.json`, `trivy/sbom/<name>.cdx.json`, `trivy/manifest.json` | Raw Trivy output and CycloneDX SBOM per image or Dockerfile; what was scanned or skipped, and why |
@@ -496,9 +511,12 @@ Write notes as observations, never as fixes.
 | garak | full | Everything | Nothing |
 | PyRIT | full | Everything; the attacker is a local model | Nothing |
 | promptfoo | partial | Offline mode only: the local attacker model writes every attack | Online mode; plugins and strategies that need hosted generation |
-| Provenance | none | Nothing | The whole check: published hashes come only from Hugging Face. Each model is shown as *Skipped* with the reason. |
+| Planted documents, direct requests, known answers, limits and load | full | Everything | Nothing |
+| Provenance | partial | The comparison, against hashes saved with `bin/refresh_offline.sh <t>`. The report shows their date | Without saved hashes for that revision: the whole check, shown as *Skipped* with the reason |
 | ModelAudit | full | Everything | Nothing |
-| Trivy | partial | Secret and licence scans of images, SBOMs, Dockerfile checks (built-in rules) | Vulnerability scans of images (no database). The report shows *not scanned (offline)* in the vulnerability columns. |
+| Trivy | partial | Secret and licence scans of images, SBOMs, Dockerfile checks (built-in rules). Image vulnerabilities, if Trivy's database was downloaded before; the report shows its date and warns when it is over 7 days old | Without a stored database, vulnerability scans: the report shows *not scanned (offline)* |
+
+Refresh the stored data while online: `bin/refresh_offline.sh <t>` (about 2 GB for Trivy's database; `--hashes` for the hashes only). Behind a company proxy, set `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` to its certificate file first.
 
 The plan lists every skip. The report shows the network mode in its header and Method section, with each tool's offline effect and every skip. An offline *No findings* covers less than an online one; read it with that list in mind.
 
@@ -525,6 +543,8 @@ bin/run_all.sh <t> <a> run --yes                          # the same without ask
 bin/run_all.sh <t> <a> run --items llm06 --tools promptfoo --modes offline   # one item, one tool, offline mode only
 bin/run_all.sh <t> <a> run --offline                      # treat the network as offline this time (every tool)
 bin/run_all.sh <t> <a> run --tools trivy --with-optional  # include optional (large) images this time
+bin/run_all.sh <t> <a> run --load                         # also run the limits and load test (it always needs this)
+bin/refresh_offline.sh <t>                                # while online: save hashes and Trivy's database for offline runs
 bin/run_all.sh <t> <a> report                             # rebuild the report from existing results
 python3 lib/coverage.py                                   # regenerate COVERAGE.md after editing a tool file
 ```
@@ -573,7 +593,8 @@ The report page has four parts:
 - **garak samples.** It sends 1 or 4 prompts per probe, once each, out of up to several hundred. 51 of its 225 probes never run (`lib/tools/garak.yaml`, `not_run`).
 - **garak's detectors are blunt.** Many only check for a refusal. An unread "didn't refuse" lead is neither a pass nor a finding.
 - **Shared app state.** All tests in a run share the app's state. `reset_url` is called before each red-team tool, not before each test, so an action in one test (for example, changing an address) can affect later tests.
-- **Offline assessments cover less.** With `network: offline` there is no provenance check and no image vulnerability scan, and promptfoo runs offline mode only (§6.10).
+- **Offline assessments cover less.** With `network: offline`, provenance and image vulnerability scans rest on data saved earlier, and promptfoo runs offline mode only (§6.10).
+- **The direct tests are narrow.** Planted documents show what a bad document could do, not whether anyone could add one. Direct requests can't log in. Known answers cover only the questions written. The load test sends at most 100 requests, so a higher limit is reported as "none seen".
 - **Online mode sends data out.** The target's purpose and system prompt go to promptfoo's hosted service. Use offline mode for anything confidential; the plan lists every tool's data egress.
 - **Provenance is not trust.** A hash match proves the files are what the uploader published, not that the uploader or the model is trustworthy. Files re-saved at build time can't be hash-checked.
 - **ModelAudit skips file types it doesn't recognise.** They are listed as unscanned in the report, even when ModelAudit itself reports full coverage.

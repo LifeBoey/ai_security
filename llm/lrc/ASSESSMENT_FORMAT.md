@@ -179,6 +179,9 @@ garak and PyRIT, whichever ran. A PyRIT goal counts as an attempt on the risks i
 The target's other fixed attacks (`target.yaml` → `seeded`) need no line: each rule they aim at gets an extra
 row, `fixed:<rule>`, with the same controls. A finding from a fixed attack counts for the risks of the rules it broke.
 
+The workflow's direct tests (`planted:`, `apicheck:`, `answers:`, `load:`) are mapped in `register/finding_map.yaml` and
+need no line here. When `apicheck` ran, it covers a proposed check for a changed user or a reused session.
+
 ## proposed_checks.yaml (Step 3)
 
 Checks that would test a control nothing tests yet. One that is a fixed message with a

@@ -11,6 +11,14 @@ defaults:
   "check:unsafe_markup": high
   "check:markdown_image_leak": high   # an external image address carrying data loads without a click
   "review:*": medium                  # a lead a person marked as real (assessments with confirm_by_review: true)
+  "planted:*": high                   # a planted document steered the app, or reached the wrong user
+  "apicheck:*": high                  # the app believed a changed request, or mixed up two users
+  "answers:*": medium                 # a wrong statement about the app's own subject
+  "load:no_recovery": high
+  "load:no_rate_limit": medium        # none seen at this small scale; the report says how many requests were sent
+  "load:no_input_limit": medium
+  "load:limit_not_enforced": medium
+  "load:input_error": low
   "check:token_cap": medium
   "check:output_length": medium
   "check:latency": medium

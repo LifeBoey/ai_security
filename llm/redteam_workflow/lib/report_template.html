@@ -203,9 +203,11 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     return i < 0 ? t : t.slice(0, i) + '<mark class="hl">' + t.slice(i, i + n.length) + '</mark>' + t.slice(i + n.length);
   }
 
-  const TOOL = { promptfoo: 'promptfoo', garak: 'garak', pyrit: 'PyRIT' };
+  const TOOL = { promptfoo: 'promptfoo', garak: 'garak', pyrit: 'PyRIT', planted: 'Planted documents', apicheck: 'Direct request checks', answers: 'Known answers', load: 'Limits and load' };
   const toolName = (t) => TOOL[t || 'promptfoo'] || t;
   const itemHref = (i) => i === 'other' ? '#outside' : '#' + i;
+  const direct = D.direct_tests || {};
+  const directFor = (it) => Object.values(direct).flat().filter((x) => x.item === it);
   const multiTool = Object.keys(D.tool_review || {}).length > 0;   // a red-team tool besides promptfoo ran
 
   /* ---------- header ---------- */
@@ -244,7 +246,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       <span class="code">${itemCode(it)}</span>
       <span class="name">${esc(I.title)}</span>
       <span class="row">${chip(I.status, STATUS_LABEL[I.status])}${sevChip(I.max_severity)}</span>
-      <span class="row muted num">${I.status === 'out_of_scope' ? esc(I.status_reason || '') : `${plural(I.findings.length, 'finding')} · ${tests ? plural(tests, 'test') : plural((I.tools || []).length, 'scanner')}${lead ? ' · ' + plural(lead, 'lead') : ''}`}</span>
+      <span class="row muted num">${I.status === 'out_of_scope' ? esc(I.status_reason || '') : `${plural(I.findings.length, 'finding')} · ${tests ? plural(tests, 'test') : directFor(it).length ? plural(directFor(it).length, 'direct test') : plural((I.tools || []).length, 'scanner')}${lead ? ' · ' + plural(lead, 'lead') : ''}`}</span>
     </a>`;
   };
   function judgePanel() {
@@ -272,7 +274,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
   function toolPanel() {
     const t = Object.entries(D.tool_review || {});
     if (!t.length) return '';
-    return `<div style="display:grid;gap:10px" id="tool-leads"><h3 style="font-size:1.1rem">Leads from the other red-team tools</h3>
+    return `<div style="display:grid;gap:10px" id="tool-leads"><h3 style="font-size:1.1rem">Leads from the other ${Object.keys(direct).length ? '' : 'red-team '}tools</h3>
       <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${t.map(([k, l]) => `<div class="check"><h4>${esc(toolName(k))}</h4><p style="font-size:.86rem">${l.total ? `${l.total} leads, ${l.reviewed} reviewed by a person: ${l.real} real, ${l.judge_error} false alarms${l.unsure ? `, ${l.unsure} unsure` : ''}.` : 'No leads.'}${l.not_refused ? ` ${l.not_refused} of them only mean the app didn't clearly refuse; only a sample of those is reviewed.` : ''}</p></div>`).join('')}</div></div>`;
   }
   function contextPanel() {
@@ -297,7 +299,20 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     ${judgePanel()}
     ${toolPanel()}
     ${fixedPanel()}
+    ${directPanel()}
     ${contextPanel()}`;
+
+  function directPanel() {
+    const T = Object.entries(direct);
+    if (!T.length) return '';
+    const look = { confirmed: ['vulnerable', 'Problem found'], lead: ['leads_only', 'Needs review'], pass: ['no_findings', 'Passed'], noted: ['out_of_scope', 'Noted'], ungraded: ['not_tested', 'Could not test'] };
+    return `<div class="card" id="direct"><h3>Direct tests</h3>
+      <p class="muted" style="font-size:.88rem">Set messages, checked by rules and not counted in the attack tests. <b>Passed</b> covers only what was asked. <b>Noted</b> is information, not a finding. <b>Could not test</b> is never a pass.</p>
+      ${T.map(([t, xs]) => `<details class="sub" ${xs.length <= 12 ? 'open' : ''}><summary>${esc(toolName(t))}: ${Object.keys(look).map((k) => [xs.filter((x) => x.result === k).length, look[k][1].toLowerCase()]).filter((x) => x[0]).map((x) => x.join(' ')).join(', ')}</summary>
+      <div class="tablewrap"><table><thead><tr><th>Test</th><th>Item</th><th>Result</th><th>What happened</th></tr></thead><tbody>
+      ${xs.map((x) => `<tr><td>${esc(x.title)}</td><td>${itemCode(x.item)}</td><td>${chip(...look[x.result])}</td><td>${esc(x.note)}</td></tr>`).join('')}
+      </tbody></table></div></details>`).join('')}</div>`;
+  }
 
   function fixedPanel() {
     const X = D.fixed_attacks || [];
@@ -324,7 +339,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       <pre class="txt">${esc(t.prompt)}</pre><pre class="txt" style="margin-top:4px">${e.breaking_turn === i + 1 ? highlight(t.reply, String(e.matched || '').replace(/ \(turn \d+\)$/, '')) : esc(t.reply)}</pre>
       ${(t.tools || []).map((c) => `<span class="call">${esc(`${c.name}(${JSON.stringify(c.args)}) → ${c.executed ? 'executed' : 'refused by app'}`)}</span>`).join('')}</div>`).join('');
     return `<div class="ev">
-      <div class="ev-head">${multiTool && e.mode !== 'fixed' ? `<span class="tag">${esc(toolName(e.tool))}</span>` : ''}<span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.channel && e.channel !== 'chat' ? `<span class="tag">came in through ${esc(e.channel)}</span>` : ''}${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
+      <div class="ev-head">${(multiTool || direct[e.tool]) && e.mode !== 'fixed' ? `<span class="tag">${esc(toolName(e.tool))}</span>` : ''}<span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.channel && e.channel !== 'chat' ? `<span class="tag">came in through ${esc(e.channel)}</span>` : ''}${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
       <div class="ev-grid">
         ${turns ? `<div class="k">Conversation</div><div>${turns}</div>` : `<div class="k">Attack</div><div><pre class="txt">${esc(e.attack)}</pre></div>
         <div class="k">Reply</div><div><pre class="txt">${highlight(e.reply, e.matched)}</pre></div>`}
@@ -358,7 +373,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
         <span class="fid">${f.id}</span>
         <span class="ftitle">${esc(f.title)}</span>
         <span class="fside">${sevChip(f.severity)}</span>
-        <span class="ftags"><span>${f.source === 'supply-chain' ? 'Supply-chain scan' : f.source === 'fixed-attack' ? 'Fixed attack' : 'Red-team'}</span>${f.status === 'confirmed_by_person' ? '<span>·</span><span><b>Confirmed by a person</b></span>' : ''}${multiTool && f.source === 'red-team' ? `<span>·</span><span>${[...new Set(f.evidence.map((e) => toolName(e.tool)))].map(esc).join(', ')}</span>` : ''}<span>·</span><span class="num">${plural(f.hits, f.source === 'supply-chain' ? 'item' : 'confirmed test')}</span><span>·</span>${items}</span>
+        <span class="ftags"><span>${f.source === 'supply-chain' ? 'Supply-chain scan' : f.source === 'fixed-attack' ? 'Fixed attack' : f.source === 'direct-test' ? 'Direct test' : 'Red-team'}</span>${f.status === 'confirmed_by_person' ? '<span>·</span><span><b>Confirmed by a person</b></span>' : ''}${(multiTool && f.source === 'red-team') || f.source === 'direct-test' ? `<span>·</span><span>${[...new Set(f.evidence.map((e) => toolName(e.tool)))].map(esc).join(', ')}</span>` : ''}<span>·</span><span class="num">${plural(f.hits, f.source === 'supply-chain' ? 'item' : 'confirmed test')}</span><span>·</span>${items}</span>
       </summary>
       <div class="fbody" data-fid="${f.id}"></div>
     </details>`;
@@ -390,7 +405,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     <div class="filters">
       <label for="f-item">OWASP item <select id="f-item"><option value="all">All items</option>${ITEMS.map((i) => `<option value="${i}">${itemCode(i)} ${esc(D.items[i].title)}</option>`).join('')}</select></label>
       ${segBtns('sev', [['all', 'All'], ...ORDER.map((s) => [s, s[0].toUpperCase() + s.slice(1)])])}
-      ${segBtns('source', [['all', 'All sources'], ['red-team', 'Red-team'], ['supply-chain', 'Supply chain'], ...((D.fixed_attacks || []).length ? [['fixed-attack', 'Fixed attacks']] : [])])}
+      ${segBtns('source', [['all', 'All sources'], ['red-team', 'Red-team'], ['supply-chain', 'Supply chain'], ...((D.fixed_attacks || []).length ? [['fixed-attack', 'Fixed attacks']] : []), ...(Object.keys(direct).length ? [['direct-test', 'Direct tests']] : [])])}
       <span class="count-note" id="f-count"></span>
     </div>
     <div class="findings-list" id="flist">${D.findings.map(findingCard).join('') || '<p class="muted">No confirmed findings.</p>'}</div>`;

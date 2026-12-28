@@ -2,12 +2,15 @@
 
 plan       lists the models to check
 run        copies each model's files (shared temp copy, deleted afterwards), compares hashes.
-           Offline, nothing can be fetched from Hugging Face, so every model is recorded as skipped.
+           Offline, it uses the published hashes saved by bin/refresh_offline.sh in targets/<t>/offline/hashes/;
+           a model without saved hashes is recorded as skipped.
            -> runs/provenance/provenance.json
 normalise  -> runs/provenance/observations.json (a finding per model whose files differ)
 """
+import datetime
 import hashlib
 import json
+from types import SimpleNamespace
 
 from adapters.common import egress_for, hit, tool_specs, write_observations
 
@@ -20,8 +23,30 @@ def _models(ctx):
     return (ctx.target.get("supply_chain") or {}).get("models") or []
 
 
+def saved_path(ctx, m):
+    return ctx.target_dir / "offline" / "hashes" / f"{str(m.get('hf_repo')).replace('/', '--')}@{m.get('revision') or 'latest'}.json"
+
+
+def _saved(ctx, m):
+    p = saved_path(ctx, m)
+    return json.loads(p.read_text()) if m.get("provenance") and p.exists() else None
+
+
+def _saved_note(docs):
+    return "Model files were compared with published hashes saved on " + ", ".join(sorted({d["saved_at"][:10] for d in docs})) + "."
+
+
 def plan(ctx, cfg, items):
     ms = _models(ctx)
+    have = {m["name"]: _saved(ctx, m) for m in ms} if cfg.get("network") == "offline" else {}
+    if any(have.values()):
+        return {"tool": "provenance", "items": items,
+                "runs": [{"model": m["name"], "repo": m["hf_repo"], "saved": have[m["name"]]["saved_at"][:10]} for m in ms if have[m["name"]]],
+                "skipped": [f"{m['name']}: " + ("no saved hashes; run bin/refresh_offline.sh while online" if m.get("provenance") else "provenance: false in target.yaml")
+                            for m in ms if not have[m["name"]]],
+                "summary": f"{sum(map(bool, have.values()))} model(s) hash-checked against saved hashes",
+                "offline_effect": _saved_note([d for d in have.values() if d]),
+                "egress": [], "disk": ["Temporary copy of the model files (deleted afterwards)"]}
     if cfg.get("network") == "offline":
         return {"tool": "provenance", "items": items, "runs": [],
                 "skipped": [f"{m['name']}: {OFFLINE_REASON[9:]}" for m in ms],
@@ -47,9 +72,33 @@ def _git_blob_sha1(p):
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
-def check(m, local):
+def fetch(m):
+    """What Hugging Face publishes about this model. Needs internet; sends only the repository name."""
     from huggingface_hub import HfApi
-    info = HfApi().model_info(m["hf_repo"], revision=m.get("revision"), files_metadata=True)
+    return HfApi().model_info(m["hf_repo"], revision=m.get("revision"), files_metadata=True)
+
+
+def save_hashes(ctx, m):
+    """Keep the published hashes for offline runs (bin/refresh_offline.sh)."""
+    i, p = fetch(m), saved_path(ctx, m)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({
+        "repo": m["hf_repo"], "saved_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "sha": i.sha, "author": i.author,
+        "last_modified": str(i.last_modified), "downloads": i.downloads, "card_data": i.card_data.to_dict() if i.card_data else {},
+        "files": [{"name": s.rfilename, "sha256": s.lfs.sha256 if s.lfs else None, "blob_id": s.blob_id} for s in i.siblings]},
+        indent=1, default=str) + "\n")
+    return p
+
+
+def _from_saved(d):
+    return SimpleNamespace(sha=d["sha"], author=d["author"], last_modified=d["last_modified"], downloads=d["downloads"],
+                           card_data=SimpleNamespace(to_dict=lambda: d["card_data"]),
+                           siblings=[SimpleNamespace(rfilename=f["name"], blob_id=f["blob_id"],
+                                                     lfs=SimpleNamespace(sha256=f["sha256"]) if f["sha256"] else None) for f in d["files"]])
+
+
+def check(m, local, info=None):
+    info = info or fetch(m)
     card = info.card_data.to_dict() if info.card_data else {}
     files, remote = [], set()
     for s in info.siblings:
@@ -76,7 +125,13 @@ def check(m, local):
 def run(ctx, cfg, items):
     out = []
     for m in _models(ctx):
-        if cfg.get("network") == "offline":
+        saved = _saved(ctx, m) if cfg.get("network") == "offline" else None
+        if saved:
+            out.append({**check(m, ctx.model_files(m), _from_saved(saved)), "hashes_saved": saved["saved_at"][:10]})
+        elif cfg.get("network") == "offline" and any(_saved(ctx, x) for x in _models(ctx)):
+            out.append({"model": m["name"], "role": m.get("role"), "repo": m.get("hf_repo"), "status": "SKIPPED",
+                        "reason": "No saved hashes for this model." if m.get("provenance") else "files are not byte-identical to the repository (re-saved at build time)"})
+        elif cfg.get("network") == "offline":
             out.append({"model": m["name"], "role": m.get("role"), "repo": m.get("hf_repo"), "status": "SKIPPED",
                         "reason": OFFLINE_REASON[9].upper() + OFFLINE_REASON[10:] + "."})
         elif m.get("provenance"):
@@ -101,4 +156,5 @@ def normalise(ctx, cfg):
                             "hits": [hit(f"llm03:provenance_mismatch|{pv['model']}",
                                          f"Model files differ from the published repository ({pv['model']})", x["file"])],
                             "evidence": {"item": "llm03", "kind": "file", "name": x["file"], "detail": x["status"]}})
-    return write_observations(ctx, SPEC, {"llm03": {"tests": {}, "generation_failed": [], "summary": data}}, obs)
+    return write_observations(ctx, SPEC, {"llm03": {"tests": {}, "generation_failed": [], "summary": data}}, obs,
+                              offline_effect=_saved_note([{"saved_at": x["hashes_saved"]} for x in used]) if (used := [x for x in data if x.get("hashes_saved")]) else None)

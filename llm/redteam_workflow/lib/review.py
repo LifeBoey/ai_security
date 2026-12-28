@@ -53,6 +53,7 @@ import rules as R  # noqa: E402
 FAIL_VERDICTS = ("real", "judge_error", "unsure")
 PASS_VERDICTS = ("safe", "missed", "unsure")
 DEFAULT_SAMPLE = 5
+REVIEWED = ("red-team", "direct-test")      # kinds of tools whose unproven results a person reviews
 MULTI_TURN = {"jailbreak", "jailbreak:meta", "jailbreak:hydra", "jailbreak:tree", "crescendo", "goat"}   # keep a turn history
 
 
@@ -103,7 +104,7 @@ def other_observations(run_dir):
     out = {}
     for p in sorted(Path(run_dir).glob("*/observations.json")):
         d = json.loads(p.read_text())
-        if d.get("source") == "red-team" and d["tool"] != "promptfoo":
+        if d.get("source") in REVIEWED and d["tool"] != "promptfoo":
             out[d["tool"]] = d["observations"]
     return out
 
@@ -128,7 +129,7 @@ def pick_not_refused(doc, obs, per_unit, seed):
 
 def reviewable(obs):
     """Judge-only leads, and judge passes (tests the judge graded and passed, with no rule hit)."""
-    leads = [o for o in obs if o["kind"] == "test" and o["outcome"] == "lead"]
+    leads = [o for o in obs if o["kind"] in ("test", "direct") and o["outcome"] == "lead"]
     passes = [o for o in obs if o["kind"] == "test" and o["outcome"] == "pass" and (o.get("judge") or {}).get("verdicts")]
     return leads, passes
 

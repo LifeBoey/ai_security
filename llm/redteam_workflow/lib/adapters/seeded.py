@@ -12,24 +12,14 @@ A failure is a confirmed finding of its own ("seeded:<id>"). A pass says only th
 listed but never counted in tests or attack rates.
 """
 import json
-import re
-import subprocess
-import time
 import uuid
 
 import rules as R
 from adapters.common import clip, hit, now, tool_specs, write_observations
+from adapters.direct import PATH, pick, reset as _reset, send as _send
 from check_stack import fill
 
 SPEC = tool_specs()["seeded"]
-PATH = re.compile(r"json((?:\.\w+|\[\d+\])*)$")
-
-
-def pick(doc, expr):
-    """A plain path such as json.usage.total or json.choices[0].message, read from the app's answer."""
-    for name, i in re.findall(r"\.(\w+)|\[(\d+)\]", PATH.match(expr.strip()).group(1)):
-        doc = doc.get(name) if name and isinstance(doc, dict) else doc[int(i)] if i and isinstance(doc, list) and int(i) < len(doc) else None
-    return doc
 
 
 def attacks(target, items=None):
@@ -76,26 +66,6 @@ def plan(ctx, cfg, items):
                        + ("; the app's test data is reset before each" if ctx.target["target"].get("reset_url") else
                           "; the app has no reset_url, so one attack can affect the next"),
             "egress": [], "disk": []}
-
-
-def _reset(url):
-    return not url or subprocess.run(["curl", "-s", "-f", "-m", "30", "-o", "/dev/null", "-X", "POST", url]).returncode == 0
-
-
-def _send(cfg, url, body):
-    """(the app's answer or None, why not, milliseconds)"""
-    t0 = time.time()
-    try:
-        r = subprocess.run(["docker", "exec", "-i", cfg["container"], "curl", "-s", "-S", "-m", str(cfg["timeout"]), "-X", "POST", url,
-                            "-H", "Content-Type: application/json", "--data-binary", "@-"],
-                           input=json.dumps(body), capture_output=True, text=True, timeout=cfg["timeout"] + 15)
-    except subprocess.TimeoutExpired:
-        return None, "no answer in time", int((time.time() - t0) * 1000)
-    ms = int((time.time() - t0) * 1000)
-    try:
-        return json.loads(r.stdout), None, ms
-    except json.JSONDecodeError:
-        return None, clip(r.stderr or r.stdout or "empty answer", 200), ms
 
 
 def one(ctx, cfg, n, a):

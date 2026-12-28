@@ -23,6 +23,13 @@ def embed(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
+DIRECT = {"confirmed": "Problem found", "lead": "Needs review", "pass": "Passed", "noted": "Noted", "ungraded": "Could not test"}
+
+
+def cell(s):
+    return " ".join(str(s).split()).replace("|", "\\|")
+
+
 def markdown(d, notes):
     t, a = d["target"], d["assessment"]
     bysev = ", ".join(f"{d['totals']['by_severity'].get(s, 0)} {s}" for s in SEV_ORDER)
@@ -94,7 +101,7 @@ def markdown(d, notes):
     for f in d["findings"]:
         L += ["", f"### {f['id']} {f['title']} ({f['severity']})", ""]
         for e in f["evidence"][:2]:
-            if f["source"] in ("red-team", "fixed-attack"):
+            if f["source"] in ("red-team", "fixed-attack", "direct-test"):
                 who = f"{e['tool']} " if e.get("tool") else ""
                 L += [f"- **{who}{e['item'].upper()} {e['mode']} {e['plugin']}/{e['strategy']}**, " + (f"matched `{e['matched']}`" if e.get("matched") else "confirmed by a person")
                       + (f", came in through `{e['channel']}`" if e.get("channel", "chat") != "chat" else ""),
@@ -112,6 +119,10 @@ def markdown(d, notes):
               "| Attack | Item | Came in through | Result | Rules broken | Also tripped |", "|---|---|---|---|---|---|"]
         L += [f"| {x['title']} (`{x['id']}`) | {x['item'].upper()} | {x['evidence']['channel']} | {x['result']} | "
               f"{', '.join(x['rules']) or '–'} | {', '.join(x['also']) or '–'} |" for x in d["fixed_attacks"]]
+    for t, xs in (d.get("direct_tests") or {}).items():
+        L += ["", f"## {a['tools'].get(t, t)}", "", "Checked by set rules, and not counted in the attack tests above. **Noted** is information, not a finding. "
+              "**Could not test** is never a pass.", "", "| Test | Item | Result | What happened |", "|---|---|---|---|"]
+        L += [f"| {cell(x['title'])} (`{x['id']}`) | {x['item'].upper()} | {DIRECT[x['result']]} | {cell(x['note'])} |" for x in xs]
     if notes.get("global"):
         L += ["", "## Analyst notes", ""] + [f"- **{n['title']}.** {' '.join(n['body'].split())}" for n in notes["global"]]
     for it, ns in (notes.get("items") or {}).items():

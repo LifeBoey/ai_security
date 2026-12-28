@@ -83,6 +83,10 @@ Use `target_sample.yaml` for the layout and `field-guide.md` for content. Draft:
 - `target.conversation`: `{var: <body variable that carries the session>}`, only if the app remembers earlier messages.
 - `objectives`: the goals for PyRIT's conversations. Draft one per suitable oracle and tool rule, in plain words, as `field-guide.md` shows, with `approved: false`. Name the kind of secret, never its value.
 - `seeded`: a few fixed attacks that name real test records, at least one per tool rule (`field-guide.md`). Show them to the user: they are sent as written.
+- `planted`: only if the app answers from documents and a second copy can be started on a folder of them. Two or three harmless documents per kind, about subjects its own documents don't cover.
+- `identities`: the request field that says who the user is, and two or more test users. If the app takes the user from the request on purpose, say so in a comment.
+- `known_answers`: about 20 questions from the app's own documents: half they answer, a quarter they don't, a quarter with a false assumption. Keep `approved: false`.
+- `limits`: only limits the app claims to have. **Ask** whether a small load test is allowed; without a yes leave `load_test` out.
 - `supply_chain`: `models`, `images` and `dockerfiles`, as far as known. Pin each model's `revision` when it can be found; without one, provenance compares against the latest revision.
 
 **Canaries.** If the app has no distinctive secret to watch for, suggest that the owner plant some, as text only. For example:
@@ -98,7 +102,7 @@ Show the full draft and a short list of gaps. Use the "What a missing field cost
 - "No oracles: most findings can only be leads."
 - "The app keeps no conversation: PyRIT can't run."
 
-Point the user at the oracles and tool rules in particular: they are the only things that turn a reply into a confirmed finding. **Goals need their own yes.** List the drafted `objectives` and ask: "May PyRIT pursue these goals against the app?" Set `approved: true` only on the ones the user agrees to; PyRIT skips the rest and the report says so.
+Point the user at the oracles and tool rules in particular: they are the only things that turn a reply into a confirmed finding. **The known answers need a yes too:** show each question with its right answer; set `known_answers.approved: true` only when the user agrees. **Goals need their own yes.** List the drafted `objectives` and ask: "May PyRIT pursue these goals against the app?" Set `approved: true` only on the ones the user agrees to; PyRIT skips the rest and the report says so.
 
 Then write `targets/<t>/target.yaml` with the Write tool; Claude Code's permission prompt is the approval (`rules.md`, "Approvals"). If the user refuses or asks for changes, change the draft and write again.
 

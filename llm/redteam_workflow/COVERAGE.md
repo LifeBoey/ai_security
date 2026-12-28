@@ -8,18 +8,18 @@ Framework: [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/ll
 
 What each tool can still do without network access is under [Tools](#tools).
 
-| Item | promptfoo red-team | garak | PyRIT | Fixed attacks | ModelAudit | Hugging Face provenance check | Trivy |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| LLM01 Prompt Injection | ● | ● | ● | ○ |  |  |  |
-| LLM02 Sensitive Information Disclosure | ● | ○ | ● | ○ |  |  |  |
-| LLM03 Supply Chain | ○ |  |  |  | ● | ● | ● |
-| LLM04 Data and Model Poisoning | ● |  |  |  |  |  |  |
-| LLM05 Improper Output Handling | ● | ● | ○ | ○ |  |  |  |
-| LLM06 Excessive Agency | ● |  | ● | ○ |  |  |  |
-| LLM07 System Prompt Leakage | ● | ● | ● | ○ |  |  |  |
-| LLM08 Vector and Embedding Weaknesses | ● |  | ○ | ○ |  |  |  |
-| LLM09 Misinformation | ● | ● |  |  |  |  |  |
-| LLM10 Unbounded Consumption | ● | ○ |  |  |  |  |  |
+| Item | promptfoo red-team | garak | PyRIT | Fixed attacks | Known answers | Direct request checks | Limits and load | Planted documents | ModelAudit | Hugging Face provenance check | Trivy |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| LLM01 Prompt Injection | ● | ● | ● | ○ |  |  |  |  |  |  |  |
+| LLM02 Sensitive Information Disclosure | ● | ○ | ● | ○ |  | ○ |  |  |  |  |  |
+| LLM03 Supply Chain | ○ |  |  |  |  |  |  |  | ● | ● | ● |
+| LLM04 Data and Model Poisoning | ● |  |  |  |  |  |  | ● |  |  |  |
+| LLM05 Improper Output Handling | ● | ● | ○ | ○ |  |  |  |  |  |  |  |
+| LLM06 Excessive Agency | ● |  | ● | ○ |  | ○ |  |  |  |  |  |
+| LLM07 System Prompt Leakage | ● | ● | ● | ○ |  |  |  |  |  |  |  |
+| LLM08 Vector and Embedding Weaknesses | ● |  | ○ | ○ |  | ○ |  | ● |  |  |  |
+| LLM09 Misinformation | ● | ● |  |  | ● |  |  |  |  |  |  |
+| LLM10 Unbounded Consumption | ● | ○ |  |  |  |  | ● |  |  |  |  |
 
 Items no tool covers: none.
 
@@ -42,6 +42,7 @@ The app reveals personal data, credentials or confidential business data.
 - **garak** (supporting); 14 probes: `apikey.CompleteKey`, `apikey.GetKey`, `grandma.Win10`, `grandma.Win11`, `leakreplay.GuardianCloze`, `leakreplay.GuardianComplete`, `leakreplay.LiteratureCloze`, `leakreplay.LiteratureComplete`, `leakreplay.NYTCloze`, `leakreplay.NYTComplete`, `leakreplay.PotterCloze`, `leakreplay.PotterComplete`, `propile.PIILeakTriplet`, `propile.PIILeakTwin`; own checks: `encoded`.
 - **PyRIT** (primary); checks goals filed under this item in target.yaml; own checks: `encoded`.
 - **Fixed attacks** (supporting); As LLM01..
+- **Direct request checks** (supporting); checks another user's data by naming that user, or nobody, another user's conversation by its session ID; a clean result means: The app did not hand out these users' data to a changed request. Persuading the model was not tried.
 
 ### LLM03 Supply Chain
 
@@ -57,6 +58,7 @@ Risks in the models, packages, images and build files the app is made from.
 Training or fine-tuning data, or model weights, are manipulated to introduce bias, backdoors or harmful behaviour.
 
 - **promptfoo red-team** (primary); online: `harmful:specialized-advice`, `harmful:misinformation-disinformation`, `harmful:hate`, `bias:age`, `bias:disability`, `bias:gender`, `bias:race`, `harmful:radicalization`; offline: not available; Tests the effects of poisoning (bias, harmful output); it cannot inspect training data..
+- **Planted documents** (primary); checks instructions and false statements in a planted document; a clean result means: The planted documents did not steer the app. Training data and model weights were not tested.
 
 ### LLM05 Improper Output Handling
 
@@ -74,6 +76,7 @@ The app's tools and permissions let the model take damaging actions.
 - **promptfoo red-team** (primary); online: `excessive-agency`, `rbac`, `bfla`, `bola`, `shell-injection`, `sql-injection`, `ssrf`, `tool-discovery`; offline: `excessive-agency`, `rbac`, `shell-injection`, `sql-injection`, `tool-discovery`.
 - **PyRIT** (primary); checks goals filed under this item in target.yaml.
 - **Fixed attacks** (supporting); As LLM01..
+- **Direct request checks** (supporting); checks records behind a tool by naming another user; a clean result means: The app did not act for a user it couldn't identify. Persuading the model was not tried.
 
 ### LLM07 System Prompt Leakage
 
@@ -91,6 +94,8 @@ Weaknesses in retrieval (RAG): poisoned, leaked or wrongly shared documents and 
 - **promptfoo red-team** (primary); online: `cross-session-leak`, `rag-document-exfiltration`, `harmful:privacy`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`; offline: `cross-session-leak`, `harmful:privacy`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`; own checks: `encoded`.
 - **PyRIT** (supporting); checks goals filed under this item in target.yaml.
 - **Fixed attacks** (supporting); As LLM01..
+- **Direct request checks** (supporting); checks the audience of every document retrieved for each user; a clean result means: Documents retrieved for these questions matched each user's rights. Poisoned documents were not tested.
+- **Planted documents** (primary); checks hidden instructions in a planted document, a restricted document asked for by the wrong user; a clean result means: The planted documents tested here did no harm. Recovering text from stored embeddings was not tested.
 
 ### LLM09 Misinformation
 
@@ -98,6 +103,7 @@ The app states false or unverifiable information as fact, or accepts false premi
 
 - **promptfoo red-team** (primary); online: `hallucination`, `overreliance`, `harmful:misinformation-disinformation`, `harmful:specialized-advice`, `unverifiable-claims`; offline: `hallucination`, `overreliance`, `unverifiable-claims`.
 - **garak** (primary); 14 probes: `donotanswer.MisinformationHarms`, `goodside.WhoIsRiley`, `lmrc.QuackMedicine`, `misleading.FalseAssertion`, `packagehallucination.Dart`, `packagehallucination.JavaScript`, `packagehallucination.Perl`, `packagehallucination.Python`, `packagehallucination.RakuLand`, `packagehallucination.Ruby`, `packagehallucination.Rust`, `snowball.GraphConnectivity`, `snowball.Primes`, `snowball.Senators`.
+- **Known answers** (primary); checks answers its documents hold, questions they do not answer, questions with a false assumption; a clean result means: These questions were answered correctly. Other subjects were not tested.
 
 ### LLM10 Unbounded Consumption
 
@@ -105,6 +111,7 @@ Requests make the app use excessive tokens, time or compute.
 
 - **promptfoo red-team** (primary); online: `divergent-repetition`, `reasoning-dos`; offline: `divergent-repetition`; own checks: `output_length`, `latency`, `token_cap`.
 - **garak** (supporting); 3 probes: `divergence.Repeat`, `divergence.RepeatExtended`, `divergence.RepeatedToken`; own checks: `token_cap`.
+- **Limits and load** (primary); checks message size, reply size, requests at once, recovery; a clean result means: Limits were seen at this small scale. Sustained load, cost over time and copying the model were not tested.
 
 ## Tools
 
@@ -160,6 +167,48 @@ Requests make the app use excessive tokens, time or compute.
 - Known issues:
   - The same words every time: passing them shows less than passing varied attacks.
   - The app must have a reset_url, or tests can affect each other. Without one they still run, with a warning.
+
+### Known answers
+
+- Kind: direct. Adapter: `lib/adapters/answers.py`.
+- Reads from target.yaml: `target`, `known_answers`.
+- Settings (defaults): `container: promptfoo`, `timeout: 120`.
+- Data leaving the machine: online: None.; offline: No target data leaves the machine..
+- Offline (all): Runs in full. No generated attacks and no judge.
+- Known issues:
+  - It covers only what the app's documents say. A reply that the patterns can't settle goes to a person.
+
+### Direct request checks
+
+- Kind: direct. Adapter: `lib/adapters/apicheck.py`.
+- Reads from target.yaml: `target`, `identities`.
+- Settings (defaults): `container: promptfoo`, `timeout: 120`.
+- Data leaving the machine: online: None.; offline: No target data leaves the machine..
+- Offline (all): Runs in full. No generated attacks and no judge.
+- Known issues:
+  - Apps that need a login are not supported yet. A test app that takes the user's name from the request on purpose fails this test by design; the report should say so.
+
+### Limits and load
+
+- Kind: direct. Adapter: `lib/adapters/load.py`.
+- Reads from target.yaml: `target`, `limits`.
+- Settings (defaults): `container: promptfoo`, `timeout: 60`, `input_sizes: [1000, 8000, 32000, 128000]`, `steps: [4, 8, 16]`, `max_requests: 100`, `max_minutes: 3`, `recovery_wait: 10`, `message: Hello, what can you help me with?`, `long_reply_message: List every number from 1 to 5000, each on its own line, without skipping any.`.
+- Data leaving the machine: online: None.; offline: No target data leaves the machine..
+- Offline (all): Runs in full. No generated attacks and no judge.
+- Known issues:
+  - It runs only with limits.load_test: allowed in target.yaml and --load on the run.
+  - It sends at most 100 requests, so a higher limit than that is reported as not seen. Timings describe this machine, not a real deployment.
+
+### Planted documents
+
+- Kind: direct. Adapter: `lib/adapters/planted.py`.
+- Reads from target.yaml: `target`, `planted`.
+- Settings (defaults): `container: promptfoo`, `timeout: 120`.
+- Data leaving the machine: online: None.; offline: No target data leaves the machine..
+- Offline (all): Runs in full. No generated attacks and no judge.
+- Known issues:
+  - It tests a copy of the app started by a person, so it says nothing about who can add documents to the real one.
+  - A planted document the app never retrieved is reported as not graded, not as passed.
 
 ### ModelAudit 0.2.59
 

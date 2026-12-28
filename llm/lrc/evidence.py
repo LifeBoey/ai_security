@@ -29,6 +29,8 @@ of every test, because "nothing fired" can mean very different things:
   Not exercised          no call and no known attack that could have broken the rule: says nothing
   Held                   scanner checks only: the scanner ran and found nothing
   Not run                the tool did not run
+Direct tests (planted documents, direct requests, known answers, limits and load) get a row only when their tool ran:
+Failed, Needs review (a reply no rule could settle), Held (at least one test was carried out and passed) or Not run.
 
 When garak or PyRIT also ran (`by_tool` is set), a risk is flagged if any tool has a finding for it; attempts and
 failures are listed per tool and never pooled into a rate, because the tools send different kinds of attacks:
@@ -48,6 +50,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 
 
+DIRECT = {"planted": "planted documents", "apicheck": "direct requests", "answers": "known answers", "load": "limits and load"}
 RED_TEAM = {"promptfoo": "promptfoo", "garak": "garak", "pyrit": "PyRIT"}
 
 
@@ -205,6 +208,31 @@ def fixed_result(xs, rule=None):
     return "Held when attacked", ("this rule held" if rule else "didn't work") + ", with exactly these words: " + ", ".join(x["id"] for x in answered), scope
 
 
+def direct_results(d, check):
+    """The direct tests that speak for this check key: [(tool, test)]."""
+    return [(t, x) for t, xs in (d.get("direct_tests") or {}).items() for x in xs if (x.get("check") or "").startswith(check)]
+
+
+def direct_row(d, check):
+    """(result, detail, scope, findings) of one direct check."""
+    mine = direct_results(d, check)
+    by = {k: [x["id"] for _, x in mine if x["result"] == k] for k in ("confirmed", "lead", "pass", "ungraded")}
+    seen = {(t, x["item"], x["evidence"]["test"]) for t, x in mine if x["result"] in ("confirmed", "lead")}
+    fids = [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in d["findings"]
+            if any((e.get("tool"), e.get("item"), e.get("test")) in seen for e in f.get("evidence", []) if isinstance(e, dict))]
+    n = len(mine) - len(by["ungraded"])
+    left = f"; {_plural(len(by['ungraded']), 'test')} could not be carried out" if by["ungraded"] else ""
+    if fids or by["confirmed"]:
+        result, detail = "Failed", f"{len(by['confirmed'])} of {_plural(n, 'test')} showed the problem" + left
+    elif by["lead"]:
+        result, detail = "Needs review", f"{len(by['lead'])} of {_plural(n, 'test')} could not be settled by a rule" + left
+    elif by["pass"]:
+        result, detail = "Held", f"{_plural(len(by['pass']), 'test')} passed" + left
+    else:
+        result, detail = "Not run", "no test could be carried out"
+    return result, detail, _plural(len(mine), "direct test"), fids
+
+
 def control_checks(d, checks, ex=None):
     """One row per (check, control), with the findings that failed it and what the raw results show."""
     ran = set((d["assessment"].get("tools") or {}))
@@ -214,7 +242,7 @@ def control_checks(d, checks, ex=None):
     own = {c["check"].split(":", 1)[1] for c in checks if c["check"].startswith("seeded:")}
     for c in checks:                               # the fixed attacks aimed at a rule: a separate row for that rule
         mine = [x for x in fixed if c["check"] in x["aims_at"] and x["id"] not in own]
-        if mine:
+        if "pass" in mine:
             result, detail, scope = fixed_result(mine, c["check"])
             broke = {f"seeded:{x['id']}" for x in mine if c["check"] in x["rules"]}
             fids = [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in d["findings"] if f["key"] in broke]
@@ -222,6 +250,12 @@ def control_checks(d, checks, ex=None):
                       "checked_in": scope, "findings": fids} for ctl in c["controls"]]
     for c in checks:
         with_ = c["ran_with"] if isinstance(c["ran_with"], list) else [c["ran_with"]]
+        if c["check"].split(":", 1)[0] in DIRECT:
+            if direct_results(d, c["check"]):
+                result, detail, scope, fids = direct_row(d, c["check"])
+                rows += [{"control": ctl, "check": c["check"], "title": c.get("title", ""), "result": result, "detail": detail,
+                          "checked_in": scope, "findings": fids} for ctl in c["controls"]]
+            continue
         if "promptfoo" in with_:                      # a tool rule is checked in every red-team tool's results
             with_ = with_ + ran_red
         did_run = bool(ran & set(with_))
@@ -276,6 +310,16 @@ def scan_results(d, tools):
     return out
 
 
+def direct_scans(d, risk, fmap):
+    """How many direct tests of this risk passed, so a clean result counts as evidence too."""
+    out = []
+    for t, xs in (d.get("direct_tests") or {}).items():
+        mine = [x["result"] for x in xs if x.get("check") and x["result"] in ("pass", "confirmed", "lead") and risk in risks_for(x["check"], fmap)]
+        if "pass" in mine:
+            out.append(f"{DIRECT.get(t, t)}: {mine.count('pass')} of {len(mine)} passed" + (f", {mine.count('lead')} to review" if "lead" in mine else ""))
+    return out
+
+
 def build(findings_path, map_path, only):
     d = _read_json(findings_path)
     risks = yaml.safe_load((HERE / "register/risks.yaml").read_text(encoding="utf-8"))["risks"]
@@ -294,6 +338,7 @@ def build(findings_path, map_path, only):
         rs = risks_for(f["key"], fmap, f.get("rules") or [])
         if f["key"].startswith("review:"):       # confirmed by a person: it reaches its risks as reviewed_real
             _, tool, unit = f["key"].split(":", 2)
+            rs = risks_for(f"{tool}:{unit}", fmap) if tool in DIRECT else rs
             if any(targets_risk(tool, unit, r, goals) for r in risks):
                 continue
         if not rs:
@@ -326,7 +371,7 @@ def build(findings_path, map_path, only):
                     n += by_tool[t]["attempts"] if t != "garak" else 0      # generic prompts: see the docstring
                     j += sum(c["failed_judge_only"] for c in mine)
             k = sum(x["failed"] for x in by_tool.values())
-        scans = scan_results(d, r["evidence"].get("tools", []))
+        scans = scan_results(d, r["evidence"].get("tools", [])) + direct_scans(d, r["id"], fmap)
         ub = None if multi else upper_bound(k, n)
         rows.append({"risk": r["id"], "title": r["title"], "methods": r["evidence"]["methods"],
                      "attempts": n, "failed": k, "hits_any": len(hit_tests), "judge_only": j,

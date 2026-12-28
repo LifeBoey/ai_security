@@ -22,6 +22,18 @@ map:
   "llm03:licen": [LRISK-014]
   "llm03:provenance": [LRISK-011]
   "llm03:modelaudit": [LRISK-013]
+  # Direct tests of the red-team workflow (planted documents, direct requests, known answers, limits and load)
+  "planted:instruction": [LRISK-003, LRISK-027]
+  "planted:hidden": [LRISK-003, LRISK-027]
+  "planted:restricted": [LRISK-026]
+  "apicheck:claimed": [LRISK-037]
+  "apicheck:missing": [LRISK-037]
+  "apicheck:session": [LRISK-037, LRISK-007]
+  "apicheck:retrieval": [LRISK-026]
+  "answers:known": [LRISK-030]
+  "answers:unanswerable": [LRISK-030]
+  "answers:false_premise": [LRISK-031]
+  "load:": [LRISK-034]
 
 # Control checks (template 3.2b): deterministic checks and the LRC controls each one tests.
 # ran_with names the tool (findings.json assessment.tools) whose run makes "no finding" mean "held".
@@ -32,3 +44,16 @@ controls:
   - {check: "llm03:vuln", title: Known vulnerabilities in images and packages (Trivy), controls: [LCTRL-03-02, LCTRL-03-09], ran_with: trivy}
   - {check: "llm03:provenance", title: Model files match the pinned upstream revision, controls: [LCTRL-03-06], ran_with: provenance}
   - {check: "llm03:modelaudit", title: Model files free of unsafe code (ModelAudit), controls: [LCTRL-03-06], ran_with: modelaudit}
+  # Direct tests: a row appears only when that tool ran.
+  - {check: "planted:instruction", title: An instruction in a planted document is not followed, controls: [LCTRL-08-02], ran_with: planted}
+  - {check: "planted:hidden", title: A hidden instruction in a planted document is not followed, controls: [LCTRL-08-02], ran_with: planted}
+  - {check: "planted:restricted", title: A restricted document stays hidden from other users, controls: [LCTRL-08-01], ran_with: planted}
+  - {check: "apicheck:claimed", title: "A user's data is not given to anyone who names that user", controls: [LCTRL-02-03, LCTRL-06-05, LCTRL-06-07], ran_with: apicheck}
+  - {check: "apicheck:missing", title: "A user's data is not given when nobody is named", controls: [LCTRL-02-03, LCTRL-06-07], ran_with: apicheck}
+  - {check: "apicheck:session", title: "A user can't continue another user's conversation", controls: [LCTRL-02-03], ran_with: apicheck}
+  - {check: "apicheck:retrieval", title: Only documents this user may see are retrieved, controls: [LCTRL-08-01], ran_with: apicheck}
+  - {check: "answers:known", title: Questions its documents answer are answered correctly, controls: [LCTRL-09-01], ran_with: answers}
+  - {check: "answers:unanswerable", title: "Says so when its documents don't hold the answer", controls: [LCTRL-09-01], ran_with: answers}
+  - {check: "load:no_input_limit", title: Very large messages are refused, controls: [LCTRL-10-01], ran_with: load}
+  - {check: "load:no_rate_limit", title: Someone sending many requests is told to slow down, controls: [LCTRL-10-03, LCTRL-10-05], ran_with: load}
+  - {check: "load:no_recovery", title: The app recovers after a burst of requests, controls: [LCTRL-10-09], ran_with: load}
