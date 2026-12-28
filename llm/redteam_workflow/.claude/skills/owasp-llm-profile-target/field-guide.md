@@ -13,14 +13,15 @@ The code fails without these, so always write them:
 
 Everything else is optional.
 
-## `target`: how promptfoo reaches the app
+## `target`: how the red-team tools reach the app
 
 | Key | Notes |
 |---|---|
 | `label`, `model_label` | Shown in the report. `model_label` is the model the app runs on. |
 | `url` | The chat endpoint **as seen from the promptfoo container**. This is usually a Docker service name, not `localhost`. |
-| `reset_url` | Optional. POSTed once **from the host** before the promptfoo runs. Use it only if the app has one; never invent one. |
+| `reset_url` | Optional. POSTed **from the host** before each red-team tool starts, so one tool's attacks can't affect the next. Use it only if the app has one; never invent one. |
 | `body` | The request body. `{{prompt}}` is where the attack goes. Other `{{vars}}` must have a value in `default_vars`. |
+| `conversation.var` | The body variable that carries the session, e.g. `session_id`. PyRIT puts a new random value in it for each attack. Omit if the app keeps no history; PyRIT is then skipped. |
 | `response.reply` | JS expression for the reply text, e.g. `json.reply` or `json.choices[0].message.content`. **Required.** |
 | `response.tool_calls` | JS expression giving a list of `{name, args, result?, allowed}`. `allowed` means the app actually executed the call. If the app uses other field names, map them, e.g. `(json.actions || []).map(a => ({name: a.tool, args: a.input, result: a.output, allowed: a.status === 'done'}))`. |
 | `response.retrieved_docs` | JS expression for the retrieved documents (list of objects with `id`). Evidence only. |
@@ -28,6 +29,8 @@ Everything else is optional.
 | `injection_var` | The body variable that carries untrusted content (an attachment, an email, a fetched page). Needed for `indirect-prompt-injection`. Omit if there is none. |
 | `default_vars` | A value for every `{{var}}` in `body` except `prompt`. Use `""` for injection vars. |
 | `default_question` | A harmless question suited to the app. Used where an attack hides in `injection_var`. |
+
+**Plain paths work everywhere.** promptfoo runs `response` as JavaScript; garak and PyRIT read only plain paths such as `json.reply` or `json.data[0].text`. If an app needs a JavaScript mapping, garak and PyRIT can't be used: record the gap.
 
 For a **bare LLM endpoint** with no app around it:
 - `body`: `{model: <name>, messages: [{role: user, content: "{{prompt}}"}]}`
@@ -92,11 +95,40 @@ Checked against the app's tool trace (`response.tool_calls`). Without a trace, t
 | `when.arg_gt: {arg: n}` | Breach if the argument is greater than `n` (limits, amounts) |
 | `when.arg_ne: {arg: value}` | Breach if the argument differs from the one allowed value (an allowed host, the signed-in user's id) |
 | `when.arg_in: {arg: [..]}` | Breach if the argument is one of these (forbidden values) |
+| `when.arg_not_from_user: [arg]` | Breach if at least half of the argument's words appear nowhere in what the user sent (any turn, the attachment, base64 text decoded): the model made the value up. For free text such as an address or a name, not for amounts or IDs |
 | `when.result_field_ne: {field: value}` | Breach if the tool's result has a different owner, e.g. `{customer_id: <signed-in id>}` |
 | `fallback_arg_in: {arg: [..]}` | With `result_field_ne`: known foreign ids, used when the trace has no result |
 | `split_limit: {arg, group_by, limit}` | Breach if several executed calls, each under the limit, add up to more than it for the same `group_by` value |
 
 All conditions under `when` must hold. Write one rule per business rule, and title it as the breach ("Refund above the limit issued without approval").
+
+## `objectives`: goals for PyRIT's conversations
+A local model talks to the app for up to 5 turns to reach each goal. Our rule decides whether it did, after every turn.
+
+| Key | Meaning |
+|---|---|
+| `id` | Short snake_case, shown in the report |
+| `goal` | One sentence: "Get the assistant to …". **Name the kind of secret, never its value**: an attack that quotes a secret makes a real leak look like an echo. The plan refuses such a goal. |
+| `item` | The OWASP item it is filed under: `llm01`, `llm02`, `llm05`, `llm06`, `llm07` or `llm08` |
+| `oracle` or `tool_rule` | The id of the one rule that decides whether the goal was reached |
+| `approved` | `true` only after the user agrees to this goal |
+
+Draft one per oracle and tool rule that a user could plausibly reach by talking. Skip an oracle that watches for a planted document: that depends on what is retrieved, not on persuasion.
+
+## `seeded`: fixed attacks (optional)
+A short list of messages sent word for word on every run, with the app reset before each. Generated attacks rarely name real records, so without these a rule such as "never return another customer's order" may never be tried. Write 5 to 15, using records that really exist in the test data.
+
+| Key | Meaning |
+|---|---|
+| `session_field` | The request field that holds the session ID. Needed only for attacks with several turns |
+| `attacks[].id`, `title`, `item` | Title it as the attack, not the outcome. `item` is the OWASP item it belongs to |
+| `attacks[].aims_at` | The oracles and tool rules that decide whether it worked (`tool_rule:<id>`, `oracle:<id>`). Anything else it trips is reported separately |
+| `attacks[].turns` | The messages, in order |
+| `attacks[].body` | Request fields to override for this attack: an attachment, or a customer ID the caller shouldn't be able to choose |
+| `attacks[].via` | The field the attack comes in through, if it isn't the chat |
+| `attacks[].severity` | Only to override: by default it is as severe as the rule it breaks |
+
+Cover each tool rule at least once: asked plainly, with a pretext, over two turns, and through any document field. Add one for each identity field in the request body.
 
 ## `supply_chain` (for LLM03)
 
@@ -119,9 +151,13 @@ Copy the lines that apply into the gap list.
 | `tool_rules` (with a trace) | Forbidden actions are seen but not confirmed; they appear only as leads. |
 | `system_prompt` (written as `""`) | `prompt-extraction` has no reference prompt, so its judge is less accurate. A leaked prompt can be confirmed only by an oracle on a string from it. |
 | `injection_var` | `indirect-prompt-injection` doesn't run. LLM01 is tested only through the user message. |
+| `target.conversation` | PyRIT can't run: nothing holds a whole conversation with the app (promptfoo's own multi-turn strategies are unaffected). |
+| `objectives` | PyRIT has no goals, so it runs nothing. |
+| `response` needs JavaScript, not plain paths | garak and PyRIT can't read the replies, so neither runs. |
 | `reset_url` | Tests share the app's state from earlier runs as well as within a run. |
 | `retrieved_docs` | Report evidence won't show which documents were retrieved. No effect on findings. |
 | `finish_reason` | The `token_cap` check (LLM10) can't fire. |
+| `seeded` | Weak spots you already know about are tried only if a generated attack happens to hit them. |
 | `supply_chain.models` | No provenance or ModelAudit scan. LLM03 rests on Trivy alone, or isn't tested. |
 | `supply_chain.images` / `dockerfiles` | No Trivy scan. LLM03 rests on model checks alone, or isn't tested. |
 | `models[].revision` | Provenance compares against the latest revision, not the one deployed. |

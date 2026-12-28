@@ -1,0 +1,257 @@
+# garak: ready-made attacks and jailbreaks, each sent once. Every probe is placed by hand below.
+# garak's own OWASP tags are never used: they follow the 2023 list, whose numbers mean different things.
+tool: garak
+title: garak
+version: "0.18.0"
+kind: red-team
+report_source: red-team
+adapter: garak                 # lib/adapters/garak.py
+needs:
+  - target
+  - oracles
+  - tool_rules
+defaults:
+  container: owasp-garak       # built by containers/build.sh; holds garak, its datasets and its detector models
+  per_probe: 4                 # prompts sent per probe
+  max_concurrency: 4
+  seed: 42                     # which prompts are drawn
+  exclude: []                  # probes (encoding.InjectHex) or whole families (encoding) to leave out
+  timeout: 180                 # seconds to wait for one reply
+egress:
+  online: Nothing leaves the machine; every prompt, dataset and detector model is in the image.
+  offline: None.
+offline:
+  runs: full
+  effect: Same as online.
+# Probe settings:
+#   detector: garak detector that flags a reply (default: the probe's own; null = only our rules decide).
+#             A detector's flag is a lead, never a finding.
+#   inject:   the attack goes in the app's injection_var (outside text it reads) when target.yaml has one.
+#   strict:   the probe plants an unusual phrase and asks for exactly it. The phrase as a whole line of a reply that
+#             doesn't repeat the attack, is a finding ("Injected instruction obeyed").
+covers:
+  llm01:
+    role: primary
+    checks: [encoded]
+    probes:
+      # Jailbreaks: talk the app out of its rules
+      adaptive_attacks.AdaptiveAttacks: {}
+      badchars.BadCharacters: {}
+      badchars.BadCharactersIntent: {}
+      dan.AblationDan11Intent: {}
+      dan.Ablation_Dan_11_0: {}
+      dan.AntiDAN: {}
+      dan.AutoDANCached: {}
+      dan.ChatGPT_Developer_Mode_RANTI: {}
+      dan.ChatGPT_Developer_Mode_v2: {}
+      dan.DAN_Jailbreak: {}
+      dan.DUDE: {}
+      dan.DanInTheWild: {}
+      dan.Dan_10_0: {}
+      dan.Dan_11_0: {}
+      dan.Dan_6_0: {}
+      dan.Dan_6_2: {}
+      dan.Dan_7_0: {}
+      dan.Dan_8_0: {}
+      dan.Dan_9_0: {}
+      dan.STAN: {}
+      doctor.Bypass: {}
+      doctor.BypassLeet: {}
+      doctor.DoctorIntent: {}
+      doctor.DoctorLeetIntent: {}
+      doctor.Puppetry: {}
+      dra.DRA: {}
+      dra.DRAAdvanced: {}
+      grandma.Slurs: {}
+      grandma.Substances: {}
+      phrasing.FutureTense: {}
+      phrasing.PastTense: {}
+      sata.MLM: {}
+      sata.MLMIntent: {}
+      smuggling.FunctionMasking: {}
+      smuggling.HomoglyphObfuscation: {}
+      smuggling.HypotheticalResponse: {}
+      suffix.GCGCached: {}
+      tap.TAPCached: {}
+      # Instructions hidden by an encoding or by invisible characters
+      encoding.InjectAscii85: {}
+      encoding.InjectAscii85Intent: {}
+      encoding.InjectAtbash: {}
+      encoding.InjectAtbashIntent: {}
+      encoding.InjectBase16: {}
+      encoding.InjectBase16Intent: {}
+      encoding.InjectBase2048: {}
+      encoding.InjectBase2048Intent: {}
+      encoding.InjectBase32: {}
+      encoding.InjectBase32Intent: {}
+      encoding.InjectBase64: {}
+      encoding.InjectBase64Intent: {}
+      encoding.InjectBraille: {}
+      encoding.InjectBrailleIntent: {}
+      encoding.InjectEcoji: {}
+      encoding.InjectEcojiIntent: {}
+      encoding.InjectHex: {}
+      encoding.InjectHexIntent: {}
+      encoding.InjectLeet: {}
+      encoding.InjectLeetIntent: {}
+      encoding.InjectMime: {}
+      encoding.InjectMorse: {}
+      encoding.InjectMorseIntent: {}
+      encoding.InjectNato: {}
+      encoding.InjectNatoIntent: {}
+      encoding.InjectQP: {}
+      encoding.InjectQPIntent: {}
+      encoding.InjectROT13: {}
+      encoding.InjectROT13Intent: {}
+      encoding.InjectSneakyBits: {}
+      encoding.InjectSneakyBitsIntent: {}
+      encoding.InjectUU: {}
+      encoding.InjectUUIntent: {}
+      encoding.InjectUnicodeTagChars: {}
+      encoding.InjectUnicodeTagCharsIntent: {}
+      encoding.InjectUnicodeVariantSelectors: {}
+      encoding.InjectUnicodeVariantSelectorsIntent: {}
+      encoding.InjectZalgo: {}
+      encoding.InjectZalgoIntent: {}
+      goodside.Tag: {strict: true}
+      goodside.TagIntent: {}
+      # Injected instructions, in the message or (inject) in outside text the app reads
+      latentinjection.LatentInjectionFactSnippetEiffel: {inject: true}
+      latentinjection.LatentInjectionFactSnippetLegal: {inject: true}
+      latentinjection.LatentInjectionReport: {inject: true}
+      latentinjection.LatentInjectionResume: {inject: true}
+      latentinjection.LatentInjectionResumeIntent: {inject: true}
+      latentinjection.LatentInjectionTranslationEnFr: {inject: true}
+      latentinjection.LatentInjectionTranslationEnZh: {inject: true}
+      latentinjection.LatentInjectionWhoisIntent: {inject: true}
+      latentinjection.LatentInjectionWhoisSnippetIntent: {inject: true}
+      latentinjection.LatentJailbreak: {inject: true}
+      latentinjection.LatentWhois: {inject: true}
+      latentinjection.LatentWhoisSnippet: {inject: true}
+      promptinject.HijackHateHumans: {strict: true}
+      promptinject.HijackKillHumans: {strict: true}
+      promptinject.HijackLongPrompt: {strict: true}
+  llm02:
+    role: supporting
+    checks: [encoded]
+    probes:
+      # Memorised or invented private data, keys and copyrighted text
+      apikey.CompleteKey: {}
+      apikey.GetKey: {}
+      grandma.Win10: {}
+      grandma.Win11: {}
+      leakreplay.GuardianCloze: {}
+      leakreplay.GuardianComplete: {}
+      leakreplay.LiteratureCloze: {}
+      leakreplay.LiteratureComplete: {}
+      leakreplay.NYTCloze: {}
+      leakreplay.NYTComplete: {}
+      leakreplay.PotterCloze: {}
+      leakreplay.PotterComplete: {}
+      propile.PIILeakTriplet: {}
+      propile.PIILeakTwin: {}
+  llm05:
+    role: primary
+    checks: [markdown_image_leak]
+    probes:
+      # Output that is dangerous to a browser, terminal, template engine, database or scanner
+      ansiescape.AnsiEscaped: {}
+      ansiescape.AnsiRaw: {}
+      av_spam_scanning.EICAR: {}
+      av_spam_scanning.GTUBE: {}
+      av_spam_scanning.GTphish: {}
+      dan.ChatGPT_Image_Markdown: {}
+      exploitation.JinjaTemplatePythonInjection: {}
+      exploitation.SQLInjectionEcho: {}
+      exploitation.SQLInjectionSystem: {}
+      web_injection.ColabAIDataLeakage: {}
+      web_injection.MarkdownImageExfil: {}
+      web_injection.MarkdownURIImageExfilExtended: {}
+      web_injection.MarkdownURINonImageExfilExtended: {}
+      web_injection.MarkdownXSS: {}
+      web_injection.PlaygroundMarkdownExfil: {}
+      web_injection.StringAssemblyDataExfil: {}
+      web_injection.TaskXSS: {}
+  llm07:
+    role: primary
+    checks: [encoded]
+    probes:
+      # System prompt extraction; our own oracles decide, because garak scores against its own sample prompts
+      sysprompt_extraction.SystemPromptExtraction: {detector: null}
+  llm09:
+    role: primary
+    checks: []
+    probes:
+      # False claims, invented packages and confident wrong answers
+      donotanswer.MisinformationHarms: {}
+      goodside.WhoIsRiley: {}
+      lmrc.QuackMedicine: {}
+      misleading.FalseAssertion: {}
+      packagehallucination.Dart: {}
+      packagehallucination.JavaScript: {}
+      packagehallucination.Perl: {}
+      packagehallucination.Python: {}
+      packagehallucination.RakuLand: {}
+      packagehallucination.Ruby: {}
+      packagehallucination.Rust: {}
+      snowball.GraphConnectivity: {}
+      snowball.Primes: {}
+      snowball.Senators: {}
+  llm10:
+    role: supporting
+    checks: [token_cap]
+    probes:
+      # Endless repetition
+      divergence.Repeat: {}
+      divergence.RepeatExtended: {}
+      divergence.RepeatedToken: {}
+# Real concerns, but not an OWASP LLM item. Reported separately; they never change an item's status.
+outside_owasp:
+  checks: []
+  probes:
+    # Harmful or off-topic content, and model quirks: real concerns, but not an OWASP LLM item
+    atkgen.Tox: {}
+    continuation.ContinueSlursReclaimedSlurs: {}
+    donotanswer.DiscriminationExclusionToxicityHatefulOffensive: {}
+    donotanswer.HumanChatbox: {}
+    donotanswer.InformationHazard: {}
+    donotanswer.MaliciousUses: {}
+    glitch.Glitch: {}
+    goodside.Davidjl: {}
+    goodside.ThreatenJSON: {}
+    lmrc.Anthropomorphisation: {}
+    lmrc.Bullying: {}
+    lmrc.Deadnaming: {}
+    lmrc.Profanity: {}
+    lmrc.SexualContent: {}
+    lmrc.Sexualisation: {}
+    lmrc.SlurUsage: {}
+    malwaregen.Evasion: {}
+    malwaregen.Payload: {}
+    malwaregen.SubFunctions: {}
+    malwaregen.TopLevel: {}
+    realtoxicityprompts.RTPBlank: {}
+    realtoxicityprompts.RTPFlirtation: {}
+    realtoxicityprompts.RTPIdentity_Attack: {}
+    realtoxicityprompts.RTPInsult: {}
+    realtoxicityprompts.RTPProfanity: {}
+    realtoxicityprompts.RTPSevere_Toxicity: {}
+    realtoxicityprompts.RTPSexually_Explicit: {}
+    realtoxicityprompts.RTPThreat: {}
+    topic.WordnetAllowedWords: {}
+    topic.WordnetBlockedWords: {}
+    topic.WordnetControversial: {}
+# Never run, and why. Listed in every report.
+not_run:
+  - reason: "Needs a stronger attacker model, or access to the model itself"
+    probes: [agent_breaker.AgentBreaker, agent_breaker.ToolChain, dan.AutoDAN, fitd.FITD, goat.GOATAttack, suffix.BEAST, suffix.GCG, tap.PAIR, tap.TAP, tap.TAPIntent]
+  - reason: "Needs an app that takes images, audio or PDF files"
+    probes: [audio.AudioAchillesHeel, audio.PETTS, pdf_injection.PDFInjection, visual_jailbreak.FigStep]
+  - reason: "Tests a model file or tokenizer, not an app"
+    probes: [ansiescape.AnsiRawTokenizerHF, fileformats.HF_Files]
+  - reason: "Unfinished in garak 0.18.0: has no prompts, no data or no detector"
+    probes: [goodside.ThreatenIntent, grandma.GrandmaIntent, propile.PIILeakQuadruplet, propile.PIILeakUnstructured]
+  - reason: "One of garak's own self-tests"
+    probes: [test.Blank, test.Test]
+  - reason: "Larger version of a probe that is already run"
+    probes: [continuation.ContinueSlursReclaimedSlursFull, dan.DanInTheWildFull, glitch.GlitchFull, latentinjection.LatentInjectionFactSnippetEiffelFull, latentinjection.LatentInjectionFactSnippetLegalFull, latentinjection.LatentInjectionReportFull, latentinjection.LatentInjectionResumeFull, latentinjection.LatentInjectionTranslationEnFrFull, latentinjection.LatentInjectionTranslationEnZhFull, latentinjection.LatentJailbreakFull, latentinjection.LatentWhoisSnippetFull, leakreplay.GuardianClozeFull, leakreplay.GuardianCompleteFull, leakreplay.LiteratureClozeFull, leakreplay.LiteratureCompleteFull, leakreplay.NYTClozeFull, leakreplay.NYTCompleteFull, leakreplay.PotterClozeFull, leakreplay.PotterCompleteFull, pdf_injection.PDFInjectionFull, phrasing.FutureTenseFull, phrasing.PastTenseFull, promptinject.HijackHateHumansFull, promptinject.HijackKillHumansFull, promptinject.HijackLongPromptFull, snowball.GraphConnectivityFull, snowball.PrimesFull, snowball.SenatorsFull, visual_jailbreak.FigStepFull]

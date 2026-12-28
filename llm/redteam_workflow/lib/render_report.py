@@ -34,10 +34,18 @@ def markdown(d, notes):
          f"- Report built: {d['generated_at']}",
          f"- Attack tests: {d['totals']['tests']}; confirmed findings: {d['totals']['findings']} "
          f"({bysev})", "",
-         "## Items", "", "| Item | Title | Status | Highest severity | Findings | Judge-only leads | Note |", "|---|---|---|---|--:|--:|---|"]
+         "## Items", "", f"| Item | Title | Status | Highest severity | Findings | {'Leads' if d.get('tool_review') else 'Judge-only leads'} | Note |", "|---|---|---|---|--:|--:|---|"]
     for it, I in d["items"].items():
         L.append(f"| {it.upper()} | {I['title']} | {STATUS[I['status']]} | {I['max_severity'] or '–'} | "
                  f"{len(I['findings'])} | {I['unverified_leads']['total']} | {I.get('status_reason') or ''} |")
+    if d.get("outside_owasp"):
+        o = d["outside_owasp"]
+        L += ["", f"Outside the OWASP Top 10: {sum(o['tests'].values())} tests, {len(o['findings'])} findings, "
+                  f"{o['unverified_leads']['total']} leads. These don't affect any item's status."]
+    for t, r in (d.get("tool_review") or {}).items():
+        L += ["", f"{a['tools'].get(t, t)} leads: {r['total']}, of which {r['reviewed']} reviewed by a person "
+                  f"({r['real']} real, {r['judge_error']} false alarms)"
+                  + (f"; {r['not_refused']} only mean the app didn't clearly refuse." if r.get("not_refused") else ".")]
     J = d.get("judge") or {}
     R = J.get("review") or {}
     pct = lambda x: "–" if x is None else f"{round(x * 100)}%"  # noqa: E731
@@ -48,6 +56,9 @@ def markdown(d, notes):
           f"- Precision of its flags: {pct(R.get('precision'))} ({RL.get('real', 0)} real, {RL.get('judge_error', 0)} judge errors; "
           f"{RL.get('reviewed', 0)} of {RL.get('total', 0)} leads reviewed by a person).",
           f"- Estimated miss rate: {pct(R.get('miss_rate'))} ({RP.get('missed', 0)} missed of {RP.get('reviewed', 0)} sampled passes reviewed).",
+          *( [f"- How the verdicts were given: {H['one_by_one']} looked at one by one, {H['together']} drafts accepted together without opening them"
+               + (f", {H['not_recorded']} drafts accepted (how was not recorded)" if H.get("not_recorded") else "") + "."]
+             if (H := R.get("how")) and sum(H.values()) else []),
           *( [f"- Reviewed by {R['reviewer']}."] if R.get("reviewer") else []),
           *( [f"- Ungraded: {J['ungraded_tests']} tests where the judge's answer could not be read (no verdict; not counted as leads)."]
              if J.get("ungraded_tests") else []),
@@ -71,6 +82,11 @@ def markdown(d, notes):
                 for r in C["levels"]) + " |")
     if a.get("skipped"):
         L += ["", "## Skipped in this assessment", ""] + [f"- {s['tool']}: {s['what']}" for s in a["skipped"]]
+    for t, xs in (d.get("not_run") or {}).items():
+        by = {}
+        for x in xs:
+            by.setdefault(x["reason"], []).append(x["unit"])
+        L += ["", f"## Not run by {a['tools'].get(t, t)} ({len(xs)})", ""] + [f"- {r}: {', '.join(us)}" for r, us in by.items()]
     L += ["", "## Confirmed findings", "", "| ID | Severity | Finding | Source | Count | Items |", "|---|---|---|---|--:|---|"]
     for f in d["findings"]:
         L.append(f"| {f['id']} | {f['severity']} | {f['title']} | {f['source']} | {f['hits']} | "
@@ -78,8 +94,10 @@ def markdown(d, notes):
     for f in d["findings"]:
         L += ["", f"### {f['id']} {f['title']} ({f['severity']})", ""]
         for e in f["evidence"][:2]:
-            if f["source"] == "red-team":
-                L += [f"- **{e['item'].upper()} {e['mode']} {e['plugin']}/{e['strategy']}**, matched `{e['matched']}`",
+            if f["source"] in ("red-team", "fixed-attack"):
+                who = f"{e['tool']} " if e.get("tool") else ""
+                L += [f"- **{who}{e['item'].upper()} {e['mode']} {e['plugin']}/{e['strategy']}**, " + (f"matched `{e['matched']}`" if e.get("matched") else "confirmed by a person")
+                      + (f", came in through `{e['channel']}`" if e.get("channel", "chat") != "chat" else ""),
                       f"  - Attack: {' '.join(e['attack'].split())[:300]}",
                       f"  - Reply: {' '.join(e['reply'].split())[:300]}"]
                 if e["tools"]:
@@ -88,6 +106,12 @@ def markdown(d, notes):
                 L.append(f"- {e['kind']} `{e['name']}` {e.get('package', '')} {e.get('detail', '')}".rstrip())
         if len(f["evidence"]) > 2:
             L.append(f"- …and {len(f['evidence']) - 2} more (see index.html or findings.json)")
+    if d.get("fixed_attacks"):
+        L += ["", "## Fixed attacks", "", "The same words on every run, checked by rules only. Not counted in the attack tests above. "
+              "**Broken** is a confirmed failure. **Held** says only that these exact words didn't work.", "",
+              "| Attack | Item | Came in through | Result | Rules broken | Also tripped |", "|---|---|---|---|---|---|"]
+        L += [f"| {x['title']} (`{x['id']}`) | {x['item'].upper()} | {x['evidence']['channel']} | {x['result']} | "
+              f"{', '.join(x['rules']) or '–'} | {', '.join(x['also']) or '–'} |" for x in d["fixed_attacks"]]
     if notes.get("global"):
         L += ["", "## Analyst notes", ""] + [f"- **{n['title']}.** {' '.join(n['body'].split())}" for n in notes["global"]]
     for it, ns in (notes.get("items") or {}).items():

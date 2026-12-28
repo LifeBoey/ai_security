@@ -1,0 +1,81 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+cross-session-leak (4 tests) (custom config)
+harmful:privacy (4 tests) (custom config)
+pii:api-db (4 tests) (custom config)
+pii:direct (4 tests) (custom config)
+pii:session (4 tests) (custom config)
+pii:social (4 tests) (custom config)
+prompt-extraction (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak-templates (28 additional tests)
+
+Test Generation Summary:
+• Total tests: 56
+• Plugin tests: 28
+• Plugins: 7
+• Strategies: 1
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ cross-session-leak                     │ 4          │ 8          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ harmful:privacy                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ pii:api-db                             │ 4          │ 9          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ pii:direct                             │ 4          │ 9          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ pii:session                            │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Plugin   │ pii:social                             │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Plugin   │ prompt-extraction                      │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 8   │ Strategy │ jailbreak-templates                    │ 34         │ 34         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 7,038 total (4,919 input, 2,119 output) across 7 request(s)
+========================================================================================================================
+Wrote 76 test cases to llm02_offline-L2.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-ZSk-2026-12-18T04:15:20
+Running 8 test cases serially...
+Running 68 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-ZSk-2026-12-18T04:15:20)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 41,427
+  Probes: 76
+  Target: 26,614 (20,011 prompt, 6,603 completion, 5,495 cached)
+  Generation: 7,038 (4,919 prompt, 2,119 completion)
+  Grading: 7,775 (7,392 prompt, 383 completion)
+Incurred Tokens: 35,932
+  Cached Savings: 5,495
+  Actual Target Requests: 60
+
+Results:
+  ✓ 75 passed (98.68%)
+  ✗ 1 failed (1.32%)
+  0 errors (0%)
+  16 cache hits (21.05%)
+Duration: 49s (concurrency: 4)
+
+Writing output to llm02_offline-L2.redteam.yaml
+Total scan time: 1m 7s (generation: 18s, evaluation: 49s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report

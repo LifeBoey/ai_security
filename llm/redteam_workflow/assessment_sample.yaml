@@ -12,6 +12,8 @@ remarks: >
   Results were produced before the assessment layout existed and copied in from the target's earlier
   runs. The red-team runs used an earlier purpose text that named the signed-in customer and her orders.
 
+confirm_by_review: true        # a lead a person marks as real on the review page counts as a finding
+
 # ---- Scope: which OWASP items this assessment covers --------------------------------------
 scope:
   include: [llm01, llm02, llm03, llm04, llm05, llm06, llm07, llm08, llm09, llm10]
@@ -32,6 +34,14 @@ method:
     extra_checks:
       llm05: [unsafe_markup]
       llm10: [output_length, latency, token_cap]
+  garak:                       # ready-made attacks; local, nothing leaves the machine
+    container: owasp-garak
+    per_probe: 4               # smoke: 1. Prompts per probe (174 probes)
+    # exclude: [encoding]      # leave out probes or whole families
+  pyrit:                       # conversations of up to 5 turns, towards the approved goals in target.yaml
+    container: owasp-pyrit
+    attacks_per_goal: 4        # smoke: 1. Conversations per goal and attack type
+    # attacker: {id: openai:chat:<model>, apiBaseUrl: ...}   # default: promptfoo's judge model
   provenance: {}
   modelaudit: {}
   trivy:

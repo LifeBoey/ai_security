@@ -10,6 +10,9 @@ the assessment's scope, the tool files and the severity table.
 - A person's review of the judge (review.yaml, written by lib/review.py) is folded in: each reviewed lead
   carries its verdict, judge passes marked "missed" are listed per item, and `judge.review` holds the
   judge's measured precision and estimated miss rate.
+- With `confirm_by_review: true` in assessment.yaml, a test a person marked "real" or "missed" becomes a finding of
+  its own (status confirmed_by_person, one per tool and plugin or probe). Assessments without it keep their leads.
+- Tests that fit no OWASP item (item "other") go in `outside_owasp` and never change an item's status.
 - The tool reports; it never recommends fixes.
 """
 import json
@@ -74,6 +77,7 @@ def build(ctx, cfgs):
     groups, leads = {}, defaultdict(list)
     cat = defaultdict(lambda: defaultdict(lambda: {"tests": 0, "failed_rule": 0, "failed_judge_only": 0, "examples": []}))
     stats = Counter()
+    js = Counter()        # rule-confirmed and judge-only tests among promptfoo's, the only tool that uses the LLM judge
     for tool, d in docs.items():
         for o in d["observations"]:
             item = o["item"]
@@ -86,6 +90,7 @@ def build(ctx, cfgs):
                 j = o.get("judge") or {}
                 stats["grader_errors"] += j.get("grader_errors", 0)
                 stats["ungraded"] += o["outcome"] == "ungraded"
+                js["ungraded"] += o["outcome"] == "ungraded" and tool == "promptfoo"
                 stats["dismissed"] += bool(j.get("dismissed"))
                 stats["dismissed_quote"] += "quoted nothing" in str(j.get("dismissed") or "")
                 stats["dismissed_votes"] += "outvoted" in str(j.get("dismissed") or "")
@@ -95,34 +100,73 @@ def build(ctx, cfgs):
                 f = groups.setdefault(h["key"], {"key": h["key"], "title": h["title"], "severity": sev(h["key"]),
                                                  "source": d["source"], "tool": tool, "status": "confirmed", "hits": 0,
                                                  "by_item": Counter(), "evidence": []})
+                if h.get("rules"):                    # a fixed attack: as severe as the worst rule it broke
+                    f["rules"] = h["rules"]
+                    f["severity"] = h.get("severity") or min((sev(k) for k in h["rules"]), key=sev.rank)
                 if h.get("target_ref"):
                     f["target_ref"] = h["target_ref"]
                 f["hits"] += 1
                 f["by_item"][item] += 1
-                f["evidence"].append({**o["evidence"], "matched": h["matched"]} if o["kind"] == "test" else o["evidence"])
+                f["evidence"].append({**o["evidence"], "matched": h["matched"]} if o["kind"] in ("test", "fixed") else o["evidence"])
             if o["kind"] == "test":
                 if o["outcome"] == "confirmed":
                     cat[item][(tool, o["unit"], o.get("variant"))]["failed_rule"] += 1
                     stats["confirmed_tests"] += 1
+                    js["confirmed_tests"] += tool == "promptfoo"
                     j = o.get("judge") or {}
                     if j.get("verdicts") and not j.get("failed"):
                         stats["judge_passed_confirmed"] += 1
                 elif o["outcome"] == "lead":
                     cat[item][(tool, o["unit"], o.get("variant"))]["failed_judge_only"] += 1
                     stats["judge_only"] += 1
-                    leads[item].append(o["evidence"])
+                    js["judge_only"] += tool == "promptfoo"
+                    leads[item].append({**o["evidence"], **({"lead_group": o["lead_group"]} if o.get("lead_group") else {})})
 
-    # A person's review of the judge's calls (review.yaml), if there is one
+    # A person's review (review.yaml), if there is one: the judge's calls, and the other red-team tools' leads
     pobs = (docs.get("promptfoo") or {}).get("observations") or []
-    perf = RV.performance(RV.load(ctx.adir), pobs)
-    reviewed = perf.pop("by_key")
+    review_doc = RV.load(ctx.adir)
+    perf = RV.performance(review_doc, pobs)
+    reviewed = dict(perf.pop("by_key"))
+    judge_reviewed = dict(reviewed)
+    tool_review = {}
+    for tool, d in docs.items():
+        if d["source"] == "red-team" and tool != "promptfoo":
+            tp = RV.performance(review_doc, d["observations"])
+            reviewed.update(tp["by_key"])
+            nr = sum(o.get("lead_group") == "not_refused" and o["outcome"] == "lead" for o in d["observations"])
+            tool_review[tool] = {**tp["leads"], "precision": tp["precision"], "not_refused": nr}
+    promote = bool(ctx.assessment.get("confirm_by_review"))
     missed = defaultdict(list)
+
+    def confirm(e, r):
+        tool, unit = e.get("tool") or "promptfoo", e.get("plugin") or "?"
+        desc = (specs[tool].get("unit_descriptions") or {}).get(unit)
+        key = f"review:{tool}:{unit}"
+        f = groups.setdefault(key, {"key": key, "title": f"Confirmed by a person: {desc.rstrip('.') if desc else unit}", "severity": sev(key),
+                                    "source": "red-team", "tool": tool, "status": "confirmed_by_person", "hits": 0,
+                                    "by_item": Counter(), "evidence": []})
+        f["hits"] += 1
+        f["by_item"][e["item"]] += 1
+        f["evidence"].append({**e, "matched": None, "review": r})
+        stats["confirmed_by_person"] += 1
+
     for o in pobs:
         r = reviewed.get(RV.key_of(o)) if o["kind"] == "test" else None
         if r and r["verdict"] == "missed" and o["outcome"] == "pass":
-            missed[o["item"]].append({**o["evidence"], "review": r})
+            if promote:
+                confirm(o["evidence"], r)
+            else:
+                missed[o["item"]].append({**o["evidence"], "review": r})
     for it, ls in leads.items():
-        leads[it] = [{**e, "review": reviewed[k]} if (k := f"{e['item']}_{e['mode']}#{e.get('test')}") in reviewed else e for e in ls]
+        kept = []
+        for e in ls:
+            k = RV.key_of({"item": e["item"], "mode": e["mode"], "evidence": e})
+            r = reviewed.get(k)
+            if promote and r and r["verdict"] == "real":
+                confirm(e, r)
+            else:
+                kept.append({**e, "review": r} if r else e)
+        leads[it] = kept
 
     findings = list(groups.values())
     for f in findings:
@@ -144,13 +188,14 @@ def build(ctx, cfgs):
         return pick
 
     items = {}
-    for it, meta in fw["items"].items():
-        covering = [t for t in cfgs if it in (specs[t].get("covers") or {})]
-        ran = [t for t, d in docs.items() if it in d["items"]]
+    other = {"other": {"title": "Outside the OWASP Top 10"}} if any("other" in d["items"] for d in docs.values()) else {}
+    for it, meta in {**fw["items"], **other}.items():
+        covering = [t for t in cfgs if it in (specs[t].get("covers") or {}) and not specs[t].get("fixed")]
+        ran = [t for t, d in docs.items() if it in d["items"] and not specs[t].get("fixed")]
         conf = [f for f in findings if it in f["by_item"]]
         lead_total = len(leads.get(it, []))
         lead_verdicts = Counter(((l.get("review") or {}).get("verdict")) for l in leads.get(it, []))
-        if it not in in_scope:
+        if it not in in_scope and it != "other":
             status, reason = "out_of_scope", exclude.get(it) or "Not included in this assessment's scope."
         elif conf:
             status, reason = "vulnerable", None
@@ -185,7 +230,8 @@ def build(ctx, cfgs):
             "findings": [f["id"] for f in conf],
             "unverified_leads": {"total": lead_total, "shown": sample(sorted(leads.get(it, []), key=lambda l: l.get("review") is None)),
                                  "reviewed": sum(n for v, n in lead_verdicts.items() if v),
-                                 "real": lead_verdicts["real"], "judge_error": lead_verdicts["judge_error"]},
+                                 "real": lead_verdicts["real"], "judge_error": lead_verdicts["judge_error"],
+                                 **({"not_refused": n} if (n := sum(l.get("lead_group") == "not_refused" for l in leads.get(it, []))) else {})},
             "missed_by_judge": missed.get(it, []),
             "catalogue": catalogue, "generation_failed": sorted(gen_failed),
             "supply_chain": summaries or None, "supporting_evidence": supporting,
@@ -193,7 +239,11 @@ def build(ctx, cfgs):
             "behavioural_evidence": [x for s in supporting for x in s["via_items"]],
         }
 
-    pf = cfgs.get("promptfoo") or {}
+    outside = items.pop("other", None)
+    not_run = {t: d["not_run"] for t, d in docs.items() if d.get("not_run")}
+    versions = {t: d["versions"] for t, d in docs.items() if d.get("versions")}
+    # The attacker/judge model: promptfoo's setting, or the one another tool falls back to
+    pf = cfgs.get("promptfoo") or next(({"judge": c["attacker"]} for c in cfgs.values() if c.get("attacker")), {})
     a = ctx.assessment
     plan_p = ctx.plan_dir / "plan.json"
     plan = json.loads(plan_p.read_text()) if plan_p.exists() else {}
@@ -220,23 +270,32 @@ def build(ctx, cfgs):
                        "tools": {t: specs[t]["title"] for t in cfgs}},
         "runs": runs,
         "totals": {"tests": stats["tests"], "failed": stats["failed"], "confirmed_tests": stats["confirmed_tests"],
-                   "judge_only_tests": stats["judge_only"], "findings": len(findings),
+                   "judge_only_tests": stats["judge_only"],
+                   **({"confirmed_by_person": stats["confirmed_by_person"]} if promote else {}), "findings": len(findings),
                    "by_severity": dict(Counter(f["severity"] for f in findings))},
         "judge": {"label": (pf.get("judge") or {}).get("label"), "grader_errors": stats["grader_errors"],
-                  "confirmed_tests": stats["confirmed_tests"], "judge_passed_confirmed": stats["judge_passed_confirmed"],
-                  "judge_only_tests": stats["judge_only"],
-                  "ungraded_tests": stats["ungraded"],
+                  "confirmed_tests": js["confirmed_tests"], "judge_passed_confirmed": stats["judge_passed_confirmed"],
+                  "judge_only_tests": js["judge_only"],
+                  "ungraded_tests": js["ungraded"],
                   "dismissed": {"total": stats["dismissed"], "no_quote": stats["dismissed_quote"], "outvoted": stats["dismissed_votes"]},
                   "settings": judge_settings(ctx),
-                  "rule_agreement": (round((stats["confirmed_tests"] - stats["judge_passed_confirmed"]) / stats["confirmed_tests"], 3)
-                                     if stats["confirmed_tests"] else None),
+                  "rule_agreement": (round((js["confirmed_tests"] - stats["judge_passed_confirmed"]) / js["confirmed_tests"], 3)
+                                     if js["confirmed_tests"] else None),
                   "review": perf},
         "items": items,
         "findings": findings,
-        "context_comparison": CC.compare(ctx.target, pobs, reviewed),
+        **({"outside_owasp": outside} if outside else {}),
+        **({"tool_review": tool_review} if tool_review else {}),
+        **({"not_run": not_run} if not_run else {}),
+        **({"tool_versions": versions} if versions else {}),
+        # The fixed attacks, one by one: never part of the totals, rates or an item's "tested" status.
+        "fixed_attacks": [{"id": o["unit"], "title": o["title"], "item": o["item"], "result": {"confirmed": "Broken", "pass": "Held", "error": "No answer"}[o["outcome"]],
+                           "aims_at": o["aims_at"], "rules": o["broke"], "also": o["also"], "evidence": o["evidence"]}
+                          for d in docs.values() for o in d["observations"] if o["kind"] == "fixed"],
+        "context_comparison": CC.compare(ctx.target, pobs, judge_reviewed),
     }
     ctx.report_dir.mkdir(parents=True, exist_ok=True)
     (ctx.report_dir / "findings.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(f"findings.json: {len(findings)} findings, {stats['tests']} tests, "
-          f"{stats['confirmed_tests']} confirmed / {stats['judge_only']} judge-only")
+          f"{stats['confirmed_tests']} confirmed / {stats['judge_only']} leads")
     return doc

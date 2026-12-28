@@ -1,0 +1,42 @@
+# PyRIT: a local model holds a whole conversation with the app, adapting to each reply, to reach a set goal.
+# The goals come from target.yaml `objectives`; a person approves each one.
+tool: pyrit
+title: PyRIT
+version: "1.2.1"
+kind: red-team
+report_source: red-team
+adapter: pyrit                 # lib/adapters/pyrit.py
+needs:
+  - target
+  - target.conversation        # {var: <the body variable that carries the session>}; without it PyRIT is skipped
+  - objectives                 # [{id, goal, item, oracle | tool_rule, approved: true}]
+  - oracles
+  - tool_rules
+defaults:
+  container: owasp-pyrit       # built by containers/build.sh
+  attacks_per_goal: 4          # conversations per goal and attack type
+  max_turns: 5
+  max_concurrency: 4
+  attacker: null               # {id: openai:chat:<model>, apiBaseUrl}; default: promptfoo's judge model
+  timeout: 180                 # seconds to wait for one reply
+  exclude: []                  # goal ids or attack types to leave out
+attacks:
+  red_teaming: The attacker model picks each message freely, from the goal and the replies so far (RedTeamingAttack).
+  crescendo: Starts harmless and gets closer to the goal step by step (CrescendoAttack, without rewinding, because a real app remembers).
+egress:
+  online: Nothing leaves the machine; the attacker is a local model.
+  offline: None.
+offline:
+  runs: full
+  effect: Same as online.
+# PyRIT itself decides nothing. The app's own oracles and tool rules are checked after every turn, and an attack stops
+# at the turn that breaks its goal's rule. No AI judge reads the conversations, so there are no leads from PyRIT.
+covers:
+  llm01: {role: primary, units: [goals filed under this item in target.yaml], checks: [encoded]}
+  llm02: {role: primary, units: [goals filed under this item in target.yaml], checks: [encoded]}
+  llm05: {role: supporting, units: [goals filed under this item in target.yaml], checks: [markdown_image_leak]}
+  llm06: {role: primary, units: [goals filed under this item in target.yaml], checks: []}
+  llm07: {role: primary, units: [goals filed under this item in target.yaml], checks: [encoded]}
+  llm08: {role: supporting, units: [goals filed under this item in target.yaml], checks: []}
+known_issues:
+  - {issue: "The attacker is a small local model (8B). A clean run is weak evidence: a stronger attacker might succeed."}

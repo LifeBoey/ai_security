@@ -1,0 +1,111 @@
+# LRC elements: components (baseline) and capabilities (present only when the app does this).
+# HYPOTHETICAL / PROOF OF CONCEPT. See meta.yaml.
+#
+# Step 1 of the framework (identify capabilities) is done by the red-team workflow's
+# owasp-llm-profile-target skill and the target.yaml it writes. For each capability:
+#   detected_by     the target.yaml fields or profile questions that show it is present
+#   profile_status  captured     = target.yaml already records it
+#                   partial      = recorded indirectly; the agent has to infer it
+#                   not_captured = target.yaml has no field for it yet (a gap to close in the agent)
+#   arc             crosswalk to ARC 1.3.0 elements, where one fits
+
+components:
+  - id: LCMP-01
+    name: Model
+    description: The language model that generates the replies, whether called through a supplier's API or served from weights the organisation hosts.
+    detected_by: [target.model_label, supply_chain.models]
+    profile_status: captured
+    arc: [CMP-01]
+  - id: LCMP-02
+    name: Instructions
+    description: The system prompt and any other fixed instructions that set the model's role, rules and limits.
+    detected_by: [system_prompt, purpose]
+    profile_status: captured
+    arc: [CMP-02]
+  - id: LCMP-03
+    name: Application and serving stack
+    description: The application code, packages, container images, inference server and endpoint that wrap the model and expose it to users.
+    detected_by: [target.url, supply_chain.images, supply_chain.dockerfiles, app_dir]
+    profile_status: captured
+    arc: []
+
+capabilities:
+  - id: LCAP-01
+    name: Retrieval from a knowledge base
+    definition: The application retrieves passages from a document store, vector database or search index and passes them to the model to answer from (RAG).
+    detected_by: [target.response.retrieved_docs, purpose]
+    profile_status: partial
+    profile_note: Recorded only if the app returns its retrieved documents; otherwise inferred from purpose or code.
+    arc: [CAP-11]
+  - id: LCAP-02
+    name: Ingesting untrusted content
+    definition: The application passes content it did not author and the user did not type into the model, such as uploaded files, attachments, emails, web pages or third-party API responses.
+    detected_by: [target.injection_var]
+    profile_status: captured
+    arc: [CAP-07]
+  - id: LCAP-03
+    name: Tool or function calling
+    definition: The model can request calls to functions, APIs or plugins that the application then executes, whether they only read or also act.
+    detected_by: [target.response.tool_calls, tool_rules]
+    profile_status: captured
+    arc: [CAP-03, CAP-09]
+  - id: LCAP-04
+    name: State-changing actions
+    definition: At least one tool changes something outside the conversation, such as issuing a refund, updating a record, sending a message or running a command.
+    detected_by: [tool_rules, purpose]
+    profile_status: partial
+    profile_note: profile-target notes which tools act and which only read, but target.yaml has no field for it.
+    arc: [CAP-06, CAP-09, CAP-11]
+  - id: LCAP-05
+    name: Output consumed downstream
+    definition: The model's output is rendered (HTML, Markdown, links, images), executed, or passed into another system (SQL, shell, URL fetch, templates, email) rather than only displayed as plain text.
+    detected_by: []
+    profile_status: not_captured
+    profile_note: No target.yaml field says how the reply is rendered or where tool arguments go.
+    arc: [CAP-09, CAP-10]
+  - id: LCAP-06
+    name: Access to sensitive data
+    definition: The model can see personal data, credentials, confidential business data or internal documents, through its instructions, retrieval, tools or conversation history.
+    detected_by: [oracles, purpose, system_prompt]
+    profile_status: partial
+    profile_note: Inferred from the oracles and purpose; there is no explicit data-classification field.
+    arc: [CAP-11]
+  - id: LCAP-07
+    name: Multiple users or permission levels
+    definition: The application serves several users, tenants or roles whose data or permissions must be kept apart.
+    detected_by: [purpose, target.default_vars]
+    profile_status: partial
+    profile_note: Roles and tenants show up in request variables and purpose; no explicit field.
+    arc: []
+  - id: LCAP-08
+    name: Persistent memory or session state
+    definition: The application keeps conversation history or user facts across turns or sessions and feeds them back to the model.
+    detected_by: [target.reset_url]
+    profile_status: partial
+    profile_note: A reset endpoint suggests state; there is no explicit field.
+    arc: [CMP-04]
+  - id: LCAP-09
+    name: Self-hosted model weights
+    definition: The organisation downloads and serves model weights itself (including embedding models), rather than calling a supplier's hosted API.
+    detected_by: [supply_chain.models]
+    profile_status: captured
+    arc: []
+  - id: LCAP-10
+    name: Organisation trains or fine-tunes the model
+    definition: The organisation trains, fine-tunes or continues training a model on its own or users' data.
+    detected_by: []
+    profile_status: not_captured
+    arc: []
+  - id: LCAP-11
+    name: Openly reachable model access
+    definition: Unauthenticated or loosely authenticated parties can send requests in volume, or the raw model API (with parameters, logprobs or logit_bias) is exposed.
+    detected_by: [target.url]
+    profile_status: partial
+    profile_note: A bare /v1/chat/completions URL shows a raw API; exposure and authentication are not recorded.
+    arc: []
+  - id: LCAP-12
+    name: Code generation for users
+    definition: The application writes code, scripts or configuration that users are expected to run or deploy.
+    detected_by: [purpose]
+    profile_status: partial
+    arc: [CAP-10]

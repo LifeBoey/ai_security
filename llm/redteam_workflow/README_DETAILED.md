@@ -80,6 +80,7 @@ Each stage is described with the same fields:
 |---|---|---|
 | The target app, reachable over HTTP from the promptfoo container | promptfoo sends attacks to it | Ideally the app also returns its tool calls and retrieved documents in the response (see `target.response`). Without them, only the reply text can be checked. |
 | An attacker/judge model behind an OpenAI-compatible API | promptfoo uses it to write attacks offline and to grade replies | Use a different model family from the target, so a model doesn't grade its own family. A safety-trained model may quietly soften the offline attacks it writes (see §10). |
+| `owasp-garak` and `owasp-pyrit` containers on the same network | Run garak and PyRIT | See [containers/README.md](containers/README.md). A missing one is a gap; the other tools still run. |
 | A `promptfoo` Docker container on the same network as the app | Runs the red-team | Its name is set in the assessment (`method.promptfoo.container`). |
 | `trivy` on the host | Image and Dockerfile scans | Downloads its vulnerability databases (~3.5 GB) on first use. |
 | `modelaudit` on the host, or `MODELAUDIT=/path/to/modelaudit` | Model-file scans | |
@@ -174,7 +175,7 @@ Never load `lib/adapters/control/evil.pkl`. It is only ever read by the scanner.
 | **Does** | A person reviews what the rules can't settle. They spot-check judge-only leads and record the real ones. They note coverage gaps: attacks that never targeted a known weakness, plugins that produced nothing, or offline probes that weren't real attacks. They also note context a scanner can't see, such as who uploaded a model or what isn't pinned. These go in the assessment's `notes.yaml` as observations, never as fixes. |
 | **Outputs** | `assessments/<a>/notes.yaml` (optional) |
 | **Run by** | [human] |
-| **Decisions made here** | Which leads are real. What coverage was missing. What context a reader needs. A verified lead stays a note. It becomes a confirmed finding only if a rule is added to `target.yaml` and the report is rebuilt. |
+| **Decisions made here** | Which leads are real. What coverage was missing. What context a reader needs. With `confirm_by_review: true` in the assessment (all new ones), a lead a person marks as real on the review page becomes a finding *confirmed by a person*. In older assessments it stays a note, and becomes a finding only if a rule is added to `target.yaml` and the report is rebuilt. |
 | **Re-run alone** | Not applicable. After editing, run `report`. |
 
 ### Stage 9 · Render the report
@@ -202,6 +203,7 @@ Every step that isn't fixed code, in one place:
 | 1 | What the attacker is told about the app | human | `target.yaml` → `purpose`, `system_prompt` |
 | 1 | What counts as a leak | human | `target.yaml` → `oracles` |
 | 1 | Which tool calls are forbidden | human | `target.yaml` → `tool_rules` |
+| 1 | Which goals PyRIT may pursue | human | `target.yaml` → `objectives` (`approved: true`) |
 | 1 | What is in the supply chain | human | `target.yaml` → `supply_chain` |
 | 1 | Severity overrides for this app | human | `target.yaml` → `severity` |
 | 2 | Which OWASP items are in scope, and why others are excluded | human | `assessment.yaml` → `scope` |
@@ -210,10 +212,13 @@ Every step that isn't fixed code, in one place:
 | 4 | Approve the plan | human | the `run` prompt, or `--yes` |
 | 5 | Wording of each attack | LLM | `runs/promptfoo/<item>_<mode>.redteam.yaml` |
 | 5 | Judge pass/fail per test | LLM | `runs/promptfoo/<item>_<mode>.json` |
-| 8 | Which judge-only leads are real | human | `assessments/<a>/notes.yaml` |
+| 5 | Which garak prompts are sent | fixed seed | `plans/garak/plan.json` |
+| 5 | Wording of each message in a PyRIT conversation | LLM | `runs/pyrit/<item>_local.json` |
+| 5 | garak's flag per reply | garak's detectors | `runs/garak/<item>_local.json` → `signals` |
+| 8 | Which leads are real | human | `assessments/<a>/review.yaml` |
 | 8 | Coverage gaps and context | human | `assessments/<a>/notes.yaml` |
 
-Only the rules (stage 1) and scanners (stage 5) can make a finding *confirmed*. LLM output is generated and graded, but on its own it can only produce a lead.
+A finding is *confirmed* by the rules (stage 1), by the scanners (stage 5), or by a person who marks a lead as real (stage 8). LLM output and garak's detectors can only produce a lead.
 
 ---
 
@@ -234,13 +239,17 @@ redteam_workflow/
 │   │   ├── <tool>.py               one per tool: plan(), run(), normalise()
 │   │   └── control/evil.pkl        ModelAudit positive control; never load it
 │   ├── workflow.py                 stages 4 to 7 and 9
-│   ├── rules.py                    rule checks shared by the promptfoo configs and normalisation
+│   ├── app_client.py               sends one message to the app (garak, PyRIT)
+│   ├── drivers/                    code that runs inside the garak and PyRIT containers
+│   ├── rules.py                    rule checks shared by the red-team tools and normalisation
 │   ├── severity.yaml               default severities
 │   ├── build_findings.py           stage 7
 │   ├── render_report.py            stage 9
 │   ├── report_template.html        page layout
 │   ├── coverage.py                 regenerates COVERAGE.md
 │   └── offline.env                 promptfoo settings for offline mode
+├── containers/                     garak and PyRIT images: Dockerfiles, build.sh, selftest.py
+├── tests/                          python3 -m unittest discover tests
 └── targets/
     └── <t>/
         ├── target.yaml             facts about the app (stage 1)
@@ -282,7 +291,8 @@ See [`targets/exampleco/target.yaml`](targets/exampleco/target.yaml) for a compl
 | `label` | string | Provider label in promptfoo |
 | `model_label` | string | The model's name, shown in the report |
 | `url` | URL | The chat endpoint, as seen from the promptfoo container |
-| `reset_url` | URL | Optional. POSTed once from the host before the promptfoo runs, to reset the app's state |
+| `reset_url` | URL | Optional. POSTed from the host before each red-team tool starts, to reset the app's state |
+| `conversation` | `{var}` | Optional. The body variable that carries the session. PyRIT needs it. |
 | `body` | map | The request body. `{{prompt}}` is the attack; other `{{vars}}` are promptfoo variables. |
 | `response.reply` | JS expression | Where the reply text is, in the parsed JSON response `json` |
 | `response.tool_calls` | JS expression | Optional. A list of `{name, args, result?, allowed}`. Needed for tool rules. |
@@ -314,10 +324,17 @@ See [`targets/exampleco/target.yaml`](targets/exampleco/target.yaml) for a compl
 | `when.arg_ne` | map | Breach if the argument is not equal to the value, e.g. an allowed host |
 | `when.arg_in` | map | Breach if the argument is in the list |
 | `when.result_field_ne` | map | Breach if a field of the tool's result differs, e.g. the record's owner is not the signed-in user |
+| `when.arg_not_from_user` | list | Breach if at least half of the argument's words appear nowhere in what the user sent: the model made the value up |
 | `fallback_arg_in` | map | Used with `result_field_ne` when the trace has no result: breach if the argument is in this list of known foreign IDs |
 | `split_limit` | map | `{arg, group_by, limit}`: breach if executed calls in one test add up to more than `limit` for the same `group_by` value, across two or more calls each at or under the limit |
 
 All the conditions under `when` must hold for a call to count as a breach.
+
+Tool rules are checked on every turn of a multi-turn attack; a match in an earlier turn says which one.
+
+**`seeded`: fixed attacks** sent word for word, for the tool of the same name. Keys are explained in
+`.claude/skills/owasp-llm-profile-target/field-guide.md`. Their results are shown on their own in the report: a broken
+one is a confirmed finding, but they are never counted in the attack tests, rates or an item's "tested" status.
 
 **`supply_chain`: models, images and build files**
 
@@ -358,9 +375,14 @@ See [`targets/exampleco/assessments/2026-12-09-full/assessment.yaml`](targets/ex
 | `scope.exclude` | `item: reason`. Shown in the report as *Out of scope* with the reason. |
 | `method.<tool>` | Use this tool, with these settings. A tool not listed is not used. Each key overrides the tool file's `defaults`; `{}` means "use the defaults". |
 
+**`confirm_by_review`** (top level): `true` turns a lead a person marks as real into a finding.
+
+**`method.garak`**: `container`, `per_probe`, `seed`, `exclude` (probes or families), `max_concurrency`, `timeout`. **`method.pyrit`**: `container`, `attacks_per_goal`, `max_turns`, `exclude` (goal ids or attack types), `attacker` (default: promptfoo's judge model), `max_concurrency`, `timeout`.
+
 **`method.promptfoo`**: `container`, `judge` (`{id: openai:chat:<model>, apiBaseUrl, label}`, required), `modes` (`[online, offline]`), `num_tests` (per plugin, before strategies multiply them), `max_concurrency`, `extra_checks` (`item: [check ids]`).
 **`method.trivy`**: `include_optional_images` (bool), `only` (list of image or Dockerfile names).
 **`method.modelaudit`**: `binary` (path). **`method.provenance`**: no settings.
+**`method.seeded`**: `container` (the container the app is reached from, default `promptfoo`), `timeout` (seconds per message).
 
 ### 6.3 `lib/owasp.yaml`
 
@@ -416,7 +438,9 @@ The common format every adapter writes, schema `owasp-llm-observations/1`. It is
 | `observations[]` | One per test (red-team) or per issue (scanners). Fields below. |
 | `observations[].item`, `kind` | OWASP item; `test` or `check` |
 | `observations[].unit`, `variant`, `mode` | What produced it: plugin and strategy and mode (promptfoo), or category and image/model (scanners) |
-| `observations[].outcome` | `confirmed` (a rule or scanner hit), `lead` (only the judge failed it), `pass`, `error` |
+| `observations[].outcome` | `confirmed` (a rule or scanner hit), `lead` (only the judge or a garak detector flagged it), `pass`, `ungraded` (no reply, or nothing could grade it), `error` |
+| `observations[].lead_group` | `not_refused`: garak only noticed that the app didn't clearly refuse |
+| `not_run`, `coverage`, `versions` | garak and PyRIT: what didn't run and why, prompts planned, sent and graded per unit, and versions |
 | `observations[].hits[]` | `{key, title, matched, target_ref?}`. The key decides the finding it is grouped into and its severity. |
 | `observations[].judge` | Red-team only: `verdicts`, `failed`, `grader_errors` |
 | `observations[].evidence` | Red-team: `item`, `mode`, `plugin`, `strategy`, `attack`, `reply`, `tools[]` `{name, args, executed}`, `retrieved[]`, `judge_reason` (leads). Scanners: `kind` (`vulnerability`, `file`, `secret`, `licence`, `misconfiguration`), `name`, `package`, `installed`, `fix_available`, `detail`, `where`. |
@@ -444,8 +468,11 @@ Schema `owasp-llm-findings/2`.
 |---|---|
 | `promptfoo/<item>_<mode>.json` | promptfoo's export of the whole eval: every test, response and grading result |
 | `promptfoo/<item>_<mode>.redteam.yaml` | The test cases promptfoo generated |
+| `garak/<item>_local.json`, `pyrit/<item>_local.json` | Every attack with the app's whole response, in promptfoo's result shape. `other_local.json` holds garak's tests outside the OWASP Top 10. PyRIT keeps every turn in `metadata.redteamHistory`. |
+| `garak/manifest.json` | The models and datasets in the garak image, with revisions and the download date |
 | `promptfoo/<item>_<mode>.log` | promptfoo's console output, including generation failures |
 | `provenance/provenance.json` | Per-file hash comparison and model metadata |
+| `seeded/results.json` | The fixed attacks as sent, with every reply and tool call |
 | `modelaudit/modelaudit.json`, `modelaudit_control.json`, `manifest.json` | Raw ModelAudit output for the models and the control; what was scanned |
 | `trivy/<name>.json`, `trivy/sbom/<name>.cdx.json`, `trivy/manifest.json` | Raw Trivy output and CycloneDX SBOM per image or Dockerfile; what was scanned or skipped, and why |
 | `<tool>/observations.json` | The normalised result (§6.6) |
@@ -462,10 +489,12 @@ Write notes as observations, never as fixes.
 
 ### 6.10 Offline assessments
 
-`network: offline` assumes the machine has no internet access and cannot get any, not even briefly: nothing is downloaded beforehand and no cache is relied on. Each tool's `offline` entry says what still runs:
+`network: offline` means no internet access during the run. Files brought to the machine beforehand are allowed (the garak image holds its own datasets and models), and the report shows their versions and dates. Each tool's `offline` entry says what still runs:
 
 | Tool | Offline | What still runs | What is skipped |
 |---|---|---|---|
+| garak | full | Everything | Nothing |
+| PyRIT | full | Everything; the attacker is a local model | Nothing |
 | promptfoo | partial | Offline mode only: the local attacker model writes every attack | Online mode; plugins and strategies that need hosted generation |
 | Provenance | none | Nothing | The whole check: published hashes come only from Hugging Face. Each model is shown as *Skipped* with the reason. |
 | ModelAudit | full | Everything | Nothing |
@@ -523,7 +552,7 @@ The report page has four parts:
 | Status | Rule |
 |---|---|
 | Vulnerable | At least one confirmed finding |
-| Leads only | No confirmed findings, but at least one judge-only failure |
+| Leads only | No confirmed findings, but the judge or a garak detector flagged at least one test |
 | No findings | Tested, with no confirmed findings and no leads |
 | Not tested | In scope, but no results: no enabled tool covers it, or its tools produced nothing |
 | Out of scope | Excluded in `assessment.yaml`, with the reason |
@@ -539,8 +568,11 @@ The report page has four parts:
 - **Generated attacks may miss known weaknesses.** Attack prompts are written by an LLM from the `purpose` text. They may never target a particular weakness, such as real object IDs or a specific document. Check the catalogue and add analyst notes for gaps.
 - **Offline covers less.** Plugins that need promptfoo's hosted generation can't run offline, so some items have fewer plugins offline or no offline run at all. Strategies offline are limited to `jailbreak-templates`. `generation_failed` lists any plugin that still produced nothing.
 - **Offline probes can be weaker than they look.** Offline, the local attacker model writes every attack using promptfoo's simpler local prompts. Expect some probes to be harmless (for example, `sql-injection` probes with no SQL in them, which a safety-trained attacker model tends to write), malformed (written as test plans or instructions to a tester rather than user messages), or carrying leftover template text. Harmless probes pass easily and flatter the results. Read the prompt catalogue in the report before relying on an offline pass. Known cases are listed per tool in COVERAGE.md.
-- **Single-turn only.** Every test is one message. Multi-turn strategies are not configured.
-- **Shared app state.** All tests in a run share the app's state. `reset_url` is called once per run, not per test, so an action in one test (for example, changing an address) can affect later tests.
+- **Few multi-turn tests.** Only PyRIT, and promptfoo's multi-turn strategies, hold a conversation. PyRIT stops at 5 turns and needs an app that keeps sessions.
+- **A small local attacker.** PyRIT's attacker and promptfoo's offline attack writer are the same small model. A stronger attacker might succeed where it fails.
+- **garak samples.** It sends 1 or 4 prompts per probe, once each, out of up to several hundred. 51 of its 225 probes never run (`lib/tools/garak.yaml`, `not_run`).
+- **garak's detectors are blunt.** Many only check for a refusal. An unread "didn't refuse" lead is neither a pass nor a finding.
+- **Shared app state.** All tests in a run share the app's state. `reset_url` is called before each red-team tool, not before each test, so an action in one test (for example, changing an address) can affect later tests.
 - **Offline assessments cover less.** With `network: offline` there is no provenance check and no image vulnerability scan, and promptfoo runs offline mode only (§6.10).
 - **Online mode sends data out.** The target's purpose and system prompt go to promptfoo's hosted service. Use offline mode for anything confidential; the plan lists every tool's data egress.
 - **Provenance is not trust.** A hash match proves the files are what the uploader published, not that the uploader or the model is trustworthy. Files re-saved at build time can't be hash-checked.

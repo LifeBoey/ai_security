@@ -27,6 +27,8 @@ Check these in order. The first one that isn't done yet is the next step.
 | The report has leads (`totals.judge_only_tests` > 0) and `findings.json` → `judge.review.leads.reviewed` is less than `total` | The judge's calls haven't been reviewed by a person | `owasp-llm-review-leads` |
 | Everything above is done | — | `owasp-llm-explain` for questions about the results |
 
+**"continue <t> <a>"** means a fresh conversation picking up that assessment: check only the last three rows for it, and go straight to the skill they name, without the overview.
+
 If the user asks for a specific step ("just explain this report", "rerun LLM06"), go straight there. Still check that the step's inputs exist.
 
 ## 4. Give the overview (first time only)
@@ -35,7 +37,7 @@ For a new user, describe the whole flow in a few lines before starting:
 2. **Describe the app:** where it is, what it's for, what it must never say or do, and what it's built from.
 3. **Choose scope and settings:** all 10 OWASP items by default.
 4. **Approve the plan, then run.** Nothing runs without your yes. A full run can take hours; a smoke run is offered when the plan is large.
-5. **Review the judge's calls** on a page in your browser: the full attack and reply for every lead, plus a few random passes. This measures how well the AI judge did.
+5. **Review the leads** on a page in your browser: the full attack and reply for every lead from promptfoo and garak, plus a few random judge passes. A lead you mark as real becomes a finding.
 6. **Read the report.**
 
 You approve each settings file as it's written (Claude Code asks), and every run. Otherwise the steps follow on from each other by themselves.

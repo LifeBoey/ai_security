@@ -13,8 +13,12 @@ observations.json (schema owasp-llm-observations/1) is the only thing the findin
   {schema, tool, title, source, generated_at,
    items: {<item>: {tests: {<mode>: n}, generation_failed: [], summary: {...}}},
    runs: [{item, mode, file, tests, timestamp, eval_id}],
-   observations: [{item, kind: test|check, unit, variant, mode, outcome: confirmed|lead|pass|ungraded|error,
-                   hits: [{key, title, matched, target_ref?}], judge: {...}?, evidence: {...}}]}
+   observations: [{item, kind: test|check|fixed, unit, variant, mode, outcome: confirmed|lead|pass|ungraded|error,
+                   hits: [{key, title, matched, target_ref?}], judge: {...}?, evidence: {...},
+                   lead_group: not_refused?}],
+   not_run: [{unit, reason}]?, coverage: {unit: {planned, sent, graded}}?, versions: {name: version}?}
+Red-team tools other than promptfoo also write evidence.tool, and may use the item "other" for tests that fit no
+OWASP item. "not_refused" marks leads that only say the app didn't refuse; they are sampled for review.
 """
 import datetime
 import json
@@ -130,9 +134,11 @@ def fetch_model(m, dest, ctx):
         raise RuntimeError(f"could not copy model files for {m['name']}")
 
 
-def write_observations(ctx, spec, items, observations, runs=None):
+def write_observations(ctx, spec, items, observations, runs=None, **extra):
+    """extra: optional top-level keys, such as not_run [{unit, reason}], coverage {unit: counts}, versions {}."""
     doc = {"schema": OBS_SCHEMA, "tool": spec["tool"], "title": spec["title"], "source": spec["report_source"],
-           "generated_at": now(), "items": items, "runs": runs or [], "observations": observations}
+           "generated_at": now(), "items": items, "runs": runs or [], "observations": observations,
+           **{k: v for k, v in extra.items() if v}}
     out = ctx.tool_dir(ctx.run_dir, spec["tool"]) / "observations.json"
     out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     return doc

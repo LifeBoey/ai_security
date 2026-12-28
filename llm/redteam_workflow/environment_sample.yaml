@@ -3,7 +3,7 @@
 # The workflow code doesn't read this file; the agent copies the network and judge into each
 # assessment.yaml, which is what the code reads.
 
-network: online                    # online | offline. Offline: no internet at all, nothing downloaded beforehand
+network: online                    # online | offline. Offline: no internet during a run
 # promptfoo's online mode is NOT a machine setting: it sends the app's purpose and system prompt to
 # promptfoo's hosted service, so owasp-llm-scope asks it afresh for every assessment.
 
@@ -17,10 +17,15 @@ python: /path/to/venv/bin/python   # runs bin/run_all.sh and bin/review.sh; need
 promptfoo:
   container: promptfoo             # Docker container that runs promptfoo, on the same network as the app
 
+garak:
+  container: owasp-garak           # built with containers/build.sh; same network as the app
+pyrit:
+  container: owasp-pyrit
+
 judge:                             # attacker/judge model behind an OpenAI-compatible API
   id: openai:chat:<served-model-name>
   label: <readable model name>
-  apiBaseUrl: http://<judge-host>:8000/v1   # as seen from the promptfoo container
+  apiBaseUrl: http://<judge-host>:8000/v1   # as seen from the promptfoo and PyRIT containers
 
 modelaudit: /path/to/venv/bin/modelaudit    # optional; for scanning model files. Same environment as python
 
