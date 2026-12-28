@@ -22,7 +22,8 @@ Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md)
   lrc.py same-app <folder>          has the app changed since each earlier red-team run? (code, prompt, images, models)
   lrc.py evidence <folder> [--full] SR- and CC- results from the red-team report -> security_results.md, with a short summary
   lrc.py set-outcomes <folder> F.yaml   fill works and outcome in controls.yaml from a small file; changes nothing else
-  lrc.py render <folder> [--full] [--to F]   generate evaluation.md from the folder
+  lrc.py render <folder> [--full] [--to F]   write evaluation.html (to read) and evaluation.md (full record), and print a short summary
+                                    (--to F.html or --to F.md writes only that one)
 """
 import argparse, json, re, sys
 from pathlib import Path

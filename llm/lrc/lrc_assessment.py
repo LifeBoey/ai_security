@@ -1050,7 +1050,15 @@ def render(d, full=False):
 
 def cmd_render(arg, to=None, full=False):
     d = folder(arg)
-    md = render(d, full)
-    dest = Path(to) if to else d / "evaluation.md"
-    dest.write_text(md, encoding="utf-8")
-    print(f"wrote {dest} ({len(md.splitlines())} lines)")
+    import lrc_html
+    if not (to and str(to).endswith(".html")):
+        md = render(d, full)
+        dest = Path(to) if to else d / "evaluation.md"
+        dest.write_text(md, encoding="utf-8")
+        print(f"wrote {dest} ({len(md.splitlines())} lines)")
+    if not to or str(to).endswith(".html"):
+        dest = Path(to) if to else d / "evaluation.html"
+        dest.write_text(lrc_html.page(d), encoding="utf-8")
+        print(f"wrote {dest}: the readable version, for a browser")
+    if not to:
+        print(lrc_html.in_short(d))

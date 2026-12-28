@@ -55,6 +55,7 @@ lrc_questionnaire.py     the local page for control questions (with questionnair
 ASSESSMENT_FORMAT.md     the files in an assessment folder, the review block, and what check-assessment enforces
 template.md              the evaluation an LRC assessment produces; every section tagged [auto] / [draft] / [human] / [TEVV]
 lrc_brief.py             the one-screen summary a fresh conversation starts from (lrc.py brief)
+lrc_html.py              builds evaluation.html, the readable report (lrc.py render)
 lrc_same_app.py          has the app changed since each earlier red-team run? (lrc.py same-app)
 lrc_outcomes.py          fills works and outcome in controls.yaml, and nothing else (lrc.py set-outcomes)
 token_report.py          where a Claude Code session's tokens went, by step (sizes only, no conversation text)

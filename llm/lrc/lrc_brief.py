@@ -86,7 +86,7 @@ def brief(d):
         L += ["", f"## Next: {nxt[0]} -> {skill}", "Read only: " + "; ".join(
             x.format(d=d, t=t, a=a) for x in READ_NEXT.get(nxt[0], ["nothing yet"]))]
     else:
-        L += ["", "## Next: nothing. The assessment is complete; its report is evaluation.md."]
+        L += ["", "## Next: nothing. The assessment is complete; its report is evaluation.html (open it in a browser)."]
     return "\n".join(L)
 
 

@@ -20,7 +20,7 @@ folder. A worked example of the format is `assessments/exampleco-2026-12-21-agen
 | `freeze.yaml` | 3 Build | `lrc.py freeze` | engineer, with `controls.yaml` |
 | `security_results.md` | 5 Decide | `lrc.py evidence` | none (generated) |
 | `residual.yaml` | 5 Decide | `lrc-residual` | approver (and the decision) |
-| `evaluation.md` | any time | `lrc.py render` | — |
+| `evaluation.html` (to read), `evaluation.md` (full record) | any time | `lrc.py render` | — |
 
 ## The review block
 
@@ -244,4 +244,5 @@ names the earlier run for each risk that failed there on the same app, and warns
 `meta.yaml` `scoring.min_attempts` attempts, garak's generic ones not counted, or a rule nothing exercised), images without a digest, earlier runs that
 aren't listed, and a decision to approve on a smoke-sized run.
 
-`evaluation.md` shows priority items in full and the rest in short form; `lrc.py render --full` shows everything.
+`evaluation.html` is the version to read: the decision, the worst problems and what is still open first, and the rest folded
+away with search and filters. Both are built by the script from the same files. `evaluation.md` shows priority items in full and the rest in short form; `lrc.py render --full` shows everything.

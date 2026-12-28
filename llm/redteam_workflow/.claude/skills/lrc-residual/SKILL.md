@@ -86,10 +86,11 @@ a strategy. Put regulatory notes and other decisions in `summary_notes`. Finding
 Write `residual.yaml` as a draft, then run:
 1. `bin/do.sh lrc.py check-assessment <folder>`: it requires every priority risk, observed failure and
    control gap to be covered. Fix every error before showing anything.
-2. `python3 ../lrc/lrc.py render <folder>`: writes `evaluation.md`.
+2. `bin/do.sh lrc.py render <folder>`: writes `evaluation.html` (the one people read) and `evaluation.md` (the full record),
+   and prints a short summary. **Don't open either file**: they are long, and the summary has what you need.
 
-Show the approver the Summary from `evaluation.md` (Level 0 blockers and the draft recommendation, high-impact
-gaps, decisions needed), the count of scenarios by strategy, and the path to `evaluation.md`. If the run was smoke-sized, say that its passes can't
+Show the approver that summary (the draft recommendation, missing Level 0 controls, worst problems, what to settle) and
+the path to `evaluation.html`, to open in a browser. If the run was smoke-sized, say that its passes can't
 support an approval.
 
 Then ask **two separate questions**, labelled as different things. Never ask for "approval" as one word, and never read
@@ -105,4 +106,4 @@ Only from the approver's words in the conversation. The answer to question 1 set
 question 2 fills the decision. Fill `decision` (decision, conditions, retest_triggers,
 signed_by, date), any `owner` or `accepted_by` they named, and set the review block to approved (and `controls.yaml`'s
 again if they approved both), then run `check-assessment` and `render` once more. Tell them the assessment is
-complete and where `evaluation.md` is.
+complete and where `evaluation.html` is.

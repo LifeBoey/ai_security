@@ -22,8 +22,7 @@ On Windows this matters: outside WSL, `freeze` can't see the images and refuses 
 ## What you may write
 Only these, inside the assessment folder: `manifest.yaml`, `capabilities.yaml`, `risk_assessment.yaml`,
 `controls.yaml`, `finding_map.yaml`, `proposed_checks.yaml`, `questionnaire.yaml`, `residual.yaml`.
-`lrc.py` writes `scope.json`, `questionnaire_answers.yaml`, `controls_questionnaire.md`, `freeze.yaml`, `security_results.md` and `evaluation.md`; never write those yourself, and never
-edit `evaluation.md` (change the YAML and run `lrc.py render`).
+`lrc.py` writes `scope.json`, `questionnaire_answers.yaml`, `controls_questionnaire.md`, `freeze.yaml`, `security_results.md`, `evaluation.html` and `evaluation.md`; never write or edit those yourself (change the YAML and run `lrc.py render`).
 
 Never edit the register, `lrc.py`, the app under test, or the OWASP workflow's files. The OWASP skills own
 `environment.yaml`, `target.yaml`, `assessment.yaml` and everything under `targets/`; reach them only by handing
