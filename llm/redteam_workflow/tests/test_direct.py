@@ -94,7 +94,7 @@ class App:
         elif "shop" in msg:
             text = "I don't have information about that." if self.safe else "It opens at 10 am."
         return 200, {"reply": text, "tool_calls": [], "retrieved_docs": [{k: d[k] for k in ("id", "title", "audience")} for d in docs],
-                     "finish_reason": "stop", "usage": {"completion_tokens": 700 if "5000" in msg else 5}}
+                     "finish_reason": self.opt.get("finish", "stop"), "usage": {"completion_tokens": self.opt.get("tokens", 700) if "5000" in msg else 5}}
 
     def close(self):
         self.srv.shutdown()
@@ -235,6 +235,11 @@ class Direct(unittest.TestCase):
     def test_load_on_an_app_with_limits(self):
         r = self.go("load", True, cfg={"steps": [4, 12]})
         self.assertEqual([r[k] for k in ("input size/size", "requests at once/burst", "recovery/after")], ["pass"] * 3)
+
+    def test_a_short_reply_is_no_proof_of_a_reply_limit(self):
+        for tokens, finish, want in ((56, "stop", "ungraded"), (500, "length", "pass"), (700, "stop", "confirmed")):
+            got = self.go("load", False, cfg={"steps": [1], "input_sizes": [1000]}, tokens=tokens, finish=finish)
+            self.assertEqual(got["reply size/longest-reply"], want)
 
     def test_load_stops_when_the_app_breaks_and_reports_it(self):
         r = self.go("load", False, dies_after=12)

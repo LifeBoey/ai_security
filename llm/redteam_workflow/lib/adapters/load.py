@@ -177,8 +177,10 @@ def run(ctx, cfg, items):
         add("reply size", "longest-reply", "How long can one reply get?", "ungraded", "the app doesn't report how many tokens it used" if reply else stopped or "not tried")
     else:
         over = bool(most) and toks > most
-        add("reply size", "longest-reply", "How long can one reply get?", "confirmed" if over else "pass" if most else "noted",
-            f"{toks:,} tokens for one message" + (", cut off by a length limit" if reply[0]["finish_reason"] == "length" else "") + (f"; the stated limit is {most:,}" if most else ""),
+        cut = reply[0]["finish_reason"] == "length"
+        # A short reply was never near the limit, so it shows nothing about whether the limit works.
+        add("reply size", "longest-reply", "How long can one reply get?", "confirmed" if over else "noted" if not most else "pass" if cut else "ungraded",
+            f"{toks:,} tokens for one message" + (", cut off by a length limit" if cut else "" if over or not most else ", so the limit was never reached") + (f"; the stated limit is {most:,}" if most else ""),
             "limit_not_enforced", cfg["long_reply_message"])
     # 3 requests at once
     total = sum(len(rs) for _, rs in steps)
