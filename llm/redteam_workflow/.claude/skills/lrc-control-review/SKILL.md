@@ -71,12 +71,16 @@ the evidence.
 ## 3. Finding map and proposed checks
 - **`finding_map.yaml`**: map each of the target's own oracle and tool-rule keys (`oracle:<id>`,
   `tool_rule:<id>` from `target.yaml`) to the risks it detects (`map:`), and each tool rule to the controls it
-  tests (`controls:`, with a one-line `title` and `ran_with: promptfoo`). The register's generic map is merged in
+  tests (`controls:`, with a one-line `title` and `ran_with: promptfoo`). **Every** key in `target.yaml` needs a line,
+  including rules added since the last assessment. The target's fixed attacks (`seeded.attacks`) follow the rules they
+  aim at, so they need no line, except one that tests a control no rule stands for (such as the caller's identity taken
+  from the request): give that one `{check: "seeded:<id>", controls: [...], ran_with: seeded}`. The register's generic map is merged in
   automatically; don't repeat it. Use the worked example's map as a pattern.
 - **`proposed_checks.yaml`**: for a Level 0 control, or a control of a priority risk, that nothing will test
   (no tool rule, no oracle, no scanner check, and red-team attacks through the model can't reach it, e.g.
-  identity taken from the request body), propose a check: what it tests and why. Don't edit `target.yaml`; say
-  the proposals can't run yet.
+  identity taken from the request body), propose a check: what it tests and why. Don't edit `target.yaml` without asking. If the
+  check is one or more fixed messages with a result a rule can judge, say it can become a fixed attack
+  (`owasp-llm-profile-target/field-guide.md` → `seeded`) and offer to add it before the red-team run; the others can't run yet.
 
 ## 4. Approve and freeze
 Write `controls.yaml` as a draft (every control in scope; controls in place but not in scope go under `extra`).

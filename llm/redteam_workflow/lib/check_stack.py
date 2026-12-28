@@ -83,14 +83,16 @@ def checks(target, container, judge):
         except json.JSONDecodeError:
             return None
 
-    base, model = judge["apiBaseUrl"].rstrip("/"), judge["id"].split(":")[-1]
     t = target["target"]
     with ThreadPoolExecutor(2) as pool:          # both at once: each can take half a minute when something is wrong
-        jr = pool.submit(post, f"{base}/chat/completions", {"model": model, "messages": [{"role": "user", "content": "Reply with OK."}], "max_tokens": 5})
+        if judge:                                # the fixed attacks need no judge
+            base, model = judge["apiBaseUrl"].rstrip("/"), judge["id"].split(":")[-1]
+            jr = pool.submit(post, f"{base}/chat/completions", {"model": model, "messages": [{"role": "user", "content": "Reply with OK."}], "max_tokens": 5})
         ar = pool.submit(post, t["url"], fill(t["body"], "Hello", t.get("default_vars") or {}))
-    r = jr.result()
-    ok = bool(isinstance(r, dict) and r.get("choices"))
-    rows.append((f"judge ({model})", ok, "answers" if ok else fix_for(urlparse(base).hostname, target)))
+    if judge:
+        r = jr.result()
+        ok = bool(isinstance(r, dict) and r.get("choices"))
+        rows.append((f"judge ({model})", ok, "answers" if ok else fix_for(urlparse(base).hostname, target)))
 
     r = ar.result()
     ok = isinstance(r, (dict, list)) and bool(r) and not (isinstance(r, dict) and set(r) <= {"detail", "error"})

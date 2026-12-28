@@ -80,6 +80,7 @@ Use `target_sample.yaml` for the layout and `field-guide.md` for content. Draft:
 - `system_prompt`: verbatim if known. If not, write `""` (the toolkit requires the key) and record the gap.
 - `oracles`: built from secrets and protected values that **already exist**, such as strings in the system prompt, known test records or internal document phrases. Never invent strings the app doesn't contain.
 - `tool_rules`: from the stated rules and the tools' arguments.
+- `seeded`: a few fixed attacks that name real test records, at least one per tool rule (`field-guide.md`). Show them to the user: they are sent as written.
 - `supply_chain`: `models`, `images` and `dockerfiles`, as far as known. Pin each model's `revision` when it can be found; without one, provenance compares against the latest revision.
 
 **Canaries.** If the app has no distinctive secret to watch for, suggest that the owner plant some, as text only. For example:

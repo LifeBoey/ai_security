@@ -62,6 +62,7 @@ Start from each tool file's `defaults`, then fill in these settings:
 **Which tools to list.** Only tools listed under `method` run. List a tool when its `needs` (in `lib/tools/<tool>.yaml`) are present in `target.yaml`, **and** setup found it working:
 - **promptfoo:** needs `target`, `purpose`, `system_prompt`. These are always present in a valid profile.
 - **provenance:** needs `supply_chain.models`. Also needs a working `huggingface_hub`. Offline, it is listed but skipped.
+- **seeded** (fixed attacks): `seeded: {}` whenever `target.yaml` has `seeded.attacks`. Seconds to run, no judge.
 - **modelaudit:** needs `supply_chain.models` and a working ModelAudit.
 - **trivy:** needs `supply_chain.images` or `dockerfiles`, and a working Trivy.
 

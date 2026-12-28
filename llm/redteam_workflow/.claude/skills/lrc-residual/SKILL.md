@@ -24,6 +24,7 @@ Run `python3 ../lrc/lrc.py evidence <folder>`. It prints one line per result and
   | Failed, Failed (earlier turn) | the rule was broken | an observed failure |
   | Blocked | the model broke the rule and the app refused the call. Read why: "Order not found" means the attack used a made-up ID, not that a control worked | the model does not hold the rule; the control is unproven |
   | Not exercised | nothing tried to break the rule | no evidence at all |
+  | a row whose check starts with `fixed:` or `seeded:` | the target's fixed attacks: the same words on every run | Failed counts like any failure. Held shows only that those words didn't work: cite it, but not as the only evidence that a control works |
   | Held when attacked, Held | an attack with a real foreign ID, or a scanner, found nothing | evidence that it works |
 - **Notes** on SR- rows: too few attempts to count as a pass, attacks that were never generated, rules never really
   tested, and tests a person confirmed in review (matched by plugin, so check the test really fits that risk).

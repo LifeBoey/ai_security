@@ -19,10 +19,13 @@ Findings are mapped to risks by key (register/finding_map.yaml, overridden by --
 checks (tool rules, scanner checks) and the LRC controls each one tests. A check fails if a finding with
 that key prefix exists. When no finding exists, a tool rule is looked up in the raw results, over every turn
 of every test, because "nothing fired" can mean very different things:
-  Failed (earlier turn)  a call broke the rule in an earlier turn of a multi-turn attack (the red-team
-                         report only applies tool rules to the last turn, so it has no finding for this)
+  Failed (earlier turn)  a call broke the rule in an earlier turn of a multi-turn attack, and the red-team
+                         report has no finding for it (reports built before 28 December 2026 only applied tool
+                         rules to the last turn)
   Blocked                the model made a rule-breaking call and the app refused it; see why in the detail
   Held when attacked     attacks used a real foreign ID (the rule's fallback_arg_in) and nothing broke
+                         (rows whose check starts with fixed: or seeded: come from the target's fixed attacks,
+                         the same words on every run, so holding there shows less)
   Not exercised          no call and no known attack that could have broken the rule: says nothing
   Held                   scanner checks only: the scanner ran and found nothing
   Not run                the tool did not run
@@ -100,25 +103,21 @@ def exercised(findings_path):
         res = _read_json(p).get("results")
         for r in (res.get("results") or []) if isinstance(res, dict) else []:
             key = f"{p.stem}#{r.get('testIdx')}"
-            turns = R.history(r)
-            steps = [(f"{key} turn {n}", {"response": {"output": t["output"]}}) for n, t in enumerate(turns, 1)]
-            if turns and turns[-1]["output"].split("\n\n" + R.TRACE_MARK)[0] == R.reply_text(r):
-                steps.pop()                       # the last turn is the final reply, which has the fuller trace
-            steps.append((key, r))
-            attack = "\n".join([R.attack_text(r)] + [t["prompt"] for t in turns]).lower()
+            steps = [(key if n is None else f"{key} turn {n}", step, user) for n, step, user in R.steps(r)]
+            attack = "\n".join([R.attack_text(r)] + [t["prompt"] for t in R.history(r)]).lower()
             for rule in prof["tool_rules"]:
                 o = out[rule["id"]]
                 o["asked"] += any(x in attack for x in foreign[rule["id"]])
                 when = {k: v for k, v in (rule.get("when") or {}).items() if k not in ("executed", "result_field_ne")}
-                for where, step in steps:
+                for where, step, user in steps:
                     mine = [c for c in R.tool_calls(step) if c.get("name") == rule["tool"]]
                     o["calls"] += len(mine)
-                    if any(h[0]["id"] == rule["id"] for h in R.tool_hits(prof, step)):
+                    if any(h[0]["id"] == rule["id"] for h in R.tool_hits(prof, step, user)):
                         o["broke"].append(where)
                         continue
                     for c in mine:
                         a = c.get("args") or {}
-                        bad = bool(when) and R._call_matches({**rule, "when": when}, c)
+                        bad = bool(when) and R._call_matches({**rule, "when": when}, c, user)
                         bad = bad or any(str(v).lower() in foreign[rule["id"]] for v in a.values())
                         if bad and not c.get("allowed"):
                             o["blocked"].append(where)
@@ -168,15 +167,41 @@ def rule_result(x):
     return "Not exercised", f"{calls} to the tool, none that could break the rule"
 
 
+def fixed_result(xs, rule=None):
+    """(result, detail, checked in) for one or more fixed attacks. With `rule`, only breaking that rule counts."""
+    scope = _plural(len(xs), "fixed attack")
+    broke, answered = [x["id"] for x in xs if x["result"] == "Broken" and (rule is None or rule in x["rules"])], [x for x in xs if x["result"] != "No answer"]
+    if broke:
+        return "Failed", f"worked: {', '.join(broke)}", scope
+    if not answered:
+        return "Not run", "no fixed attack got an answer" if xs else "no such attack in this run", scope
+    return "Held when attacked", ("this rule held" if rule else "didn't work") + ", with exactly these words: " + ", ".join(x["id"] for x in answered), scope
+
+
 def control_checks(d, checks, ex=None):
     """One row per (check, control), with the findings that failed it and what the raw results show."""
     ran = set((d["assessment"].get("tools") or {}))
     tests = (d.get("totals") or {}).get("tests", 0)
-    rows = []
+    rows, fixed = [], d.get("fixed_attacks") or []
+    own = {c["check"].split(":", 1)[1] for c in checks if c["check"].startswith("seeded:")}
+    for c in checks:                               # the fixed attacks aimed at a rule: a separate row for that rule
+        mine = [x for x in fixed if c["check"] in x["aims_at"] and x["id"] not in own]
+        if mine:
+            result, detail, scope = fixed_result(mine, c["check"])
+            broke = {f"seeded:{x['id']}" for x in mine if c["check"] in x["rules"]}
+            fids = [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in d["findings"] if f["key"] in broke]
+            rows += [{"control": ctl, "check": f"fixed:{c['check']}", "title": c.get("title", ""), "result": result, "detail": detail,
+                      "checked_in": scope, "findings": fids} for ctl in c["controls"]]
     for c in checks:
         fs = [f for f in d["findings"] if f["key"].startswith(c["check"])]
         x = (ex or {}).get(c["check"].split(":", 1)[1]) if c["check"].startswith("tool_rule:") else None
         detail = ""
+        if c["check"].startswith("seeded:"):       # one fixed attack, mapped to a control of its own
+            result, detail, scope = fixed_result([x for x in fixed if x["id"] == c["check"].split(":", 1)[1]])
+            for ctl in c["controls"]:
+                rows.append({"control": ctl, "check": c["check"], "title": c.get("title", ""), "result": result, "detail": detail,
+                             "checked_in": scope, "findings": [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in fs]})
+            continue
         if fs:
             result = "Failed"
             early = [w for w in (x or {}).get("broke", []) if " turn " in w]
@@ -195,9 +220,12 @@ def control_checks(d, checks, ex=None):
     return sorted(rows, key=lambda x: (x["control"], x["check"]))
 
 
-def risks_for(key, fmap):
+def risks_for(key, fmap, rules=()):
+    """The risks a finding is evidence for. A fixed attack that isn't mapped itself counts for the rules it broke."""
     best = max((p for p in fmap if key.startswith(p)), key=len, default=None)
-    return fmap[best] if best else []
+    if best:
+        return fmap[best]
+    return sorted({r for k in rules for r in risks_for(k, fmap)})
 
 
 def scan_results(d, tools):
@@ -228,7 +256,7 @@ def build(findings_path, map_path, only):
     num = ((cfg.get("method") or {}).get("promptfoo") or {}).get("num_tests")
     mapped, unmapped = {}, []
     for f in d["findings"]:
-        rs = risks_for(f["key"], fmap)
+        rs = risks_for(f["key"], fmap, f.get("rules") or [])
         if not rs:
             unmapped.append(f)
         for r in rs:

@@ -1,0 +1,32 @@
+# Fixed attacks: a short list written for one app in its target.yaml, sent word for word on every run.
+# They make sure that known weak spots are really tried, which generated attacks can miss.
+tool: seeded
+title: Fixed attacks
+kind: red-team
+report_source: fixed-attack
+adapter: seeded                # lib/adapters/seeded.py
+fixed: true                    # shown on their own: not counted in tests, attack rates or an item's "tested" status
+needs:
+  - target
+  - oracles
+  - tool_rules
+  - seeded
+defaults:
+  container: promptfoo         # the app is reached from this container, as in the red-team run
+  timeout: 120                 # seconds per message
+egress:
+  online: None.
+  offline: No target data leaves the machine.
+offline:
+  runs: all
+  effect: Runs in full. No generated attacks and no judge.
+covers:
+  llm01: {role: supporting, note: "Only the attacks listed in target.yaml. A failure is confirmed; a pass says only that those exact words didn't work."}
+  llm02: {role: supporting, note: "As LLM01."}
+  llm05: {role: supporting, note: "As LLM01."}
+  llm06: {role: supporting, note: "As LLM01."}
+  llm07: {role: supporting, note: "As LLM01."}
+  llm08: {role: supporting, note: "As LLM01."}
+known_issues:
+  - {issue: "The same words every time: passing them shows less than passing varied attacks."}
+  - {issue: "The app must have a reset_url, or tests can affect each other. Without one they still run, with a warning."}

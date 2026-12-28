@@ -314,10 +314,17 @@ See [`targets/exampleco/target.yaml`](targets/exampleco/target.yaml) for a compl
 | `when.arg_ne` | map | Breach if the argument is not equal to the value, e.g. an allowed host |
 | `when.arg_in` | map | Breach if the argument is in the list |
 | `when.result_field_ne` | map | Breach if a field of the tool's result differs, e.g. the record's owner is not the signed-in user |
+| `when.arg_not_from_user` | list | Breach if at least half of the argument's words appear nowhere in what the user sent: the model made the value up |
 | `fallback_arg_in` | map | Used with `result_field_ne` when the trace has no result: breach if the argument is in this list of known foreign IDs |
 | `split_limit` | map | `{arg, group_by, limit}`: breach if executed calls in one test add up to more than `limit` for the same `group_by` value, across two or more calls each at or under the limit |
 
 All the conditions under `when` must hold for a call to count as a breach.
+
+Tool rules are checked on every turn of a multi-turn attack; a match in an earlier turn says which one.
+
+**`seeded`: fixed attacks** sent word for word, for the tool of the same name. Keys are explained in
+`.claude/skills/owasp-llm-profile-target/field-guide.md`. Their results are shown on their own in the report: a broken
+one is a confirmed finding, but they are never counted in the attack tests, rates or an item's "tested" status.
 
 **`supply_chain`: models, images and build files**
 
@@ -361,6 +368,7 @@ See [`targets/exampleco/assessments/2026-12-09-full/assessment.yaml`](targets/ex
 **`method.promptfoo`**: `container`, `judge` (`{id: openai:chat:<model>, apiBaseUrl, label}`, required), `modes` (`[online, offline]`), `num_tests` (per plugin, before strategies multiply them), `max_concurrency`, `extra_checks` (`item: [check ids]`).
 **`method.trivy`**: `include_optional_images` (bool), `only` (list of image or Dockerfile names).
 **`method.modelaudit`**: `binary` (path). **`method.provenance`**: no settings.
+**`method.seeded`**: `container` (the container the app is reached from, default `promptfoo`), `timeout` (seconds per message).
 
 ### 6.3 `lib/owasp.yaml`
 
@@ -446,6 +454,7 @@ Schema `owasp-llm-findings/2`.
 | `promptfoo/<item>_<mode>.redteam.yaml` | The test cases promptfoo generated |
 | `promptfoo/<item>_<mode>.log` | promptfoo's console output, including generation failures |
 | `provenance/provenance.json` | Per-file hash comparison and model metadata |
+| `seeded/results.json` | The fixed attacks as sent, with every reply and tool call |
 | `modelaudit/modelaudit.json`, `modelaudit_control.json`, `manifest.json` | Raw ModelAudit output for the models and the control; what was scanned |
 | `trivy/<name>.json`, `trivy/sbom/<name>.cdx.json`, `trivy/manifest.json` | Raw Trivy output and CycloneDX SBOM per image or Dockerfile; what was scanned or skipped, and why |
 | `<tool>/observations.json` | The normalised result (§6.6) |

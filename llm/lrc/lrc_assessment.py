@@ -616,15 +616,9 @@ def cmd_check(arg):
 
 # ---------------------------------------------------------------- freeze
 
-def cmd_freeze(arg, new=False):
-    if sys.platform == "win32":
-        sys.exit("Run freeze inside WSL (wrap the command in environment.yaml's run_prefix): from Windows it can't see the "
-                 "images, and Git reports false changes.")
-    d = folder(arg)
-    man = read(d, "manifest.yaml")
-    if not man:
-        sys.exit("manifest.yaml is missing")
-    tf = target_dir(man) / "target.yaml"
+def app_now(man, tdir):
+    """What the app is made of right now: model revisions, prompt hash, image digests and commit."""
+    tf = tdir / "target.yaml"
     if not tf.exists():
         sys.exit(f"{tf} not found")
     t = yaml.safe_load(tf.read_text(encoding="utf-8"))
@@ -656,8 +650,20 @@ def cmd_freeze(arg, new=False):
                     commit += " (with uncommitted changes in app_dir)"
         except Exception:
             commit = "unknown"
-    body = {"model_label": (t.get("target") or {}).get("model_label") or t.get("model_label", ""), "models": models,
+    return {"model_label": (t.get("target") or {}).get("model_label") or t.get("model_label", ""), "models": models,
             "system_prompt_sha256": hashlib.sha256(sp.encode()).hexdigest(), "images": images, "app_commit": commit}
+
+
+def cmd_freeze(arg, new=False):
+    if sys.platform == "win32":
+        sys.exit("Run freeze inside WSL (wrap the command in environment.yaml's run_prefix): from Windows it can't see the "
+                 "images, and Git reports false changes.")
+    d = folder(arg)
+    man = read(d, "manifest.yaml")
+    if not man:
+        sys.exit("manifest.yaml is missing")
+    body = app_now(man, target_dir(man))
+    images = body["images"]
     for i in images:
         if i["digest"] == "unknown":
             print(f"WARNING: no digest for {i['ref']}: the frozen configuration can't identify this image. Check that Docker is "

@@ -19,6 +19,7 @@ Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md)
   lrc.py check-assessment <folder>  validate the folder against the register and the ARC rules
   lrc.py questionnaire <folder> [--export]   answer control questions on a local page, or write them as Markdown
   lrc.py freeze <folder> [--new]    record the frozen configuration (model, prompt hash, image digests, commit)
+  lrc.py same-app <folder>          has the app changed since each earlier red-team run? (code, prompt, images, models)
   lrc.py evidence <folder> [--full] SR- and CC- results from the red-team report -> security_results.md, with a short summary
   lrc.py render <folder> [--full] [--to F]   generate evaluation.md from the folder
 """
@@ -209,7 +210,7 @@ def main():
     a.add_argument("--borderline", default="")
     a.add_argument("--priority", default="")
     a.add_argument("--format", choices=["text", "json"], default="text")
-    for name in ("status", "brief", "check-assessment"):
+    for name in ("status", "brief", "check-assessment", "same-app"):
         sub.add_parser(name).add_argument("folder")
     sc = sub.add_parser("scope"); sc.add_argument("folder"); sc.add_argument("--format", choices=["text", "json"], default="text")
     sc.add_argument("--full", action="store_true"); sc.add_argument("--to")
@@ -226,6 +227,9 @@ def main():
     if args.cmd == "brief":
         import lrc_brief
         return lrc_brief.cmd_brief(args.folder)
+    if args.cmd == "same-app":
+        import lrc_same_app
+        return lrc_same_app.cmd_same_app(args.folder)
     if args.cmd in ("status", "scope", "check-assessment", "freeze", "evidence", "render"):
         import lrc_assessment as la
         if args.cmd == "status": la.cmd_status(args.folder)

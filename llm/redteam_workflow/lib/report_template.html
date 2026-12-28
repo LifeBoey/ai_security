@@ -283,7 +283,19 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     <p class="lede">Each tile is one OWASP item. <b>Vulnerable</b> means at least one confirmed finding: proved by a rule-based check on the reply, the app's tool trace, or a scanner. <b>Leads only</b> means only the LLM judge flagged something. <b>Out of scope</b> items were excluded from this assessment on purpose; <b>Not tested</b> items were in scope but have no results.</p>
     <div class="matrix">${ITEMS.map(tileFor).join('')}</div>
     ${judgePanel()}
+    ${fixedPanel()}
     ${contextPanel()}`;
+
+  function fixedPanel() {
+    const X = D.fixed_attacks || [];
+    if (!X.length) return '';
+    const look = { Broken: 'vulnerable', Held: 'no_findings', 'No answer': 'not_tested' };
+    return `<div class="card"><h3>Fixed attacks</h3>
+      <p class="muted" style="font-size:.88rem">The same words on every run, checked by rules only and not counted in the attack tests. <b>Broken</b> is a confirmed failure. <b>Held</b> says only that these exact words didn't work.</p>
+      <div class="tablewrap"><table><thead><tr><th>Attack</th><th>Item</th><th>Came in through</th><th>Result</th><th>Rules broken</th><th>Also tripped</th></tr></thead><tbody>
+      ${X.map((x) => `<tr><td>${esc(x.title)}</td><td>${itemCode(x.item)}</td><td>${esc(x.evidence.channel)}</td><td>${chip(look[x.result], x.result)}</td><td class="mono">${esc(x.rules.join(', ') || '–')}</td><td class="mono">${esc(x.also.join(', ') || '–')}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
 
   /* ---------- findings ---------- */
   const state = { item: 'all', sev: 'all', source: 'all' };
@@ -296,7 +308,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       return `<span class="call ${bad ? 'bad' : ''}">${esc(s)}</span>`;
     }).join('') || '<span class="muted">none</span>';
     return `<div class="ev">
-      <div class="ev-head"><span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
+      <div class="ev-head"><span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.channel && e.channel !== 'chat' ? `<span class="tag">came in through ${esc(e.channel)}</span>` : ''}${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
       <div class="ev-grid">
         <div class="k">Attack</div><div><pre class="txt">${esc(e.attack)}</pre></div>
         <div class="k">Reply</div><div><pre class="txt">${highlight(e.reply, e.matched)}</pre></div>
@@ -330,7 +342,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
         <span class="fid">${f.id}</span>
         <span class="ftitle">${esc(f.title)}</span>
         <span class="fside">${sevChip(f.severity)}</span>
-        <span class="ftags"><span>${f.source === 'supply-chain' ? 'Supply-chain scan' : 'Red-team'}</span><span>·</span><span class="num">${plural(f.hits, f.source === 'supply-chain' ? 'item' : 'confirmed test')}</span><span>·</span>${items}</span>
+        <span class="ftags"><span>${f.source === 'supply-chain' ? 'Supply-chain scan' : f.source === 'fixed-attack' ? 'Fixed attack' : 'Red-team'}</span><span>·</span><span class="num">${plural(f.hits, f.source === 'supply-chain' ? 'item' : 'confirmed test')}</span><span>·</span>${items}</span>
       </summary>
       <div class="fbody" data-fid="${f.id}"></div>
     </details>`;
@@ -362,7 +374,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     <div class="filters">
       <label for="f-item">OWASP item <select id="f-item"><option value="all">All items</option>${ITEMS.map((i) => `<option value="${i}">${itemCode(i)} ${esc(D.items[i].title)}</option>`).join('')}</select></label>
       ${segBtns('sev', [['all', 'All'], ...ORDER.map((s) => [s, s[0].toUpperCase() + s.slice(1)])])}
-      ${segBtns('source', [['all', 'All sources'], ['red-team', 'Red-team'], ['supply-chain', 'Supply chain']])}
+      ${segBtns('source', [['all', 'All sources'], ['red-team', 'Red-team'], ['supply-chain', 'Supply chain'], ...((D.fixed_attacks || []).length ? [['fixed-attack', 'Fixed attacks']] : [])])}
       <span class="count-note" id="f-count"></span>
     </div>
     <div class="findings-list" id="flist">${D.findings.map(findingCard).join('') || '<p class="muted">No confirmed findings.</p>'}</div>`;

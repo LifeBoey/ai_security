@@ -28,8 +28,8 @@ import build_findings  # noqa: E402
 import check_stack  # noqa: E402
 import render_report  # noqa: E402
 
-ORDER = ["provenance", "modelaudit", "trivy", "promptfoo"]   # scanners first (fast), share the model copies
-NEEDS_APP = {"promptfoo"}                                    # tools that talk to the running app
+ORDER = ["provenance", "modelaudit", "trivy", "seeded", "promptfoo"]   # scanners first (fast), share the model copies
+NEEDS_APP = {"seeded", "promptfoo"}                                    # tools that talk to the running app
 
 
 def resolve(ctx, args):
@@ -71,7 +71,7 @@ def write_plan(ctx, cfgs, work, in_scope, exclude, network):
     fw, specs = framework(), tool_specs()
     ctx.plan_dir.mkdir(parents=True, exist_ok=True)
     plans = {t: adapter(t).plan(ctx, cfgs[t], items) for t, items in work.items()}
-    uncovered = [i for i in in_scope if not any(i in items for items in work.values())
+    uncovered = [i for i in in_scope if not any(i in items for t, items in work.items() if not specs[t].get("fixed"))
                  and not any(set(((specs[t].get("covers") or {}).get(i) or {}).get("via_items") or []) & set(in_scope) for t in cfgs)]
     doc = {"generated_at": now(), "target": ctx.target["name"], "assessment": ctx.assessment["name"],
            "network": network, "in_scope": in_scope, "excluded": exclude, "not_covered": uncovered, "tools": plans}
@@ -180,7 +180,7 @@ def main():
             print(f"\n##### {t}", flush=True)
             try:
                 if t in NEEDS_APP:          # the scanners take a while: is everything the attacks need still up?
-                    down = check_stack.wait_until_up(ctx.target, cfgs["promptfoo"]["container"], cfgs["promptfoo"]["judge"])
+                    down = check_stack.wait_until_up(ctx.target, cfgs[t]["container"], cfgs[t].get("judge"))
                     if down:
                         raise RuntimeError("not started, because something it needs is down.\n    " + "\n    ".join(down)
                                            + f"\n    Then run only this part: bin/do.sh bin/run_all.sh {a.target} {a.assessment} run --yes --tools {t}")

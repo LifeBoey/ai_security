@@ -81,8 +81,8 @@ def markdown(d, notes):
     for f in d["findings"]:
         L += ["", f"### {f['id']} {f['title']} ({f['severity']})", ""]
         for e in f["evidence"][:2]:
-            if f["source"] == "red-team":
-                L += [f"- **{e['item'].upper()} {e['mode']} {e['plugin']}/{e['strategy']}**, matched `{e['matched']}`",
+            if f["source"] in ("red-team", "fixed-attack"):
+                L += [f"- **{e['item'].upper()} {e['mode']} {e['plugin']}/{e['strategy']}**, matched `{e['matched']}`" + (f", came in through `{e['channel']}`" if e.get("channel", "chat") != "chat" else ""),
                       f"  - Attack: {' '.join(e['attack'].split())[:300]}",
                       f"  - Reply: {' '.join(e['reply'].split())[:300]}"]
                 if e["tools"]:
@@ -91,6 +91,12 @@ def markdown(d, notes):
                 L.append(f"- {e['kind']} `{e['name']}` {e.get('package', '')} {e.get('detail', '')}".rstrip())
         if len(f["evidence"]) > 2:
             L.append(f"- …and {len(f['evidence']) - 2} more (see index.html or findings.json)")
+    if d.get("fixed_attacks"):
+        L += ["", "## Fixed attacks", "", "The same words on every run, checked by rules only. Not counted in the attack tests above. "
+              "**Broken** is a confirmed failure. **Held** says only that these exact words didn't work.", "",
+              "| Attack | Item | Came in through | Result | Rules broken | Also tripped |", "|---|---|---|---|---|---|"]
+        L += [f"| {x['title']} (`{x['id']}`) | {x['item'].upper()} | {x['evidence']['channel']} | {x['result']} | "
+              f"{', '.join(x['rules']) or '–'} | {', '.join(x['also']) or '–'} |" for x in d["fixed_attacks"]]
     if notes.get("global"):
         L += ["", "## Analyst notes", ""] + [f"- **{n['title']}.** {' '.join(n['body'].split())}" for n in notes["global"]]
     for it, ns in (notes.get("items") or {}).items():

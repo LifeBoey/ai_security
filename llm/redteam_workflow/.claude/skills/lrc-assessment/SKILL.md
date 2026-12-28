@@ -61,8 +61,11 @@ When both exist, write `manifest.yaml` (format in `ASSESSMENT_FORMAT.md`): `regi
 `../lrc/register/meta.yaml` → `version`, `code` as full / partial / none, `app_dir`, inputs received and
 missing. Leave `redteam_assessment` empty. List every earlier red-team run of this target
 (`targets/<t>/assessments/*/report/findings.json`) under `earlier_runs`, and ask once: "Has the app changed since
-these runs (code, prompt, documents, model)?" Check what you can yourself (Git history, file dates) and record the
-answer as `same_app: "yes"`, `"no"` or `unknown`, with the reason in `basis`. Failures from an unchanged app still
+these runs (code, prompt, documents, model)?" First run `bin/do.sh lrc.py same-app <folder>`: it compares the code,
+prompt, images and models with each run and says what it couldn't compare; ask only about that. Record the
+answer as `same_app: "yes"`, `"no"` or `unknown`, with the reason in `basis`. **What the attacker was told about the app
+(`purpose`, `context`), the test rules and the fixed attacks aren't part of the app:** a run with another purpose text
+still tested the same app. Failures from an unchanged app still
 count in Step 5; earlier passes never do. No approval is needed for the manifest; say what's in it.
 
 Go straight on to `lrc-describe`.
@@ -83,8 +86,7 @@ Go straight on to `lrc-describe`.
 The red team must test the **frozen** configuration (`freeze.yaml`).
 
 1. **Reuse first.** List `targets/<t>/assessments/*/report/findings.json`. If one was run on the same
-   configuration (same model revision, system prompt and images as `freeze.yaml`; ask the user if you can't
-   tell from the assessment's date and remarks), offer to reuse it. Reusing a run made before the freeze is
+   configuration (`bin/do.sh lrc.py same-app <folder>`; ask the user about what it can't tell), offer to reuse it. Reusing a run made before the freeze is
    allowed only if the user confirms nothing changed since; say what can't be checked.
 2. **Otherwise run one.** First set `manifest.yaml` → `redteam_assessment` to the new assessment's name (`<today>-lrc`,
    with a suffix if that folder exists): this is how a later conversation finds it, and how the OWASP skills know they

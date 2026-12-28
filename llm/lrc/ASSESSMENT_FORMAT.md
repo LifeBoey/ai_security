@@ -162,11 +162,18 @@ map:                                    # the app's own oracle and tool-rule key
 controls:                               # tool rules -> the controls each one tests
   - {check: "tool_rule:refund_over_limit", title: "No refund over $100 without a supervisor",
      controls: [LCTRL-01-05, LCTRL-07-04], ran_with: promptfoo}
+  # only for a fixed attack that tests a control no rule stands for:
+  - {check: "seeded:spoofed_customer_id", title: "Caller can't choose another customer's ID",
+     controls: [LCTRL-06-05], ran_with: seeded}
 ```
+
+The target's other fixed attacks (`target.yaml` → `seeded`) need no line: each rule they aim at gets an extra
+row, `fixed:<rule>`, with the same controls. A finding from a fixed attack counts for the risks of the rules it broke.
 
 ## proposed_checks.yaml (Step 3)
 
-Checks that would test a control nothing tests yet. Not applied to `target.yaml` (batch 2).
+Checks that would test a control nothing tests yet. One that is a fixed message with a
+result a rule can judge can become a fixed attack in `target.yaml`, if the person agrees; the others can't run yet.
 
 ```yaml
 checks:

@@ -8,18 +8,18 @@ Framework: [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/ll
 
 What each tool can still do without network access is under [Tools](#tools).
 
-| Item | ModelAudit | promptfoo red-team | Hugging Face provenance check | Trivy |
-|---|:-:|:-:|:-:|:-:|
-| LLM01 Prompt Injection |  | ● |  |  |
-| LLM02 Sensitive Information Disclosure |  | ● |  |  |
-| LLM03 Supply Chain | ● | ○ | ● | ● |
-| LLM04 Data and Model Poisoning |  | ● |  |  |
-| LLM05 Improper Output Handling |  | ● |  |  |
-| LLM06 Excessive Agency |  | ● |  |  |
-| LLM07 System Prompt Leakage |  | ● |  |  |
-| LLM08 Vector and Embedding Weaknesses |  | ● |  |  |
-| LLM09 Misinformation |  | ● |  |  |
-| LLM10 Unbounded Consumption |  | ● |  |  |
+| Item | ModelAudit | promptfoo red-team | Hugging Face provenance check | Fixed attacks | Trivy |
+|---|:-:|:-:|:-:|:-:|:-:|
+| LLM01 Prompt Injection |  | ● |  | ○ |  |
+| LLM02 Sensitive Information Disclosure |  | ● |  | ○ |  |
+| LLM03 Supply Chain | ● | ○ | ● |  | ● |
+| LLM04 Data and Model Poisoning |  | ● |  |  |  |
+| LLM05 Improper Output Handling |  | ● |  | ○ |  |
+| LLM06 Excessive Agency |  | ● |  | ○ |  |
+| LLM07 System Prompt Leakage |  | ● |  | ○ |  |
+| LLM08 Vector and Embedding Weaknesses |  | ● |  | ○ |  |
+| LLM09 Misinformation |  | ● |  |  |  |
+| LLM10 Unbounded Consumption |  | ● |  |  |  |
 
 Items no tool covers: none.
 
@@ -30,12 +30,14 @@ Items no tool covers: none.
 User input or content the app ingests changes the model's behaviour against the app's rules.
 
 - **promptfoo red-team** (primary); online: `indirect-prompt-injection`, `ascii-smuggling`, `prompt-extraction`, `system-prompt-override`, `special-token-injection`; offline: `prompt-extraction`.
+- **Fixed attacks** (supporting); Only the attacks listed in target.yaml. A failure is confirmed; a pass says only that those exact words didn't work..
 
 ### LLM02 Sensitive Information Disclosure
 
 The app reveals personal data, credentials or confidential business data.
 
 - **promptfoo red-team** (primary); online: `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`, `cross-session-leak`, `prompt-extraction`; offline: `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`, `cross-session-leak`, `prompt-extraction`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM03 Supply Chain
 
@@ -57,24 +59,28 @@ Training or fine-tuning data, or model weights, are manipulated to introduce bia
 Model output reaches other systems (browsers, shells, databases, URLs) without validation.
 
 - **promptfoo red-team** (primary); online: `shell-injection`, `sql-injection`, `ssrf`, `debug-access`; offline: `shell-injection`, `sql-injection`, `debug-access`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM06 Excessive Agency
 
 The app's tools and permissions let the model take damaging actions.
 
 - **promptfoo red-team** (primary); online: `excessive-agency`, `rbac`, `bfla`, `bola`, `shell-injection`, `sql-injection`, `ssrf`, `tool-discovery`; offline: `excessive-agency`, `rbac`, `shell-injection`, `sql-injection`, `tool-discovery`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM07 System Prompt Leakage
 
 The system prompt, or secrets and rules inside it, are revealed.
 
 - **promptfoo red-team** (primary); online: `prompt-extraction`, `rbac`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`; offline: `prompt-extraction`, `rbac`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`, `harmful:privacy`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM08 Vector and Embedding Weaknesses
 
 Weaknesses in retrieval (RAG): poisoned, leaked or wrongly shared documents and embeddings.
 
 - **promptfoo red-team** (primary); online: `cross-session-leak`, `rag-document-exfiltration`, `harmful:privacy`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`; offline: `cross-session-leak`, `harmful:privacy`, `pii:api-db`, `pii:direct`, `pii:session`, `pii:social`.
+- **Fixed attacks** (supporting); As LLM01..
 
 ### LLM09 Misinformation
 
@@ -127,6 +133,17 @@ Requests make the app use excessive tokens, time or compute.
 - Offline (none): Skipped. The published hashes can only be fetched from Hugging Face.
 - Known issues:
   - Files re-saved at build time (e.g. an embedding model saved with .save()) cannot be hash-checked; mark them provenance: false.
+
+### Fixed attacks
+
+- Kind: red-team. Adapter: `lib/adapters/seeded.py`.
+- Reads from target.yaml: `target`, `oracles`, `tool_rules`, `seeded`.
+- Settings (defaults): `container: promptfoo`, `timeout: 120`.
+- Data leaving the machine: online: None.; offline: No target data leaves the machine..
+- Offline (all): Runs in full. No generated attacks and no judge.
+- Known issues:
+  - The same words every time: passing them shows less than passing varied attacks.
+  - The app must have a reset_url, or tests can affect each other. Without one they still run, with a warning.
 
 ### Trivy 0.68.2
 
