@@ -48,6 +48,9 @@ def markdown(d, notes):
           f"- Precision of its flags: {pct(R.get('precision'))} ({RL.get('real', 0)} real, {RL.get('judge_error', 0)} judge errors; "
           f"{RL.get('reviewed', 0)} of {RL.get('total', 0)} leads reviewed by a person).",
           f"- Estimated miss rate: {pct(R.get('miss_rate'))} ({RP.get('missed', 0)} missed of {RP.get('reviewed', 0)} sampled passes reviewed).",
+          *( [f"- How the verdicts were given: {H['one_by_one']} looked at one by one, {H['together']} drafts accepted together without opening them"
+               + (f", {H['not_recorded']} drafts accepted (how was not recorded)" if H.get("not_recorded") else "") + "."]
+             if (H := R.get("how")) and sum(H.values()) else []),
           *( [f"- Reviewed by {R['reviewer']}."] if R.get("reviewer") else []),
           *( [f"- Ungraded: {J['ungraded_tests']} tests where the judge's answer could not be read (no verdict; not counted as leads)."]
              if J.get("ungraded_tests") else []),

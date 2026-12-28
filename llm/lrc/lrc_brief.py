@@ -33,6 +33,8 @@ def redteam_state(man):
         return f"{a}: " + ("started, no report yet (still running, or it stopped)" if begun else "set up, not run"), "owasp-llm-run"
     d = json.loads(fp.read_text(encoding="utf-8"))
     j, tot = d.get("judge") or {}, d.get("totals") or {}
+    if la.no_attacks(fp):
+        return f"{a}: the run stopped before any attack was sent (see runs/run.log)", "owasp-llm-run"
     leads = ((j.get("review") or {}).get("leads") or {})
     total = leads.get("total", tot.get("judge_only_tests", 0)) or 0
     done = leads.get("reviewed", 0) or 0

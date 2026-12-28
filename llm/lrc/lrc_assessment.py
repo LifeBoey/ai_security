@@ -327,6 +327,14 @@ def cmd_evidence(arg, full=False):
 
 # ---------------------------------------------------------------- status
 
+def no_attacks(fp):
+    """True if a red team was planned but the report holds no attack (the run failed and still built a report)."""
+    if not fp:
+        return False
+    f = json.loads(fp.read_text(encoding="utf-8"))
+    return "promptfoo" in (f["assessment"].get("tools") or {}) and not (f.get("totals") or {}).get("tests")
+
+
 def unreviewed_leads(fp):
     """How many judge-only failures no person has looked at yet."""
     if not fp:
@@ -362,7 +370,9 @@ def status(d):
          + (" (results being added in Step 5; the engineer approves it again there)" if reopened else "")
          + "; freeze.yaml " + ("present" if fz else "missing"), "lrc-control-review")
     todo = 0 if rs else unreviewed_leads(fp)
-    step("4 Test", bool(fp) and not todo, f"red-team results: {man.get('redteam_assessment') if fp else 'none'}"
+    empty = no_attacks(fp)
+    step("4 Test", bool(fp) and not todo and not empty, f"red-team results: {man.get('redteam_assessment') if fp else 'none'}"
+         + ("; the run stopped before any attack was sent" if empty else "")
          + (f"; {todo} judge calls not reviewed yet" if todo else ""),
          "owasp-llm-review-leads" if todo else "owasp-llm-scope / owasp-llm-run (via lrc-assessment)")
     dec = (rs or {}).get("decision") or {}

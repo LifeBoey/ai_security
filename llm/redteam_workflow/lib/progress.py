@@ -40,10 +40,16 @@ def main():
     if want:
         print(f"promptfoo: {done} of {want} parts done")
     rep = adir / "report" / "findings.json"
-    print("Finished: the report is built." if new(rep) else "Not finished yet.")
     lg = runs / "run.log"
-    if new(lg):
-        print("Last line of the log: " + (lg.read_text(errors="replace").strip().splitlines() or [""])[-1][:160])
+    log = lg.read_text(errors="replace").strip() if new(lg) else ""
+    if "\nErrors:\n" in log:
+        print("The run ended with errors:\n" + log.split("\nErrors:\n", 1)[1])
+    elif new(rep) and done == want:
+        print("Finished: the report is built.")
+    elif new(rep):
+        print(f"The run ended, but {want - done} promptfoo parts have no results. See runs/promptfoo/<part>.log.")
+    else:
+        print("Not finished yet." + (" Last line of the log: " + log.splitlines()[-1][:160] if log else ""))
 
 
 if __name__ == "__main__":

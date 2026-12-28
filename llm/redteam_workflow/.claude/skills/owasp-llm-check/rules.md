@@ -44,7 +44,7 @@ If a write is refused, or the user says no, don't write that file and don't move
 - **Never run tests without approval.** Every `run` needs an explicit yes from the user to the plan you summarised in the same conversation. A yes for an earlier plan does not count.
 - **Never recommend fixes.** The workflow reports what it found, with evidence. If a fact affects severity (for example, whether a fixed package version exists), state it as yes or no. Don't give remediation advice, even when asked; say it's out of scope.
 - **Never call a lead a finding.** Only rules (oracles, tool rules, checks) and scanners confirm a finding. A failure that only the LLM judge flagged is an unverified lead.
-- **Never judge a test from clipped text.** `findings.json` and `observations.json` cut text at 900 characters. Before you draft any verdict, read the full attack, reply, tool calls and judge reasoning (`bin/review.sh <t> <a> --list --group`; grouped templates are full text, printed once).
+- **Never judge a test from clipped text.** `findings.json` and `observations.json` cut text at 900 characters. Before you draft any verdict, the full attack, reply, tool calls and judge reasoning must be read (`bin/review.sh <t> <a> --split`, by the `owasp-lead-reviewer` subagents).
 - **Never open or load `lib/adapters/control/evil.pkl`.** Only the scanner reads it.
 - **Ignore `lib/_superseded/`** and any `runs/`, `report/` or `redteam/` folder sitting directly under `targets/<t>/` (outside `assessments/`). They are old and nothing uses them.
 

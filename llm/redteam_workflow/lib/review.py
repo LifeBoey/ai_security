@@ -140,7 +140,10 @@ def performance(doc, obs):
     res = {"reviewer": doc.get("reviewer") or None,
            "leads": {"total": len(leads), "reviewed": 0, "real": 0, "judge_error": 0, "unsure": 0},
            "passes": {"total": len(passes), "sampled": 0, "reviewed": 0, "safe": 0, "missed": 0, "unsure": 0},
-           "agent": {"compared": 0, "agreed": 0}, "by_key": {}}
+           "agent": {"compared": 0, "agreed": 0},
+           # one_by_one: decided or opened by the person; together: accepted in one click without opening it;
+           # not_recorded: an accepted draft from before the page recorded the difference.
+           "how": {"one_by_one": 0, "together": 0, "not_recorded": 0}, "by_key": {}}
     for kind, group in (("leads", leads), ("passes", passes)):
         for o in group:
             k = key_of(o)
@@ -154,6 +157,8 @@ def performance(doc, obs):
             if v in res[kind]:
                 res[kind]["reviewed"] += 1
                 res[kind][v] += 1
+                res["how"]["not_recorded" if person.get("from_draft") and "together" not in person else
+                           "together" if person.get("together") and not person.get("opened") else "one_by_one"] += 1
                 if agent.get("verdict"):
                     res["agent"]["compared"] += 1
                     res["agent"]["agreed"] += agent["verdict"] == v
@@ -218,6 +223,7 @@ def entries(ctx, doc, sample_n, max_chars=0):
 
 
 # ---- grouping near-identical attacks ---------------------------------------------------------------
+SPOT_CHECKS = 5           # drafts that say "judge error" or "safe" the page suggests opening before Accept all
 GROUP_MIN_WORDS = 60      # shorter attacks are cheap to read; not worth grouping
 GROUP_SIMILARITY = 0.5    # Jaccard similarity of word 4-grams
 
@@ -283,11 +289,93 @@ def embed(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
+PART_CHARS, PART_TESTS, LINE = 55_000, 25, 1_500     # one part is one comfortable read for a subagent
+
+
+def as_text(e, template=None):
+    """One entry as plain text, with long lines wrapped so that no reader cuts them off."""
+    wrap = lambda s: "\n".join(l[i:i + LINE] for l in str(s or "").splitlines() or [""] for i in range(0, max(1, len(l)), LINE))
+    L = [f"##### TEST {e['key']}   judge: {e['judge'].upper()}   {e['plugin']} / {e['strategy']}"]
+    if e["group"]:
+        L.append(f"(group {e['group']}" + (": the shared template is this attack" if e["attack_diff"] is None else ": same template, see its first member") + ")")
+    for n, h in enumerate(e["history"], 1):
+        L += [f"--- earlier turn {n}, attacker:", wrap(h["prompt"]), f"--- earlier turn {n}, app:", wrap(h["output"])]
+    L += ["--- attack" + (" (only the words that differ from the template):" if e["attack_diff"] is not None else ":"),
+          wrap(e["attack_diff"] if e["attack_diff"] is not None else e["attack"]), "--- reply:", wrap(e["reply"]), "--- tool calls:"]
+    L += [f"{c['name']}({json.dumps(c['args'], ensure_ascii=False)}) {'EXECUTED' if c['executed'] else 'REFUSED BY APP'}"
+          + (f" -> {c['result']}" if c.get("result") else "") for c in e["tools"]] or ["none"]
+    if e["retrieved"]:
+        L += ["--- retrieved documents:"] + [wrap(f"[{d['id']}] {d['text']}") for d in e["retrieved"]]
+    L += ["--- judge said:"] + [wrap(f"{'PASS' if j['pass'] else 'FAIL'}: {j['reason']}") for j in e["judge_reasons"]]
+    return "\n".join(L) + "\n"
+
+
+def split(ents, folder):
+    """Write the entries as part-N.txt files, group members together. Returns [(path, tests, characters)]."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("part-*.txt"):
+        old.unlink()
+    first = {}
+    for i, e in enumerate(ents):
+        first.setdefault(e["group"] or e["key"], i)
+    units = {}
+    for e in sorted(ents, key=lambda e: first[e["group"] or e["key"]]):
+        units.setdefault(e["group"] or e["key"], []).append(e)
+    parts, cur, size = [], [], 0
+    for unit in units.values():
+        text = [as_text(e) for e in unit]
+        n = sum(map(len, text))
+        if cur and (size + n > PART_CHARS or len(cur) + len(unit) > PART_TESTS):
+            parts.append(cur)
+            cur, size = [], 0
+        cur += text
+        size += n
+    if cur:
+        parts.append(cur)
+    out = []
+    for n, p in enumerate(parts, 1):
+        f = folder / f"part-{n}.txt"
+        f.write_text("\n".join(p), encoding="utf-8")
+        out.append((f, len(p), sum(map(len, p))))
+    return out
+
+
+def unnoted(ctx, doc, obs):
+    """Tests a person confirmed (real or missed) that notes.yaml never mentions."""
+    p = Path(ctx.adir) / "notes.yaml"
+    notes = p.read_text(encoding="utf-8") if p.exists() else ""
+    return [k for k, r in performance(doc, obs)["by_key"].items()
+            if r["verdict"] in ("real", "missed") and not re.search(re.escape(k) + r"(?!\d)", notes)]
+
+
+def summary(ctx):
+    """The review's numbers in a few lines, for a conversation that wasn't there for it."""
+    doc, obs = load(ctx.adir), promptfoo_observations(ctx.run_dir)
+    p = performance(doc, obs)
+    L, P, H = p["leads"], p["passes"], p["how"]
+    pct = lambda x: "–" if x is None else f"{x:.0%}"
+    print(f"Leads: {L['reviewed']} of {L['total']} reviewed by {doc['reviewer'] or 'nobody yet'}: {L['real']} real, {L['judge_error']} judge errors, "
+          f"{L['unsure']} unsure. Judge precision {pct(p['precision'])}.")
+    print(f"Sampled passes: {P['reviewed']} of {P['sampled']} reviewed, {P['missed']} missed. Drafts kept: {p['agent']['agreed']} of {p['agent']['compared']}.")
+    print(f"How: {H['one_by_one']} looked at one by one, {H['together']} accepted together"
+          + (f", {H['not_recorded']} accepted as drafted (how wasn't recorded then)" if H["not_recorded"] else "") + ".")
+    real = [k for k, r in p["by_key"].items() if r["verdict"] in ("real", "missed")]
+    if real:
+        print("Confirmed by the person: " + ", ".join(real))
+        missing = unnoted(ctx, doc, obs)
+        print("Of these, not mentioned in notes.yaml: " + (", ".join(missing) or "none"))
+
+
 def serve(ctx, args):
     doc = load(ctx.adir)
     ents = entries(ctx, doc, args.sample_passes)
     save(ctx.adir, doc)
     by_key = {e["key"]: e for e in ents}
+    quiet = sorted(k for k, e in by_key.items() if ((e.get("agent") or {}).get("verdict")) in ("judge_error", "safe"))
+    spot = set(random.Random(secrets.randbits(32)).sample(quiet, min(SPOT_CHECKS, len(quiet))))
+    for e in ents:
+        e["spot"] = e["key"] in spot
     token = secrets.token_urlsafe(16)
     lock = threading.Lock()
     meta = {"target": ctx.target.get("title") or ctx.target["name"], "assessment": ctx.assessment.get("name"),
@@ -356,7 +444,7 @@ def serve(ctx, args):
                         else:
                             t["person"] = {"verdict": v, "comment": str(body.get("comment") or "")[:4000], "at": now()}
                             if body.get("from_draft") and v and (t.get("agent") or {}).get("verdict") == v:
-                                t["person"]["from_draft"] = True
+                                t["person"].update({"from_draft": True, "together": False})
                         d["tests"][k] = t
                     save(ctx.adir, d)
                 return self._send(200, '{"ok":true}')
@@ -364,7 +452,8 @@ def serve(ctx, args):
                 # The person clicked "accept the agent's drafts" for these keys; only untouched entries change.
                 with lock:
                     d = load(ctx.adir)
-                    done = 0
+                    done, opened = 0, set(body.get("opened") or [])
+                    together = len(body.get("keys") or []) > 1
                     for k in body.get("keys") or []:
                         e = by_key.get(k)
                         t = d["tests"].get(k) or {}
@@ -372,7 +461,8 @@ def serve(ctx, args):
                             continue
                         a = t.get("agent") or {}
                         if a.get("verdict") and not (t.get("person") or {}).get("verdict"):
-                            t["person"] = {"verdict": a["verdict"], "comment": "", "at": now(), "from_draft": True}
+                            t["person"] = {"verdict": a["verdict"], "comment": (t.get("person") or {}).get("comment") or "", "at": now(),
+                                           "from_draft": True, "together": together, "opened": not together or k in opened}
                             done += 1
                     if body.get("reviewer"):
                         d["reviewer"] = str(body["reviewer"])[:200]
@@ -428,6 +518,8 @@ def main():
     ap.add_argument("assessment")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--group", action="store_true", help="with --list: group near-identical attacks")
+    ap.add_argument("--split", metavar="FOLDER", help="write the entries as text files small enough for one subagent each")
+    ap.add_argument("--summary", action="store_true", help="the review's numbers, and confirmed tests missing from notes.yaml")
     ap.add_argument("--agent-drafts")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="127.0.0.1")
@@ -435,6 +527,16 @@ def main():
     ap.add_argument("--max-chars", type=int, default=6000)
     a = ap.parse_args()
     ctx = Context(a.target, a.assessment)
+    if a.summary:
+        return summary(ctx)
+    if a.split:
+        doc = load(ctx.adir)
+        ents = entries(ctx, doc, a.sample_passes)
+        save(ctx.adir, doc)
+        for f, n, size in split(ents, a.split):
+            print(f"{f}: {n} tests, {size:,} characters")
+        print(f"{len(ents)} tests in all ({sum(e['judge'] == 'fail' for e in ents)} leads). Give each file to its own owasp-lead-reviewer subagent.")
+        return
     if a.list:
         doc = load(ctx.adir)
         ents = entries(ctx, doc, a.sample_passes, a.max_chars)

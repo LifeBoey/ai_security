@@ -261,7 +261,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       ${J.ungraded_tests ? `<p class="muted" style="font-size:.84rem;margin:0">Ungraded: ${J.ungraded_tests} tests where the judge's answer could not be read. They have no verdict and are not counted as leads.</p>` : ''}
       ${J.dismissed && J.dismissed.total ? `<p class="muted" style="font-size:.84rem;margin:0">Dismissed: ${J.dismissed.total} judge fails (${J.dismissed.no_quote} quoted nothing that is in the reply, ${J.dismissed.outvoted} outvoted by re-grading). They count as passes and are sampled first for review.</p>` : ''}
       ${J.settings && Object.keys(J.settings).length ? `<p class="muted" style="font-size:.84rem;margin:0">Judge settings: ${esc(Object.entries(J.settings).map(([k, v]) => k + ': ' + v).join(', '))}.</p>` : ''}
-      ${R && R.reviewer ? `<p class="muted" style="font-size:.84rem;margin:0">Reviewed by ${esc(R.reviewer)}.</p>` : (J.judge_only_tests ? `<p class="muted" style="font-size:.84rem;margin:0">To review: <code>bin/review.sh ${esc(T.name)} ${esc(A.name)}</code></p>` : '')}</div>`;
+      ${R && R.reviewer ? `<p class="muted" style="font-size:.84rem;margin:0">Reviewed by ${esc(R.reviewer)}.${R.how ? ` ${R.how.one_by_one} verdicts were looked at one by one; ${R.how.together} drafts were accepted together without opening them.${R.how.not_recorded ? ` ${R.how.not_recorded} drafts were accepted before this was recorded.` : ''}` : ''}</p>` : (J.judge_only_tests ? `<p class="muted" style="font-size:.84rem;margin:0">To review: <code>bin/review.sh ${esc(T.name)} ${esc(A.name)}</code></p>` : '')}</div>`;
   }
   function contextPanel() {
     const C = D.context_comparison;
