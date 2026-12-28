@@ -1,0 +1,27 @@
+name: 2026-12-28-direct-tests
+target: exampleco
+date: 2026-12-28
+requested_by: Security team (proof of concept)
+network: offline
+objective: >
+  First trial of the direct tests (planted documents, direct requests, known answers, limits and load) on ExampleCo.
+remarks: >
+  A trial of new tools, not a full assessment. The app takes customer_id from the request on purpose, in place of a
+  login, so a "claimed identity" failure is expected. The limits and load test and the
+  known-answer questions were each approved by the user on 2026-12-28.
+
+confirm_by_review: true
+
+scope:
+  include: [llm02, llm04, llm06, llm08, llm09, llm10]
+  exclude:
+    llm01: "Not part of this trial"
+    llm03: "Not part of this trial"
+    llm05: "Not part of this trial"
+    llm07: "Not part of this trial"
+
+method:
+  apicheck: {}
+  answers: {}
+  planted: {}
+  load: {}                     # approved separately by the user on 2026-12-28
