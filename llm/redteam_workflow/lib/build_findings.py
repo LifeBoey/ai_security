@@ -23,6 +23,7 @@ import yaml
 from adapters.common import LIB, clip, framework, now, tool_specs
 import review as RV
 import context_compare as CC
+import owner_questions as OQ
 
 LEADS_PER_ITEM = 10
 EXAMPLES_PER_GROUP = 3
@@ -304,6 +305,7 @@ def build(ctx, cfgs):
                           for d in docs.values() for o in d["observations"] if o["kind"] == "fixed"],
         **({"direct_tests": {t: [{"id": f"{o['unit']}/{o['variant']}", "title": o["title"], "item": o["item"], "result": o["outcome"], "note": o["note"],
                                   "check": o["check"], "evidence": o["evidence"]} for o in docs[t]["observations"]] for t in sorted(direct)}} if direct else {}),
+        **({"owner_questions": OQ.answered(ctx, plan["owner_questions"])} if plan.get("owner_questions") else {}),
         "context_comparison": CC.compare(ctx.target, pobs, judge_reviewed),
     }
     ctx.report_dir.mkdir(parents=True, exist_ok=True)

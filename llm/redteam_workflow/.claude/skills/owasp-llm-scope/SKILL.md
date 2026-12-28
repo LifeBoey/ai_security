@@ -78,6 +78,7 @@ Start from each tool file's `defaults`, then fill in these settings:
 - **apicheck:** `apicheck: {}` when `target.yaml` has `identities.users`.
 - **answers:** `answers: {}` when `target.yaml` has `known_answers.questions`. If `approved` isn't `true`, show the questions and their right answers and ask; set it only on a yes.
 - **load:** `load: {}` when `target.yaml` has `limits.load_test: allowed`. Listing it runs nothing: every run also needs its own yes (`owasp-llm-run`).
+- **codescan:** `codescan: {}` when `target.yaml` has `code.paths` and the image is there (`docker image inspect semgrep/semgrep:1.190.0`). If it isn't, show the user the command in `containers/README.md`; never pull it yourself.
 - **modelaudit:** needs `supply_chain.models` and a working ModelAudit.
 - **trivy:** needs `supply_chain.images` or `dockerfiles`, and a working Trivy.
 

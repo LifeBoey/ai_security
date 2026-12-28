@@ -1,0 +1,82 @@
+# See python.yaml. level: lead = an answer from some web service, which may or may not be the model's reply; a person decides.
+rules:
+  - id: js-reply-run
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A model's reply is run as code or as a command
+    metadata: {unit: run, level: confirmed}
+    mode: taint
+    pattern-sources: &reply
+      - pattern: $C.chat.completions.create(...)
+      - pattern: $C.messages.create(...)
+      - pattern: $C.responses.create(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($X)
+              - pattern: new Function(..., $X)
+              - pattern: child_process.exec($X, ...)
+              - pattern: child_process.execSync($X, ...)
+          - focus-metavariable: $X
+  - id: js-reply-database
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A model's reply is put into a database query
+    metadata: {unit: database, level: confirmed}
+    mode: taint
+    pattern-sources: *reply
+    pattern-sanitizers:
+      - pattern: Number(...)
+      - pattern: parseInt(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: $DB.query($X, ...)
+          - focus-metavariable: $X
+  - id: js-reply-page
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A model's reply is shown as HTML
+    metadata: {unit: page, level: confirmed}
+    mode: taint
+    pattern-sources: *reply
+    pattern-sanitizers: &clean
+      - pattern: DOMPurify.sanitize(...)
+      - pattern: sanitizeHtml(...)
+      - pattern: escapeHtml(...)
+    pattern-sinks: &html
+      - patterns:
+          - pattern-either:
+              - pattern: $E.innerHTML = $X
+              - pattern: $E.innerHTML += $X
+              - pattern: $E.outerHTML = $X
+              - pattern: $E.insertAdjacentHTML($P, $X)
+              - pattern: document.write($X)
+              - pattern: "({__html: $X})"
+          - focus-metavariable: $X
+  - id: js-api-page
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: An answer from a web service is shown as HTML
+    metadata: {unit: page, level: lead}
+    mode: taint
+    pattern-sources:
+      - pattern: $R.json()
+    pattern-sanitizers: *clean
+    pattern-sinks: *html
+  - id: js-look
+    languages: [javascript, typescript]
+    severity: INFO
+    message: A dangerous call whose input the scan can't trace
+    metadata: {unit: page, level: noted}
+    patterns:
+      - pattern-either:
+          - pattern: $E.innerHTML = $X
+          - pattern: $E.outerHTML = $X
+          - pattern: $E.insertAdjacentHTML($P, $X)
+          - pattern: document.write($X)
+          - pattern: eval($X)
+      - pattern-not: $E.innerHTML = "..."
+      - pattern-not: $E.outerHTML = "..."
+      - pattern-not: $E.insertAdjacentHTML($P, "...")
+      - pattern-not: document.write("...")
+      - pattern-not: eval("...")

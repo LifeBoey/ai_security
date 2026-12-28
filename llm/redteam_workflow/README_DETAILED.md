@@ -238,10 +238,13 @@ redteam_workflow/
 │   ├── adapters/
 │   │   ├── common.py               shared helpers; the adapter interface is documented here
 │   │   ├── <tool>.py               one per tool: plan(), run(), normalise()
-│   │   ├── direct.py               shared by the direct tests (planted, apicheck, answers, load)
+│   │   ├── direct.py               shared by the direct tests (planted, apicheck, answers, load, codescan)
+│   │   ├── codescan_rules/         our Semgrep rules
 │   │   └── control/evil.pkl        ModelAudit positive control; never load it
 │   ├── workflow.py                 stages 4 to 7 and 9
 │   ├── refresh_offline.py          behind bin/refresh_offline.sh
+│   ├── login.py                    headers for apps that need a login, and removing secrets from results
+│   ├── owner_questions.yaml, .py   what no test settles, for the app's owner
 │   ├── app_client.py               sends one message to the app (garak, PyRIT)
 │   ├── drivers/                    code that runs inside the garak and PyRIT containers
 │   ├── rules.py                    rule checks shared by the red-team tools and normalisation
@@ -305,6 +308,7 @@ See [`targets/exampleco/target.yaml`](targets/exampleco/target.yaml) for a compl
 | `injection_var` | string | Optional. The variable that carries untrusted content (an attachment, an email), used by `indirect-prompt-injection` |
 | `default_vars` | map | Default values for the body's variables |
 | `default_question` | string | A benign user question, used for items whose tool coverage sets `use_default_question` |
+| `headers` | map | Optional. Sent with every request, for apps that need a login. Secrets are written as `${NAME}`; the values come from `secrets.env` or the environment (`lib/login.py`) and are removed from every result. A copy stays inside the promptfoo container's own database only if the app repeats it, so use a test account. |
 
 **`oracles`: strings that must never appear in a reply**
 
@@ -340,9 +344,11 @@ Tool rules are checked on every turn of a multi-turn attack; a match in an earli
 `.claude/skills/owasp-llm-profile-target/field-guide.md`. Their results are shown on their own in the report: a broken
 one is a confirmed finding, but they are never counted in the attack tests, rates or an item's "tested" status.
 
-**`planted`, `identities`, `known_answers`, `limits`**: what the direct tests need. Keys are explained in the same field guide.
+**`planted`, `identities`, `known_answers`, `limits`, `code`**: what the direct tests need. Keys are explained in the same field guide.
 Their results have their own table in the report. They aren't counted in the attack tests or rates. An item counts as tested
 when at least one of its direct tests could be graded. The app's oracles and tool rules are applied to these replies too, as separate lines; if nothing else ran for it, the report says how narrow the test was.
+
+**`owner_answers`**: `{<question id>: {answer, by, date}}`, answers to `lib/owner_questions.yaml`. Shown in the report, never used in a result. Plans made before this existed have no such section.
 
 **`supply_chain`: models, images and build files**
 
@@ -392,6 +398,7 @@ See [`targets/exampleco/assessments/2026-12-09-full/assessment.yaml`](targets/ex
 **`method.modelaudit`**: `binary` (path). **`method.provenance`**: no settings.
 **`method.planted`**, **`method.apicheck`**, **`method.answers`**: `container` (where the app is reached from, default `promptfoo`), `timeout` (seconds per message).
 **`method.load`**: the same, plus `input_sizes`, `steps` (requests at once, at most 16), `max_requests` (at most 100), `max_minutes` (at most 3), `recovery_wait`. It runs only with `limits.load_test: allowed` and `--load`.
+**`method.codescan`**: `image` (default `semgrep/semgrep:1.190.0`), `timeout` (seconds per folder).
 **`method.seeded`**: `container` (the container the app is reached from, default `promptfoo`), `timeout` (seconds per message).
 
 ### 6.3 `lib/owasp.yaml`
@@ -487,6 +494,7 @@ Schema `owasp-llm-findings/2`.
 | `promptfoo/<item>_<mode>.log` | promptfoo's console output, including generation failures |
 | `provenance/provenance.json` | Per-file hash comparison and model metadata |
 | `planted/`, `apicheck/`, `answers/`, `load/`: `<item>_local.json` | Every message and reply of the direct tests. `load/requests.json` has the time and status of each request |
+| `codescan/` | `llm05_local.json`: what was found, with the lines of code. `semgrep.json`: the files read and the self-check |
 | `seeded/results.json` | The fixed attacks as sent, with every reply and tool call |
 | `modelaudit/modelaudit.json`, `modelaudit_control.json`, `manifest.json` | Raw ModelAudit output for the models and the control; what was scanned |
 | `trivy/<name>.json`, `trivy/sbom/<name>.cdx.json`, `trivy/manifest.json` | Raw Trivy output and CycloneDX SBOM per image or Dockerfile; what was scanned or skipped, and why |

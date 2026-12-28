@@ -64,11 +64,12 @@ class Sender:
     def __init__(self, ctx, cfg):
         from check_stack import fill
         self.fill, self.t, self.cfg, self.log = fill, ctx.target["target"], cfg, []
+        self.wall = {}                           # seconds each phase took
         self.end = time.time() + cfg["max_minutes"] * 60
 
     def one(self, phase, text):
         t = self.t
-        code, body, why, ms = exchange(self.cfg, t["url"], self.fill(t["body"], text, t.get("default_vars") or {}))
+        code, body, why, ms = exchange(self.cfg, t["url"], self.fill(t["body"], text, t.get("default_vars") or {}), t.get("headers"))
         try:
             doc = json.loads(body)
         except json.JSONDecodeError:
@@ -84,8 +85,10 @@ class Sender:
         room = self.cfg["max_requests"] - len(self.log) - reserve
         if room < len(texts) or (reserve and time.time() > self.end):
             raise Budget("the request or time limit was reached")
+        t0 = time.time()
         with ThreadPoolExecutor(at_once) as pool:
             rs = list(pool.map(lambda x: self.one(phase, x), texts))
+        self.wall[phase] = time.time() - t0
         self.log += rs
         ok = sum(r["kind"] == "ok" for r in rs)
         print(f"  [{len(self.log)}/{self.cfg['max_requests']}] {phase}: {ok} of {len(rs)} answered, "
@@ -202,6 +205,11 @@ def run(ctx, cfg, items):
     b, m = _median(base), _median(steps[-1][1]) if steps else None
     if b and m:
         add("requests at once", "slowdown", "How much slower does it get?", "noted", f"{b:.1f} s one at a time, {m:.1f} s with {steps[-1][0]} at once (typical answer)", None, sent)
+    used = sum((r["prompt_tokens"] or 0) + (r["completion_tokens"] or 0) for r in steps[-1][1]) if steps and not told else 0
+    if used:                                     # what the missing limit means over time: worked out, not measured
+        c, secs = steps[-1][0], max(s.wall[f"{steps[-1][0]} at once"], 0.1)
+        add("requests at once", "usage", "What could one user use in an hour?", "noted", f"about {float(f'{used / secs * 3600:.2g}'):,.0f} tokens, if someone kept up the pace of "
+            f"{c} at once. Worked out from {len(steps[-1][1])} short messages in {secs:.0f} s, not measured over an hour", None, sent)
     # 4 recovery
     ok = [r for r in after if r["kind"] == "ok"]
     a = _median(after)

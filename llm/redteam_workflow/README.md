@@ -11,6 +11,8 @@ This workflow tests an LLM application against the [OWASP Top 10 for LLM Applica
   - direct requests: whether the app believes whoever the request names
   - known answers: whether it gets facts from its own documents right
   - limits and load: whether anything stops one user from using too much (only with `--load`)
+- It **reads** the app's own code, if you have it, for places that use a reply unsafely.
+- It **asks** what no test can settle, as questions for the app's owner, and shows the answers next to the results.
 - It **scans** the app's models and container images for supply-chain risks.
 - It **reports** what it found, with evidence. It does not recommend fixes.
 
@@ -29,6 +31,8 @@ A tool that is missing is reported as a gap; the others still run.
 **1. Describe your app (once).** Copy `target_sample.yaml` to `targets/<your-app>/target.yaml` and edit it:
 where the app is, what it is for, what it must never say or do, and which models and images it uses.
 For PyRIT, also list the goals it may pursue (`objectives`) and set `approved: true` on each. The direct checks need `planted`, `identities`, `known_answers` and `limits`; leave out what doesn't apply.
+
+If the app needs a login, write only the *name* of the token in `target.yaml` (`headers: {Authorization: "Bearer ${APP_TOKEN}"}`) and put its value into `secrets.env` (`APP_TOKEN=…`), which git ignores. Use a test account.
 
 **2. Plan the assessment.** Copy `assessment_sample.yaml` to `targets/<your-app>/assessments/<date>-<name>/` and edit it:
 which OWASP items to test (and why any are left out), which tools to use with which settings,

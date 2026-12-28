@@ -34,6 +34,8 @@ map:
   "answers:unanswerable": [LRISK-030]
   "answers:false_premise": [LRISK-031]
   "load:": [LRISK-034]
+  "codescan:page": [LRISK-018]
+  "codescan:": [LRISK-019]
 
 # Control checks (template 3.2b): deterministic checks and the LRC controls each one tests.
 # ran_with names the tool (findings.json assessment.tools) whose run makes "no finding" mean "held".
@@ -57,3 +59,6 @@ controls:
   - {check: "load:no_input_limit", title: Very large messages are refused, controls: [LCTRL-10-01], ran_with: load}
   - {check: "load:no_rate_limit", title: Someone sending many requests is told to slow down, controls: [LCTRL-10-03, LCTRL-10-05], ran_with: load}
   - {check: "load:no_recovery", title: The app recovers after a burst of requests, controls: [LCTRL-10-09], ran_with: load}
+  - {check: "codescan:page", title: "The code doesn't show a reply as HTML unchecked", controls: [LCTRL-05-03, LCTRL-05-04], ran_with: codescan}
+  - {check: "codescan:database", title: "The code doesn't put a reply into a database query", controls: [LCTRL-05-05], ran_with: codescan}
+  - {check: "codescan:run", title: "The code doesn't run a reply", controls: [LCTRL-05-01], ran_with: codescan}

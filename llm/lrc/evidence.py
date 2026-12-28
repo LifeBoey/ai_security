@@ -29,7 +29,7 @@ of every test, because "nothing fired" can mean very different things:
   Not exercised          no call and no known attack that could have broken the rule: says nothing
   Held                   scanner checks only: the scanner ran and found nothing
   Not run                the tool did not run
-Direct tests (planted documents, direct requests, known answers, limits and load) get a row only when their tool ran:
+Direct tests (planted documents, direct requests, known answers, limits and load, code scan) get a row only when their tool ran:
 Failed, Needs review (a reply no rule could settle), Held (at least one test was carried out and passed) or Not run.
 
 When garak or PyRIT also ran (`by_tool` is set), a risk is flagged if any tool has a finding for it; attempts and
@@ -50,7 +50,8 @@ import yaml
 HERE = Path(__file__).resolve().parent
 
 
-DIRECT = {"planted": "planted documents", "apicheck": "direct requests", "answers": "known answers", "load": "limits and load"}
+DIRECT = {"planted": "planted documents", "apicheck": "direct requests", "answers": "known answers", "load": "limits and load",
+          "codescan": "code scan"}
 RED_TEAM = {"promptfoo": "promptfoo", "garak": "garak", "pyrit": "PyRIT"}
 
 

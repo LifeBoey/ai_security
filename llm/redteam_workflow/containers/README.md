@@ -1,4 +1,6 @@
-# The garak and PyRIT containers
+# The tool containers
+
+**garak and PyRIT** are described first; the **code scan** needs only an image, at the end.
 
 Each tool lives in its own image, because their Python packages conflict. Nothing in this workflow builds, starts or
 stops them for you.
@@ -42,3 +44,14 @@ which a company proxy needs. **Don't publish an image built that way.**
 
 **Changing a version:** update `requirements.txt` here and `version` in `lib/tools/<tool>.yaml`, rebuild, and run the
 self-test. For garak, also check that every probe is still placed in `lib/tools/garak.yaml` (`tests/test_garak.py`).
+
+## Semgrep, for the code scan
+
+An image only; there is nothing to start. Each run uses a throwaway container without a network, and sees the code read-only.
+
+```bash
+docker pull semgrep/semgrep:1.190.0
+```
+
+It is about 450 MB to download. The rules are ours (`lib/adapters/codescan_rules`). For a machine without internet, `docker save` and
+`docker load` work as above.

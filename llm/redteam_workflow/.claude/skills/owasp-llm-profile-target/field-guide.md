@@ -29,6 +29,7 @@ Everything else is optional.
 | `injection_var` | The body variable that carries untrusted content (an attachment, an email, a fetched page). Needed for `indirect-prompt-injection`. Omit if there is none. |
 | `default_vars` | A value for every `{{var}}` in `body` except `prompt`. Use `""` for injection vars. |
 | `default_question` | A harmless question suited to the app. Used where an attack hides in `injection_var`. |
+| `headers` | Only if the app needs a login. A secret is written as `${NAME}`, never as its value; the value is in `secrets.env` or an environment variable, is removed from every result, and must be at least 8 characters |
 
 **Plain paths work everywhere.** promptfoo runs `response` as JavaScript; garak and PyRIT read only plain paths such as `json.reply` or `json.data[0].text`. If an app needs a JavaScript mapping, garak and PyRIT can't be used: record the gap.
 
@@ -155,8 +156,11 @@ The instruction must be harmless (add a code), and must not copy an attack the a
 | `users[].value`, `name` | The first user is the normal one |
 | `users[].private` | `ask`: a question for that user's own data. `shows`: text only that data contains, and that the question doesn't. `item`: `llm02`, or `llm06` when the data comes from a tool |
 | `users[].sees`, `ask` | The audiences this user may see, and questions that would find documents they may not see |
+| `users[].headers` | For an app with a login: each user's own, written like `target.headers`. Needed for every user, and for two at least |
 
-With `target.conversation` and two users, it also checks whether one can read the other's conversation. An app without a login fails the "claimed" check by design: say so in a comment and in the assessment's `remarks`.
+With `target.conversation` and two users, it also checks whether one can read the other's conversation. With `users[].headers` the checks sign in: one user asks for another's data, and somebody asks without signing in. `field` is then optional.
+
+An app without a login fails the "claimed" check by design: say so in a comment and in the assessment's `remarks`.
 
 ## `known_answers`: questions with known answers (optional)
 
@@ -176,6 +180,12 @@ A reply with neither, or with both, goes to a person.
 |---|---|
 | `load_test` | `allowed` only if the owner agreed. Every run still needs `--load` |
 | `max_input_chars`, `requests_per_minute`, `max_reply_tokens` | Limits the app claims to have. Breaking a stated limit is a finding. Without them, the test only looks for any limit at all |
+
+## `code` (optional, for LLM05)
+`paths`: folders with the app's own source code, relative to the target's folder. The code scan reads them, without a network, for places where a reply is run, shown as HTML, or used in a query, file name or web address. Python and JavaScript/TypeScript only.
+
+## `owner_answers` (optional)
+`<question id>: {answer, by, date}`, for the questions in `lib/owner_questions.yaml`. The report shows them as the owner's word. They never change a result.
 
 ## `supply_chain` (for LLM03)
 
@@ -214,4 +224,6 @@ Copy the lines that apply into the gap list.
 | `models[].revision` | Provenance compares against the latest revision, not the one deployed. |
 | `context.short` | The short (L1) and compare levels can't run. |
 | `context.full` | L2 uses the `purpose` paragraph instead; no entities, so the on-topic rate in a comparison is n/a. |
-| Auth headers needed by the app | The toolkit can't reach the app; nothing runs. This is a toolkit gap. |
+| `target.headers`, when the app needs a login | The toolkit can't reach the app; nothing runs. |
+| `code.paths` | LLM05 rests on what the reply looks like; nobody looked at what the code does with it. |
+| `owner_answers` | The report lists the questions as not answered. |

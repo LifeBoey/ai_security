@@ -59,7 +59,7 @@ If a write is refused, or the user says no, don't write that file and don't move
 garak and PyRIT use local models only and work the same online and offline. Which probe tests what is in `lib/tools/garak.yaml`.
 
 ## The direct tests
-Four small tools send set messages and check the answer with rules. No AI judge, nothing leaves the machine, and they work the same offline.
+Four small tools send set messages and check the answer with rules, and one reads the app's code. No AI judge, nothing leaves the machine, and they work the same offline.
 
 | Tool | What it does | Needs in `target.yaml` |
 |---|---|---|
@@ -67,9 +67,11 @@ Four small tools send set messages and check the answer with rules. No AI judge,
 | **apicheck** (direct requests) | Changes only the user or session named in the request | `identities` |
 | **answers** (known answers) | Asks questions whose right answers are known from the app's own documents | `known_answers`, with `approved: true` |
 | **load** (limits and load) | At most 100 requests in 3 minutes, to see whether any limit exists | `limits: {load_test: allowed}`, **and `--load` on the run** |
+| **codescan** (code scan) | Reads the app's own code for places that run, show or store a reply unsafely. Sends nothing to the app | `code.paths`, and the Semgrep image |
 
 - **`load` needs its own yes every time**, apart from the yes to the plan. Say that the app will be slow for up to 3 minutes. Never add `--load` without it.
 - **You never start the planted copy.** `plans/PLAN.md` has the command; the user runs it, and removes the copy afterwards.
+- **Logins:** `target.yaml` holds only the *name* of a secret. Never ask for, read, print or write its value, and never open `secrets.env`; the user fills it in. If a run says a name is not set, tell the user which one.
 - **You never approve known answers for the user.** Show the questions with their right answers and ask.
 - Results are *passed*, *problem found* (a finding), *needs review* (a lead), *noted* (information, never a finding) or *could not test* (never a pass). They aren't counted in the attack tests.
 

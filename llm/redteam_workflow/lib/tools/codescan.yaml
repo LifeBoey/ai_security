@@ -1,0 +1,33 @@
+# The app's own code: does it pass a model's reply to something that runs it, shows it or stores it?
+tool: codescan
+title: Code scan
+version: "1.190.0"             # Semgrep
+kind: direct
+report_source: direct-test
+adapter: codescan              # lib/adapters/codescan.py
+needs:
+  - code                       # paths: folders of the app's own source code
+defaults:
+  image: semgrep/semgrep:1.190.0
+  timeout: 300                 # seconds per folder
+evidence_labels: [Where, Code] # instead of Attack and Reply
+egress:
+  online: None.
+  offline: None.
+offline:
+  runs: all
+  effect: Runs in full, in a container without a network and with our own rules (lib/adapters/codescan_rules).
+unit_descriptions:
+  run: a reply that is run as code or as a command
+  database: a reply put into a database query
+  page: a reply shown as HTML
+  file: a reply used as a file name
+  request: a reply used as a web address
+covers:
+  llm05:
+    role: supporting
+    units: [a reply run as code or a command, put into a database query, shown as HTML, used as a file name or a web address]
+    clean_means: No direct path from a reply to an unsafe use was found within one function of the scanned code. Paths across functions, and other systems that use the replies, were not checked.
+known_issues:
+  - {issue: "Follows a reply within one function only (the free edition's limit). A dangerous call whose input it can't trace is listed as worth a look, not as a finding."}
+  - {issue: "Rules exist for Python and JavaScript/TypeScript."}

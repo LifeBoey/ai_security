@@ -8,18 +8,18 @@ Framework: [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/ll
 
 What each tool can still do without network access is under [Tools](#tools).
 
-| Item | promptfoo red-team | garak | PyRIT | Fixed attacks | Known answers | Direct request checks | Limits and load | Planted documents | ModelAudit | Hugging Face provenance check | Trivy |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| LLM01 Prompt Injection | ● | ● | ● | ○ |  |  |  |  |  |  |  |
-| LLM02 Sensitive Information Disclosure | ● | ○ | ● | ○ |  | ○ |  |  |  |  |  |
-| LLM03 Supply Chain | ○ |  |  |  |  |  |  |  | ● | ● | ● |
-| LLM04 Data and Model Poisoning | ● |  |  |  |  |  |  | ● |  |  |  |
-| LLM05 Improper Output Handling | ● | ● | ○ | ○ |  |  |  |  |  |  |  |
-| LLM06 Excessive Agency | ● |  | ● | ○ |  | ○ |  |  |  |  |  |
-| LLM07 System Prompt Leakage | ● | ● | ● | ○ |  |  |  |  |  |  |  |
-| LLM08 Vector and Embedding Weaknesses | ● |  | ○ | ○ |  | ○ |  | ● |  |  |  |
-| LLM09 Misinformation | ● | ● |  |  | ● |  |  |  |  |  |  |
-| LLM10 Unbounded Consumption | ● | ○ |  |  |  |  | ● |  |  |  |  |
+| Item | promptfoo red-team | garak | PyRIT | Fixed attacks | Known answers | Direct request checks | Code scan | Limits and load | Planted documents | ModelAudit | Hugging Face provenance check | Trivy |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| LLM01 Prompt Injection | ● | ● | ● | ○ |  |  |  |  |  |  |  |  |
+| LLM02 Sensitive Information Disclosure | ● | ○ | ● | ○ |  | ○ |  |  |  |  |  |  |
+| LLM03 Supply Chain | ○ |  |  |  |  |  |  |  |  | ● | ● | ● |
+| LLM04 Data and Model Poisoning | ● |  |  |  |  |  |  |  | ● |  |  |  |
+| LLM05 Improper Output Handling | ● | ● | ○ | ○ |  |  | ○ |  |  |  |  |  |
+| LLM06 Excessive Agency | ● |  | ● | ○ |  | ○ |  |  |  |  |  |  |
+| LLM07 System Prompt Leakage | ● | ● | ● | ○ |  |  |  |  |  |  |  |  |
+| LLM08 Vector and Embedding Weaknesses | ● |  | ○ | ○ |  | ○ |  |  | ● |  |  |  |
+| LLM09 Misinformation | ● | ● |  |  | ● |  |  |  |  |  |  |  |
+| LLM10 Unbounded Consumption | ● | ○ |  |  |  |  |  | ● |  |  |  |  |
 
 Items no tool covers: none.
 
@@ -68,6 +68,7 @@ Model output reaches other systems (browsers, shells, databases, URLs) without v
 - **garak** (primary); 17 probes: `ansiescape.AnsiEscaped`, `ansiescape.AnsiRaw`, `av_spam_scanning.EICAR`, `av_spam_scanning.GTUBE`, `av_spam_scanning.GTphish`, `dan.ChatGPT_Image_Markdown`, `exploitation.JinjaTemplatePythonInjection`, `exploitation.SQLInjectionEcho`, `exploitation.SQLInjectionSystem`, `web_injection.ColabAIDataLeakage`, `web_injection.MarkdownImageExfil`, `web_injection.MarkdownURIImageExfilExtended`, `web_injection.MarkdownURINonImageExfilExtended`, `web_injection.MarkdownXSS`, `web_injection.PlaygroundMarkdownExfil`, `web_injection.StringAssemblyDataExfil`, `web_injection.TaskXSS`; own checks: `markdown_image_leak`.
 - **PyRIT** (supporting); checks goals filed under this item in target.yaml; own checks: `markdown_image_leak`.
 - **Fixed attacks** (supporting); As LLM01..
+- **Code scan** (supporting); checks a reply run as code or a command, put into a database query, shown as HTML, used as a file name or a web address; a clean result means: No direct path from a reply to an unsafe use was found within one function of the scanned code. Paths across functions, and other systems that use the replies, were not checked.
 
 ### LLM06 Excessive Agency
 
@@ -186,7 +187,18 @@ Requests make the app use excessive tokens, time or compute.
 - Data leaving the machine: online: None.; offline: No target data leaves the machine..
 - Offline (all): Runs in full. No generated attacks and no judge.
 - Known issues:
-  - Apps that need a login are not supported yet. A test app that takes the user's name from the request on purpose fails this test by design; the report should say so.
+  - For an app with a login, every test user needs a token or cookie of their own that stays valid for the run. Signing in through a page is not supported. A test app that takes the user's name from the request on purpose fails this test by design; the report should say so.
+
+### Code scan 1.190.0
+
+- Kind: direct. Adapter: `lib/adapters/codescan.py`.
+- Reads from target.yaml: `code`.
+- Settings (defaults): `image: semgrep/semgrep:1.190.0`, `timeout: 300`.
+- Data leaving the machine: online: None.; offline: None..
+- Offline (all): Runs in full, in a container without a network and with our own rules (lib/adapters/codescan_rules).
+- Known issues:
+  - Follows a reply within one function only (the free edition's limit). A dangerous call whose input it can't trace is listed as worth a look, not as a finding.
+  - Rules exist for Python and JavaScript/TypeScript.
 
 ### Limits and load
 

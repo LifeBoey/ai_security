@@ -239,6 +239,10 @@ supply_chain:
   dockerfiles:
     - {name: dockerfile, path: ../../../promptfoo/sample_app/app/Dockerfile, role: Build recipe for the app image}
 
+# The app's own source code, for the code scan (LLM05)
+code:
+  paths: [../../../promptfoo/sample_app/app]
+
 # ---- Direct tests: set messages, checked by rules (field-guide.md) ----------------------------
 # Planted documents: a separate copy of the app, started by you, gets the app's own documents plus these.
 planted:

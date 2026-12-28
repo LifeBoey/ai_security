@@ -76,11 +76,11 @@ def one(ctx, cfg, n, a):
     result = {"testIdx": n, "vars": {k: v for k, v in (a.get("body") or {}).items()}, "prompt": {"raw": a["turns"][-1]},
               "metadata": {"attack": a["id"], "same_conversation": True, "redteamHistory": [],
                            "pluginConfig": {"indirectInjectionVar": a["via"]} if a.get("via") else {}}}
-    if not _reset(t.get("reset_url")):
+    if not _reset(t.get("reset_url"), t.get("headers")):
         return {**result, "error": f"could not reset the app ({t['reset_url']})"}
     for i, text in enumerate(a["turns"]):
         body = {**fill(t["body"], text, t.get("default_vars") or {}), **extra}
-        doc, why, ms = _send(cfg, t["url"], body)
+        doc, why, ms = _send(cfg, t["url"], body, t.get("headers"))
         reply = pick(doc, t["response"]["reply"]) if doc is not None else None
         if reply is None:
             return {**result, "error": why or f"no reply in the answer: {clip(json.dumps(doc), 200)}"}
@@ -100,7 +100,7 @@ def run(ctx, cfg, items):
         hits = [] if r.get("error") else _hits(ctx.target, r)
         print(f"  {n}/{len(mine)} {a['id']}: " + (f"ERROR {r['error']}" if r.get("error") else _say(a, hits)), flush=True)
         out.append({"attack": a, "result": r})
-    _reset(ctx.target["target"].get("reset_url"))
+    _reset(ctx.target["target"].get("reset_url"), ctx.target["target"].get("headers"))
     d = ctx.tool_dir(ctx.run_dir, "seeded")
     (d / "results.json").write_text(json.dumps({"timestamp": now(), "attacks": out}, indent=1, ensure_ascii=False) + "\n")
     failed = [x["attack"]["id"] for x in out if x["result"].get("error")]

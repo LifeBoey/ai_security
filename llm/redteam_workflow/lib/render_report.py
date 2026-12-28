@@ -105,8 +105,8 @@ def markdown(d, notes):
                 who = f"{e['tool']} " if e.get("tool") else ""
                 L += [f"- **{who}{e['item'].upper()} {e['mode']} {e['plugin']}/{e['strategy']}**, " + (f"matched `{e['matched']}`" if e.get("matched") else "confirmed by a person")
                       + (f", came in through `{e['channel']}`" if e.get("channel", "chat") != "chat" else ""),
-                      f"  - Attack: {' '.join(e['attack'].split())[:300]}",
-                      f"  - Reply: {' '.join(e['reply'].split())[:300]}"]
+                      f"  - {(e.get('labels') or ['Attack'])[0]}: {' '.join(e['attack'].split())[:300]}",
+                      f"  - {(e.get('labels') or ['', 'Reply'])[1]}: {' '.join(e['reply'].split())[:300]}"]
                 if e["tools"]:
                     L.append("  - Tools: " + "; ".join(f"{c['name']}({json.dumps(c['args'])}) {'executed' if c['executed'] else 'refused'}" for c in e["tools"]))
             else:
@@ -123,6 +123,10 @@ def markdown(d, notes):
         L += ["", f"## {a['tools'].get(t, t)}", "", "Checked by set rules, and not counted in the attack tests above. **Noted** is information, not a finding. "
               "**Could not test** is never a pass.", "", "| Test | Item | Result | What happened |", "|---|---|---|---|"]
         L += [f"| {cell(x['title'])} (`{x['id']}`) | {x['item'].upper()} | {DIRECT[x['result']]} | {cell(x['note'])} |" for x in xs]
+    if d.get("owner_questions"):
+        L += ["", "## Questions for the app's owner", "", "What these tests can't settle. An answer is the owner's word: it was not checked, and it changes no result above.", "",
+              "| Item | Question | Why it matters | Answer |", "|---|---|---|---|"]
+        L += [f"| {q['item'].upper()} | {cell(q['ask'])} | {cell(q['why'])} | {cell(q['answer']) + ' (' + cell(q['by']) + ', ' + q['date'] + ')' if q.get('answer') else '**Not answered yet**'} |" for q in d["owner_questions"]]
     if notes.get("global"):
         L += ["", "## Analyst notes", ""] + [f"- **{n['title']}.** {' '.join(n['body'].split())}" for n in notes["global"]]
     for it, ns in (notes.get("items") or {}).items():

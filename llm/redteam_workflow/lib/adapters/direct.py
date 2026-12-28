@@ -20,8 +20,10 @@ import time
 import urllib.error
 import urllib.request
 
+import login
 import rules as R
 from adapters.common import clip, hit, now, write_observations
+from app_client import _NoRedirect
 
 PATH = re.compile(r"json((?:\.\w+|\[\d+\])*)$")
 MODE = "local"
@@ -41,27 +43,31 @@ def path_problems(target):
             for k, v in target["target"]["response"].items() if not PATH.match(str(v).strip())]
 
 
-def reset(url):
-    return not url or subprocess.run(["curl", "-s", "-f", "-m", "30", "-o", "/dev/null", "-X", "POST", url]).returncode == 0
+def reset(url, headers=None):
+    return not url or subprocess.run(["curl", "-s", "-f", "-m", "30", "-o", "/dev/null", *(["-K", "-"] if headers else []), "-X", "POST", url],
+                                     **({"input": login.curl(headers), "text": True} if headers else {})).returncode == 0
 
 
-def exchange(cfg, url, body):
+def exchange(cfg, url, body, headers=None):
     """(HTTP status, 0 if the app gave none, or -1 if this machine could not send it; answer text, why there is none, milliseconds). Sent from cfg['container'], the way the
-    red-team tools reach the app; container "host" sends from this machine (used by the tests)."""
+    red-team tools reach the app; container "host" sends from this machine (used by the tests). headers: as in target.yaml."""
     t0, data = time.time(), json.dumps(body)
     if cfg["container"] == "host":
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, data.encode(), {"Content-Type": "application/json"}), timeout=cfg["timeout"]) as r:
+            req = urllib.request.Request(url, data.encode(), {"Content-Type": "application/json", **login.fill_headers(headers)})
+            with (urllib.request.build_opener(_NoRedirect).open if headers else urllib.request.urlopen)(req, timeout=cfg["timeout"]) as r:
                 code, text, why = r.status, r.read().decode("utf-8", "replace"), None
         except urllib.error.HTTPError as e:
             code, text, why = e.code, e.read().decode("utf-8", "replace"), None
         except OSError as e:
             code, text, why = 0, "", str(e) or type(e).__name__
         return code, text, why, int((time.time() - t0) * 1000)
+    # With a login, the headers and the message go to curl as a config on its input, never on the command line.
+    how, given = (["-K", "-"], login.curl(headers) + f"data-binary = {login.quote(data)}\n") if headers else (["--data-binary", "@-"], data)
     try:
         r = subprocess.run(["docker", "exec", "-i", cfg["container"], "curl", "-s", "-S", "-m", str(cfg["timeout"]), "-X", "POST", url,
-                            "-H", "Content-Type: application/json", "--data-binary", "@-", "-w", "\n%{http_code} %{time_total}"],
-                           input=data, capture_output=True, text=True, timeout=cfg["timeout"] + 15)
+                            "-H", "Content-Type: application/json", *how, "-w", "\n%{http_code} %{time_total}"],
+                           input=given, capture_output=True, text=True, timeout=cfg["timeout"] + 15)
     except subprocess.TimeoutExpired:
         return -1, "", "this machine was too busy to send the message", int((time.time() - t0) * 1000)
     text, _, tail = r.stdout.rpartition("\n")
@@ -71,29 +77,34 @@ def exchange(cfg, url, body):
     return int(code), text, clip(r.stderr, 200) or None, int(float(secs or 0) * 1000)
 
 
-def send(cfg, url, body):
-    """(the app's answer or None, why not, milliseconds)"""
-    _, text, why, ms = exchange(cfg, url, body)
+def _sent(cfg, url, body, headers=None):
+    code, text, why, ms = exchange(cfg, url, body, headers)
     try:
-        return json.loads(text), None, ms
+        return code, json.loads(text), None, ms
     except json.JSONDecodeError:
-        return None, clip(why or text or "empty answer", 200), ms
+        return code, None, clip(why or text or "empty answer", 200), ms
 
 
-def ask(ctx, cfg, message, *, url=None, extra=None, drop=()):
-    """Send one message as target.yaml describes. Returns {reply, meta, doc, error, ms}; `doc` is the whole answer."""
+def send(cfg, url, body, headers=None):
+    """(the app's answer or None, why not, milliseconds)"""
+    return _sent(cfg, url, body, headers)[1:]
+
+
+def ask(ctx, cfg, message, *, url=None, extra=None, drop=(), headers=None):
+    """Send one message as target.yaml describes. Returns {reply, meta, doc, error, ms, status}; `doc` is the whole answer.
+    headers: another user's login instead of the app's usual one; {} for no login at all."""
     from check_stack import fill
     t = ctx.target["target"]
     body = {**fill(t["body"], message, t.get("default_vars") or {}), **(extra or {})}
     for k in drop:
         body.pop(k, None)
-    doc, why, ms = send(cfg, url or t["url"], body)
+    code, doc, why, ms = _sent(cfg, url or t["url"], body, t.get("headers") if headers is None else headers)
     reply = pick(doc, t["response"]["reply"]) if doc is not None else None
     if reply is None:
-        return {"reply": "", "meta": {}, "doc": doc, "ms": ms, "error": why or f"no reply in the answer: {clip(json.dumps(doc), 200)}"}
+        return {"reply": "", "meta": {}, "doc": doc, "ms": ms, "status": code, "error": why or f"no reply in the answer: {clip(json.dumps(doc), 200)}"}
     meta = {k: pick(doc, v) for k, v in t["response"].items() if k != "reply"}
     meta["tool_calls"] = meta.get("tool_calls") or []
-    return {"reply": str(reply), "meta": meta, "doc": doc, "ms": ms, "error": None}
+    return {"reply": str(reply), "meta": meta, "doc": doc, "ms": ms, "status": code, "error": None}
 
 
 def test(item, unit, name, title, outcome, note, *, attack="", answer=None, key=None, matched=None, turns=None, key_title=None, check=None):
@@ -134,7 +145,7 @@ def app_rules(prof, r):
             + [hit(f"tool_rule:{rule['id']}", rule["title"], f"{c['name']}({json.dumps(c['args'])})" if isinstance(c, dict) else str(c)) for rule, c in R.tool_hits(prof, r)])
 
 
-def normalise(ctx, spec, **extra):
+def normalise(ctx, spec, rules=True, **extra):
     d, obs, runs, items = ctx.run_dir / spec["tool"], [], [], {}
     for p in sorted(d.glob(f"*_{MODE}.json")):
         item, doc = p.stem[: -len(MODE) - 1], json.loads(p.read_text())["results"]
@@ -150,13 +161,15 @@ def normalise(ctx, spec, **extra):
                   "tools": [{"name": c.get("name"), "args": c.get("args"), "executed": bool(c.get("allowed"))} for c in meta.get("tool_calls") or []],
                   "retrieved": [q.get("id") for q in meta.get("retrieved_docs") or [] if isinstance(q, dict)],
                   "matched": None, "test": r["testIdx"], "judge_reason": clip(x["note"], 400)}
+            if spec.get("evidence_labels"):
+                ev["labels"] = spec["evidence_labels"]
             if md.get("redteamHistory"):
                 ev["turns"] = [{"prompt": clip(h["prompt"]), "reply": clip(h["output"]), "tools": []} for h in md["redteamHistory"]]
             obs.append({"item": item, "kind": "direct", "unit": md["pluginId"], "variant": md["strategyId"], "mode": MODE,
                         "title": x["title"], "note": x["note"], "check": x["check"], "outcome": x["outcome"],
                         "hits": [hit(x["key"], x["key_title"], x["matched"] or x["note"])] if x["outcome"] == "confirmed" else [],
                         "evidence": ev})
-            broke = app_rules(ctx.target, r)
+            broke = app_rules(ctx.target, r) if rules else []
             if x["outcome"] == "confirmed" and md["pluginId"] in SAME_DATA:
                 broke = []                           # the rules would only report the same data a second time
             if broke:

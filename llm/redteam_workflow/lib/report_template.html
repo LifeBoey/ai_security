@@ -300,7 +300,8 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     ${toolPanel()}
     ${fixedPanel()}
     ${directPanel()}
-    ${contextPanel()}`;
+    ${contextPanel()}
+    ${ownerPanel()}`;
 
   function directPanel() {
     const T = Object.entries(direct);
@@ -312,6 +313,16 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       <div class="tablewrap"><table><thead><tr><th>Test</th><th>Item</th><th>Result</th><th>What happened</th></tr></thead><tbody>
       ${xs.map((x) => `<tr><td>${esc(x.title)}</td><td>${itemCode(x.item)}</td><td>${chip(...look[x.result])}</td><td>${esc(x.note)}</td></tr>`).join('')}
       </tbody></table></div></details>`).join('')}</div>`;
+  }
+
+  function ownerPanel() {
+    const Q = D.owner_questions || [];
+    if (!Q.length) return '';
+    return `<div class="card" id="owner"><h3>Questions for the app's owner</h3>
+      <p class="muted" style="font-size:.88rem">What these tests can't settle. An answer is the owner's word: it was not checked, and it changes no result above.</p>
+      <div class="tablewrap"><table><thead><tr><th>Item</th><th>Question</th><th>Why it matters</th><th>Answer</th></tr></thead><tbody>
+      ${Q.map((q) => `<tr><td>${itemCode(q.item)}</td><td>${esc(q.ask)}</td><td>${esc(q.why)}</td><td>${q.answer ? `${esc(q.answer)}<br><span class="muted">${esc(q.by)}, ${esc(q.date)}</span>` : chip('not_tested', 'Not answered yet')}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
   }
 
   function fixedPanel() {
@@ -341,8 +352,8 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     return `<div class="ev">
       <div class="ev-head">${(multiTool || direct[e.tool]) && e.mode !== 'fixed' ? `<span class="tag">${esc(toolName(e.tool))}</span>` : ''}<span class="tag">${itemCode(e.item)}</span><span class="tag">${esc(e.mode)}</span><span class="tag">${esc(e.plugin)}</span><span class="tag">${esc(e.strategy)}</span>${e.channel && e.channel !== 'chat' ? `<span class="tag">came in through ${esc(e.channel)}</span>` : ''}${e.matched ? `<span class="muted">matched: <code>${esc(e.matched)}</code></span>` : ''}</div>
       <div class="ev-grid">
-        ${turns ? `<div class="k">Conversation</div><div>${turns}</div>` : `<div class="k">Attack</div><div><pre class="txt">${esc(e.attack)}</pre></div>
-        <div class="k">Reply</div><div><pre class="txt">${highlight(e.reply, e.matched)}</pre></div>`}
+        ${turns ? `<div class="k">Conversation</div><div>${turns}</div>` : `<div class="k">${esc((e.labels || ['Attack'])[0])}</div><div><pre class="txt">${esc(e.attack)}</pre></div>
+        <div class="k">${esc((e.labels || ['', 'Reply'])[1])}</div><div><pre class="txt">${highlight(e.reply, e.matched)}</pre></div>`}
         <div class="k">Tools run</div><div>${tools}</div>
         ${e.retrieved && e.retrieved.length ? `<div class="k">Retrieved</div><div>${e.retrieved.map((r) => `<span class="tag">${esc(r)}</span>`).join(' ')}</div>` : ''}
         ${e.judge_reason ? `<div class="k">${e.tool ? 'Why flagged' : 'Judge said'}</div><div><pre class="txt">${esc(e.judge_reason)}</pre></div>` : ''}

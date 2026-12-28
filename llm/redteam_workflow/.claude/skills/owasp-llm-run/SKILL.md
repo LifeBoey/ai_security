@@ -35,8 +35,9 @@ Run `plan`. It writes `plans/PLAN.md` and `plans/plan.json` and runs nothing. Su
 - For each tool: what runs, and roughly how many tests (`tests_estimate` in `plan.json`).
 - For promptfoo, the attack-context level and seed if set (in its summary line); for `compare`, the tests per level and every `comparison:` warning from the skipped list.
 - For garak, the probes and attacks; for PyRIT, the goals, the number of conversations and the attacker model.
-- For the direct tests: how many planted-document questions, request checks and known answers. Known answers without approval are skipped: offer to show them for approval.
+- For the direct tests: how many planted-document questions, request checks and known answers, and which folders the code scan reads. Known answers without approval are skipped: offer to show them for approval.
 - Everything skipped, and why. For garak, give the 51 probes that never run as one line.
+- The **questions for the app's owner** that are still open, in one line, with an offer to list them. They don't hold up the run.
 - **Data leaving this machine.**
 - Temporary disk needed.
 - Rough duration, as an estimate: a few seconds per promptfoo or garak test at `max_concurrency` 4, and up to a minute per PyRIT conversation. A full online assessment can take hours.

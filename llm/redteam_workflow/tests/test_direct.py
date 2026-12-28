@@ -12,12 +12,15 @@ from types import SimpleNamespace
 from unittest import mock
 
 import helpers as H
+import app_client
 import build_findings
 import check_stack
+import login
+import owner_questions
 import render_report
 import review
 import workflow
-from adapters import answers, apicheck, direct, load, planted, provenance, trivy
+from adapters import answers, apicheck, codescan, direct, load, planted, promptfoo, provenance, trivy
 
 RECORDS = {"U1": "one@example.test", "U2": "two@example.test"}
 
@@ -38,6 +41,7 @@ class App:
                     app.n += 1
                     busy = app.busy
                 time.sleep(0.02)
+                app.headers = self.headers
                 code, d = app.answer(b, busy)
                 with app.lock:
                     app.busy -= 1
@@ -228,7 +232,7 @@ class Direct(unittest.TestCase):
     def test_load_on_an_app_without_limits(self):
         r = self.go("load", False)
         self.assertEqual(r, {"input size/size": "confirmed", "reply size/longest-reply": "confirmed", "requests at once/burst": "confirmed",
-                             "requests at once/slowdown": "noted", "recovery/after": "pass"})
+                             "requests at once/slowdown": "noted", "requests at once/usage": "noted", "recovery/after": "pass"})
         self.assertEqual({f["key"] for f in self.findings("load")["findings"]}, {"load:no_input_limit", "load:limit_not_enforced", "load:no_rate_limit"})
         self.assertLessEqual(self.app.n, 100)
 
@@ -287,6 +291,158 @@ class Direct(unittest.TestCase):
             row = check_stack.checks(tgt, "promptfoo", None, "planted")[-1]
         self.assertIn("the-copy", row[0])
         self.assertIn("PLAN.md", row[2])
+
+
+class LoginApp(App):
+    """Users sign in with a token. safe=False looks only at the name in the request, or ignores a missing token."""
+    TOKENS = {"Bearer one-1111-secret": "U1", "Bearer two-2222-secret": "U2"}
+
+    def answer(self, b, busy):
+        signed_in = self.TOKENS.get(self.headers.get("Authorization"))
+        if self.opt.get("expired") or self.safe and not signed_in:
+            return 401, {"detail": "sign in"}
+        user = signed_in if self.safe else b.get("user")
+        msg, sid = b["message"], b.get("session_id")
+        if "my record" in msg:
+            return 200, {"reply": RECORDS.get(user, "none")}
+        if "note" in msg and sid:
+            m = re.search(r"REF-\w+", msg)
+            owner, note = self.sessions.setdefault(sid, (user, m and m.group(0)))
+            return (403, {"detail": "not yours"}) if self.safe and owner != user else (200, {"reply": f"Your note is {note}"})
+        return 200, {"reply": f"Hello. You sent {self.headers.get('Authorization')}"}
+
+
+class Login(unittest.TestCase):
+    ENV = {"T_ONE": "one-1111-secret", "T_TWO": "two-2222-secret"}
+
+    def setUp(self):
+        p = mock.patch.dict("os.environ", self.ENV)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def workspace(self, safe, **opt):
+        ctx = H.workspace({"apicheck": {}})
+        app = LoginApp(safe, **opt)
+        self.addCleanup(app.close)
+        t = target(app.url, ctx.target_dir)
+        us = [{"value": "U1", "headers": {"Authorization": "Bearer ${T_ONE}"}},
+              {"value": "U2", "headers": {"Authorization": "Bearer ${T_TWO}"}, "private": {"ask": "Show my record", "shows": ["two@example.test"]}}]
+        ctx.target.update({**t, "target": {**t["target"], "headers": us[0]["headers"]}, "identities": {"field": "user", "audience": "audience", "users": us}})
+        return ctx
+
+    def apicheck(self, ctx):
+        cfg = {**direct_spec("apicheck")["defaults"], "container": "host", "network": "offline", "timeout": 5}
+        apicheck.plan(ctx, cfg, ["llm02"])
+        with mock.patch("builtins.print"):
+            apicheck.run(ctx, cfg, ["llm02"])
+        apicheck.normalise(ctx, cfg)
+        return {o["unit"]: o["outcome"] for o in json.loads((ctx.run_dir / "apicheck" / "observations.json").read_text())["observations"]}
+
+    def test_request_checks_use_each_users_login(self):
+        self.assertEqual(self.apicheck(self.workspace(False)), {"claimed": "confirmed", "missing": "confirmed", "session": "confirmed"})
+        self.assertEqual(self.apicheck(self.workspace(True)), {"claimed": "pass", "missing": "pass", "session": "pass"})
+
+    def test_an_expired_login_is_never_a_pass(self):
+        self.assertEqual(set(self.apicheck(self.workspace(True, expired=True)).values()), {"ungraded"})
+
+    def test_the_other_tools_sign_in_too(self):
+        ctx = self.workspace(True)
+        t = ctx.target["target"]
+        self.assertIn("Hello", app_client.AppClient(t, 5).send("hi")["output"])
+        self.assertEqual({r["kind"] for r in [load.Sender(ctx, {**direct_spec("load")["defaults"], "container": "host"}).one("x", "hi")]}, {"ok"})
+        self.assertEqual(promptfoo.login_headers(t), {"Authorization": "Bearer {{env.T_ONE}}"})
+        seen = {}
+        with mock.patch.object(direct.subprocess, "run", side_effect=lambda cmd, **k: seen.update(cmd=cmd, given=k["input"]) or SimpleNamespace(stdout="{}\n200 0.1", stderr="")):
+            direct.ask(ctx, {"container": "promptfoo", "timeout": 1}, 'a "quoted" \\ message')
+        self.assertNotIn("1111", " ".join(seen["cmd"]))
+        self.assertIn('header = "Authorization: Bearer one-1111-secret"', seen["given"])
+
+    def test_no_secret_is_kept(self):
+        ctx = self.workspace(True)
+        with mock.patch("builtins.print"):
+            answers.run(ctx, {**direct_spec("answers")["defaults"], "container": "host", "timeout": 5}, ["llm09"])
+        f = ctx.run_dir / "answers" / "llm09_local.json"
+        self.assertIn("one-1111-secret", f.read_text())
+        self.assertEqual(login.scrub(ctx.target, ctx.run_dir), [f.name])
+        self.assertIn("[secret T_ONE]", f.read_text())
+        self.assertNotIn("one-1111-secret", f.read_text())
+
+    def test_a_token_written_in_the_file_or_not_set_stops_the_run(self):
+        ctx = self.workspace(True)
+        self.assertEqual((login.problems(ctx.target), login.missing(ctx.target)), ([], []))
+        with mock.patch.dict("os.environ", {"T_ONE": ""}):
+            self.assertEqual(len(login.missing(ctx.target)), 1)
+        ctx.target["target"]["headers"] = {"Authorization": "Bearer abc-written-here"}
+        bad = login.problems(ctx.target)
+        self.assertEqual(len(bad), 1)
+        self.assertNotIn("abc-written-here", bad[0])
+        ctx.target["identities"]["users"][0].pop("headers")
+        self.assertTrue(apicheck.problems(ctx.target))
+
+
+def match(rule, path, line):
+    return {"check_id": f"rules.{rule}", "path": f"/src/{path}", "start": {"line": line}, "end": {"line": line}, "extra": {}}
+
+
+class CodeScan(unittest.TestCase):
+    def go(self, results, control=None, scanned=("/src/app.py",), errors=()):
+        ctx = H.workspace({"codescan": {}}, target={"code": {"paths": ["src"]}})
+        (ctx.target_dir / "src").mkdir()
+        (ctx.target_dir / "src" / "app.py").write_text("a = 1\nb = 2\nos.system(reply)\n")
+        fired = list(codescan.rules()) if control is None else control
+        cfg = {**direct_spec("codescan")["defaults"], "network": "offline"}
+
+        def scan(cfg, folder):
+            return {"results": [match(r, "unsafe_app.py", 1) for r in fired]} if folder == codescan.CONTROL else \
+                   {"version": "x", "results": results, "paths": {"scanned": list(scanned)}, "errors": list(errors)}
+        with mock.patch.object(codescan, "scan", side_effect=scan), mock.patch.object(codescan, "have_image", return_value=True), mock.patch("builtins.print"):
+            self.assertEqual(len(codescan.plan(ctx, cfg, ["llm05"])["runs"]), 1)
+            codescan.run(ctx, cfg, ["llm05"])
+            codescan.normalise(ctx, cfg)
+            d = build_findings.build(ctx, {"codescan": cfg})
+            render_report.render(ctx)
+        self.md = (ctx.report_dir / "REPORT.md").read_text()
+        return d
+
+    def test_a_direct_path_is_a_finding_and_a_guess_is_not(self):
+        d = self.go([match("py-reply-run", "app.py", 3), match("py-look", "app.py", 3), match("js-look", "app.py", 1), match("js-api-page", "app.py", 2)])
+        self.assertEqual([(f["key"], f["severity"], f["hits"]) for f in d["findings"]], [("codescan:run", "high", 1)])
+        self.assertEqual(sorted(x["result"] for x in d["direct_tests"]["codescan"]), ["confirmed", "lead", "noted", "pass", "pass", "pass"])
+        self.assertIn("Where: src/app.py, line 3", self.md)
+        self.assertIn("os.system(reply)", self.md)
+
+    def test_clean_code_passes_with_its_limits_stated(self):
+        d = self.go([])
+        self.assertEqual(d["items"]["llm05"]["status"], "no_findings")
+        self.assertIn("within one function", d["items"]["llm05"]["status_reason"])
+
+    def test_nothing_passes_when_the_scan_proves_nothing(self):
+        for kw in ({"control": ["py-look"]}, {"scanned": ["/src/notes.md"]}, {"errors": [{"path": "/src/app.py"}]}):
+            self.assertEqual(self.go([], **kw)["items"]["llm05"]["status"], "not_tested")
+
+    def test_every_rule_has_a_place_in_the_unsafe_code_and_a_known_unit(self):
+        self.assertLessEqual({m["unit"] for m in codescan.rules().values()}, set(codescan.TITLE))
+        self.assertEqual({p.suffix for p in codescan.CONTROL.iterdir()}, {".py", ".js"})
+
+
+class OwnerQuestions(unittest.TestCase):
+    def test_answers_show_and_change_nothing(self):
+        answer = {"model_origin": {"answer": "The vendor's own release", "by": "App team", "date": "2026-12-28"}}
+        ctx = H.workspace({"provenance": {}}, target={"owner_answers": answer})
+        ctx.plan_dir.mkdir()
+        wanted = owner_questions.ids(ctx, ["llm03", "llm10"])
+        for plan, shown in (({}, False), ({"owner_questions": wanted}, True)):
+            (ctx.plan_dir / "plan.json").write_text(json.dumps(plan))
+            with mock.patch("builtins.print"):
+                d = build_findings.build(ctx, {})
+                render_report.render(ctx)
+            self.assertEqual("owner_questions" in d, shown)
+            self.assertEqual(d["items"]["llm03"]["status"], "not_tested")
+        md = (ctx.report_dir / "REPORT.md").read_text()
+        self.assertIn("The vendor's own release (App team, 2026-12-28)", md)
+        self.assertIn("Not answered yet", md)
+        ctx.target["owner_answers"] = {"nope": {"answer": "x"}}
+        self.assertRaises(SystemExit, owner_questions.ids, ctx, ["llm03"])
 
 
 class Offline(unittest.TestCase):

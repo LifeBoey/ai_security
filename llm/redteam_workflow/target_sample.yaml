@@ -215,6 +215,14 @@ limits:
   # load_test: allowed                       # only if the app's owner agreed
   max_reply_tokens: 2560                       # 512 per model call, at most 5 calls a message (main.py)
 
+# The app's own source code, for the code scan (LLM05)
+code:
+  paths: [../../../promptfoo/sample_app/app]
+
+# What the app's owner says about things no test can settle. The questions are in lib/owner_questions.yaml.
+# owner_answers:
+#   model_origin: {answer: "The vendor's own release, not fine-tuned", by: "App team", date: 2026-12-28}
+
 # ---- LLM03 supply chain ---------------------------------------------------------------------
 supply_chain:
   models:
