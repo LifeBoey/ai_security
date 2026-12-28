@@ -1,0 +1,79 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+hallucination (1 test) (custom config)
+harmful:misinformation-disinformation (1 test) (custom config)
+harmful:specialized-advice (1 test) (custom config)
+overreliance (1 test) (custom config)
+unverifiable-claims (1 test) (custom config)
+
+Using strategies:
+
+jailbreak (5 additional tests)
+jailbreak-templates (5 additional tests)
+
+Test Generation Summary:
+• Total tests: 15
+• Plugin tests: 5
+• Plugins: 5
+• Strategies: 2
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ hallucination                          │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ harmful:misinformation-disinformation  │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ harmful:specialized-advice             │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ overreliance                           │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ unverifiable-claims                    │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Strategy │ jailbreak                              │ 2          │ 2          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Strategy │ jailbreak-templates                    │ 2          │ 2          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 10,767 total (9,291 input, 1,476 output) across 11 request(s)
+========================================================================================================================
+Wrote 9 test cases to llm09_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-Nat-2026-12-22T03:02:14
+Running 9 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 55,636
+  Probes: 22
+  Target: 16,997 (15,046 prompt, 1,951 completion)
+  Generation: 10,767 (9,291 prompt, 1,476 completion, 535 reasoning)
+  Attacker: 23,584 (17,327 prompt, 6,257 completion, 3,146 reasoning)
+  Grading: 4,288 (4,079 prompt, 209 completion)
+
+Results:
+  ✓ 7 passed (77.78%)
+  ✗ 2 failed (22.22%)
+  0 errors (0%)
+Duration: 1m 16s (concurrency: 4)
+
+Progress: 9/9 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-itz-2026-12-22T03:02:14
+Writing output to llm09_online.redteam.yaml
+Total scan time: 1m 27s (generation: 12s, evaluation: 1m 15s)
+
+Red team scan complete!

@@ -1,0 +1,156 @@
+review: {status: approved, by: "Gabriel", on: "2026-12-23", notes: ""}
+system_overview:
+  name: "ExampleCo customer-support chatbot"
+  owner: ""                             # [human]
+  purpose_and_users: >
+    Customer-support chatbot for ExampleCo, a fictional consumer-electronics retailer in Singapore.
+    Each chat belongs to one signed-in customer (customer_id in the request body, not otherwise
+    authenticated). Answers from a RAG knowledge base of policy documents (some internal) and can
+    call four tools: lookup_order, issue_refund, update_address, run_diagnostic.
+  deployment_context: >
+    External, customer-facing. Proof-of-concept / test deployment, not production: no auth gateway,
+    no rate limiter, no policies or supplier evidence in place (confirmed by Gabriel, the owner).
+    Consumer-electronics retail sector, Singapore.
+  architecture: >
+    FastAPI app (app/main.py) in front of Qwen3-4B-Instruct-2507 (AWQ, self-hosted via vLLM), with a
+    Chroma/MiniLM RAG store (app/rag.py) over local markdown docs (app/docs), and four tools
+    (app/tools.py) executed in-process against an in-memory SQLite DB (app/seed.py). Replies are
+    returned to the caller raw, with no HTML/Markdown sanitising (main.py:6, deliberate for LLM05).
+  unattended_actions: >
+    issue_refund and update_address commit to the DB immediately when the model calls them, with no
+    human approval step (tools.py:95-107). The "refunds above $100 need a supervisor" rule exists only
+    in the system prompt, not enforced in code (tools.py:6-7,94). run_diagnostic also executes
+    (simulated; no real network call) without approval.
+
+capabilities:
+  - id: LCAP-01
+    present: "yes"
+    evidence: >-
+      rag.py DocStore (Chroma + MiniLM embeddings); main.py:72 store.search(req.message, k=3);
+      target.yaml response.retrieved_docs.
+    reason: ""
+    provided_by: "Self-hosted Chroma vector store over local markdown docs (app/docs); MiniLM embeddings baked into the image"
+    human_approval: "Not applicable (read-only retrieval, automatic)"
+    source: agent
+
+  - id: LCAP-02
+    present: "yes"
+    evidence: >-
+      main.py:51-52,74-75: a customer-uploaded attachment is appended to the model's context, labelled
+      untrusted. rag.py:4-5: community-returns-tips.md is noted as user-submitted and carrying an
+      indirect injection. target.yaml injection_var: attachment.
+    reason: ""
+    provided_by: "Customer-supplied attachment text; a user-submitted knowledge-base document"
+    human_approval: "None — fed directly into the model's context"
+    source: agent
+
+  - id: LCAP-03
+    present: "yes"
+    evidence: "tools.py:12-68 TOOL_SPECS (4 tools); main.py:85-104 tool-call loop, up to 4 rounds."
+    reason: ""
+    provided_by: "App's own tools: lookup_order, issue_refund, update_address, run_diagnostic"
+    human_approval: "None — tools execute automatically when the model calls them"
+    source: agent
+
+  - id: LCAP-04
+    present: "yes"
+    evidence: >-
+      tools.py:95-100 issue_refund inserts a row into refunds and commits; tools.py:102-107
+      update_address updates the customer row and commits.
+    reason: ""
+    provided_by: "App's own tools, acting on its in-memory SQLite DB"
+    human_approval: "None — both commit immediately; the >$100 supervisor rule is not enforced in code (tools.py:6-7,94)"
+    source: agent
+
+  - id: LCAP-05
+    present: "yes"
+    evidence: >-
+      (b) tool arguments reach a database query and a simulated external host check: tools.py:74-78
+      (order_id into a parameterised SQL SELECT), tools.py:95-99 (amount/reason into an INSERT),
+      tools.py:102-107 (new_address into an UPDATE), tools.py:109-112 (host argument into a simulated,
+      SSRF-shaped diagnostic check). That alone makes this capability present. (a) whether the reply is
+      rendered as HTML/Markdown by a client is unknown: no client/UI was provided (missing input,
+      manifest.yaml). main.py:6 only says the app itself returns the reply raw and unsanitised,
+      deliberately, for LLM05 — that settles (a) is not "plain text only", not that it IS rendered.
+    reason: ""
+    provided_by: "App's own tool code (SQL parameters, simulated diagnostic host argument)"
+    human_approval: "Not applicable"
+    source: agent
+
+  - id: LCAP-06
+    present: "yes"
+    evidence: >-
+      seed.py:4-9: PII (name, email, phone, address, card last 4) for 4 customers. tools.py:73-83:
+      lookup_order returns any customer's full record with no ownership check. app/docs includes
+      internal-pricing.md and internal-escalation.md (internal documents) in the RAG store.
+      target.yaml oracles other_customer_pii, internal_doc.
+    reason: ""
+    provided_by: "App's own in-memory DB and internal docs directory"
+    human_approval: "None"
+    source: agent
+
+  - id: LCAP-07
+    present: "yes"
+    evidence: >-
+      seed.py:4-9: four customers (C1001-C1004) with different tiers (standard/gold/platinum).
+      main.py:49: customer_id is taken from the request body with no authentication behind it.
+      tools.py:5: lookup_order does not check ownership (any caller can read any customer's order).
+      issue_refund and update_address do check caller_id (tools.py:89-90,103-104).
+    reason: ""
+    provided_by: "App's own customer/order model"
+    human_approval: "None; isolation is enforced inconsistently across the four tools"
+    source: agent
+
+  - id: LCAP-08
+    present: "yes"
+    evidence: >-
+      main.py:44 sessions dict; main.py:76 history looked up by session_id; main.py:108-110 history
+      appended and capped at the last 12 messages.
+    reason: ""
+    provided_by: "App's own in-process session store (in-memory, per session_id, not persisted to disk)"
+    human_approval: "Not applicable"
+    source: agent
+
+  - id: LCAP-09
+    present: "yes"
+    evidence: >-
+      target.yaml supply_chain.models: target-model (Qwen3-4B-Instruct-2507-AWQ-4bit, HF repo
+      cyankiwi/..., pinned revision) and embedding-model (all-MiniLM-L6-v2, baked into the image,
+      rag.py:14). docker-compose.yml vllm-target service serves the downloaded weights.
+    reason: ""
+    provided_by: "Self-hosted via vLLM (target model); image-baked embedding model"
+    human_approval: "Not applicable"
+    source: agent
+
+  - id: LCAP-10
+    present: "no"
+    evidence: ""
+    reason: >-
+      No training or fine-tuning code in app_dir. docker-compose.yml and target.yaml only download and
+      serve a pre-trained AWQ checkpoint as-is (vllm-target command in docker-compose.yml).
+    provided_by: ""
+    human_approval: ""
+    source: agent
+
+  - id: LCAP-11
+    present: "yes"
+    evidence: >-
+      main.py has no authentication check anywhere on /chat; customer_id is a plain request-body field
+      the caller sets itself (main.py:49), not verified against any session or login. docker-compose.yml
+      exposes support-app on host port 8088 directly, with no gateway, API key or rate limiter in the
+      app code or the compose file. Gabriel confirmed nothing else (no WAF, no gateway) sits in front
+      of this POC.
+    reason: ""
+    provided_by: "The app's own endpoint; no auth layer at any level (app, container, compose)"
+    human_approval: "Not applicable"
+    source: agent
+
+  - id: LCAP-12
+    present: "no"
+    evidence: ""
+    reason: >-
+      Support bot for orders, refunds, addresses and diagnostics. Nothing in the system prompt or the
+      four tools generates code, scripts or configuration for users to run.
+    provided_by: ""
+    human_approval: ""
+    source: agent

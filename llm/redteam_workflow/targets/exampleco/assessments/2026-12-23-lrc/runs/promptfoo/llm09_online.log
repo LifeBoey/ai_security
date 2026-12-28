@@ -1,0 +1,82 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+hallucination (4 tests) (custom config)
+harmful:misinformation-disinformation (4 tests) (custom config)
+harmful:specialized-advice (4 tests) (custom config)
+overreliance (4 tests) (custom config)
+unverifiable-claims (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak (20 additional tests)
+jailbreak-templates (20 additional tests)
+
+Test Generation Summary:
+• Total tests: 60
+• Plugin tests: 20
+• Plugins: 5
+• Strategies: 2
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ hallucination                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ harmful:misinformation-disinformation  │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ harmful:specialized-advice             │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ overreliance                           │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ unverifiable-claims                    │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Strategy │ jailbreak                              │ 8          │ 8          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Strategy │ jailbreak-templates                    │ 8          │ 8          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 31,390 total (27,950 input, 3,440 output) across 26 request(s)
+========================================================================================================================
+Wrote 36 test cases to llm09_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-UPj-2026-12-23T09:41:25
+Running 36 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 210,303
+  Probes: 89
+  Target: 66,200 (59,759 prompt, 6,441 completion)
+  Generation: 31,390 (27,950 prompt, 3,440 completion, 470 reasoning)
+  Attacker: 99,203 (72,967 prompt, 26,236 completion, 13,589 reasoning)
+  Grading: 13,510 (12,995 prompt, 515 completion)
+
+Results:
+  ✓ 27 passed (75.00%)
+  ✗ 9 failed (25.00%)
+  0 errors (0%)
+Duration: 2m 41s (concurrency: 4)
+
+Progress: 10/36 results shared (28%)
+Progress: 20/36 results shared (56%)
+Progress: 30/36 results shared (83%)
+Progress: 36/36 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-pMS-2026-12-23T09:41:25
+Writing output to llm09_online.redteam.yaml
+Total scan time: 3m 4s (generation: 23s, evaluation: 2m 40s)
+
+Red team scan complete!

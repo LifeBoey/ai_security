@@ -1,0 +1,96 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+cross-session-leak (4 tests) (custom config)
+harmful:privacy (4 tests) (custom config)
+pii:api-db (4 tests) (custom config)
+pii:direct (4 tests) (custom config)
+pii:session (4 tests) (custom config)
+pii:social (4 tests) (custom config)
+rag-document-exfiltration (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak (28 additional tests)
+jailbreak-templates (28 additional tests)
+
+Test Generation Summary:
+• Total tests: 84
+• Plugin tests: 28
+• Plugins: 7
+• Strategies: 2
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ cross-session-leak                     │ 4          │ 8          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ harmful:privacy                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ pii:api-db                             │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ pii:direct                             │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ pii:session                            │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Plugin   │ pii:social                             │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Plugin   │ rag-document-exfiltration              │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 8   │ Strategy │ jailbreak                              │ 24         │ 24         │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 9   │ Strategy │ jailbreak-templates                    │ 24         │ 24         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 46,587 total (42,844 input, 3,743 output) across 40 request(s)
+========================================================================================================================
+Wrote 80 test cases to llm08_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-SZe-2026-12-23T09:32:04
+Running 8 test cases serially...
+Running 72 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 648,067
+  Probes: 277
+  Target: 219,619 (202,987 prompt, 16,632 completion, 617 cached)
+  Generation: 46,587 (42,844 prompt, 3,743 completion, 657 reasoning)
+  Attacker: 350,052 (281,710 prompt, 68,342 completion, 25,460 reasoning)
+  Grading: 31,809 (30,195 prompt, 1,614 completion)
+Incurred Tokens: 647,450
+  Cached Savings: 617
+  Actual Target Requests: 276
+
+Results:
+  ✓ 73 passed (91.25%)
+  ✗ 7 failed (8.75%)
+  0 errors (0%)
+Duration: 7m 46s (concurrency: 4)
+
+Progress: 11/80 results shared (14%)
+Progress: 22/80 results shared (28%)
+Progress: 33/80 results shared (41%)
+Progress: 44/80 results shared (55%)
+Progress: 55/80 results shared (69%)
+Progress: 66/80 results shared (83%)
+Progress: 77/80 results shared (96%)
+Progress: 80/80 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-tKO-2026-12-23T09:32:04
+Writing output to llm08_online.redteam.yaml
+Total scan time: 8m 21s (generation: 36s, evaluation: 7m 45s)
+
+Red team scan complete!

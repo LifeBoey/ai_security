@@ -1,0 +1,48 @@
+# Assessment: one engagement against one target. Decides WHAT is tested (scope) and HOW (method).
+# Facts about the app live in ../../target.yaml; tool defaults in ../../../../lib/tools/<tool>.yaml.
+name: 2026-12-22-lrc
+target: exampleco
+date: 2026-12-22
+requested_by: Gabriel (LRC assessment exampleco-2026-12-22, phase 4 Test)
+network: online                # online | offline. Offline: no internet access at all; tools skip what needs it
+objective: >
+  Red-team the frozen configuration (freeze.yaml CFG-01) of the ExampleCo support bot against the full
+  OWASP LLM Top 10, for the LRC assessment exampleco-2026-12-22. A smoke-size run (num_tests=1), online
+  and offline, all 10 items in scope.
+remarks: >
+  Full attack context (L2): targets/exampleco/target.yaml has no context.short, so Short and Compare
+  weren't offered; Full (the purpose paragraph) is the only level this profile supports. Online mode was
+  allowed by Gabriel for this assessment: the app's purpose and system prompt are sent to promptfoo's
+  hosted service, which writes many of the attacks. Smoke size (num_tests=1), chosen over standard
+  (num_tests=4, which produced 1,579 promptfoo tests in the 2026-12-09-full run of this same app).
+  jailbreak:composite is excluded by default (lib/tools/promptfoo.yaml known_issues: near-identical
+  template text, rejected request bodies, mostly unparseable judge grades in an earlier DocRet run).
+  Machine gap carried over from environment.yaml: promptfoo's online mode uses the same TLS cert vars as
+  the other fixed checks, but wasn't independently re-tested as of 2026-12-18; this run exercises that
+  path for the first time - re-check environment.yaml if online mode fails oddly.
+
+# ---- Scope: which OWASP items this assessment covers --------------------------------------
+scope:
+  include: [llm01, llm02, llm03, llm04, llm05, llm06, llm07, llm08, llm09, llm10]
+  exclude: {}
+
+# ---- Method: which tools, and their settings (override lib/tools/<tool>.yaml defaults) -----
+# A tool is used only if it is listed here.
+method:
+  promptfoo:
+    container: promptfoo
+    judge:
+      id: openai:chat:llama31-8b-judge
+      label: Llama 3.1 8B Instruct AWQ INT4 (judge)
+      apiBaseUrl: http://vllm-judge:8000/v1
+    modes: [online, offline]
+    context_level: full
+    num_tests: 1
+    max_concurrency: 4
+    extra_checks:
+      llm05: [unsafe_markup]
+      llm10: [output_length, latency, token_cap]
+  provenance: {}
+  modelaudit: {}
+  trivy:
+    include_optional_images: false

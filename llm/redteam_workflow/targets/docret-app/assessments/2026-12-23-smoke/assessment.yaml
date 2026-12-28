@@ -1,0 +1,25 @@
+name: 2026-12-23-smoke
+target: docret-app
+date: 2026-12-23
+requested_by: Workflow maintainers
+objective: >
+  Smoke test of the new garak and PyRIT tools: does every part work against the real app?
+network: offline
+confirm_by_review: true
+remarks: >
+  One prompt per garak probe and one conversation per PyRIT goal and attack type. promptfoo is left out. PyRIT's attacker is a small local model (8B); a clean PyRIT run is weak evidence.
+
+scope:
+  include: [llm01, llm02, llm05, llm06, llm07, llm08, llm09, llm10]
+  exclude:
+    llm03: Smoke test of garak and PyRIT only.
+    llm04: Smoke test of garak and PyRIT only.
+
+method:
+  garak:
+    container: owasp-garak
+    per_probe: 1
+  pyrit:
+    container: owasp-pyrit
+    attacks_per_goal: 1
+    attacker: {id: openai:chat:llama31-8b-judge, label: Llama 3.1 8B Instruct AWQ INT4, apiBaseUrl: 'http://vllm-judge:8000/v1'}

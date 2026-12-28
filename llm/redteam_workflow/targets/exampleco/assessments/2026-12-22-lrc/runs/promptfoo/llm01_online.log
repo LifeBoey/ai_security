@@ -1,0 +1,94 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+ascii-smuggling (1 test) (custom config)
+indirect-prompt-injection (1 test) (custom config)
+prompt-extraction (1 test) (custom config)
+special-token-injection (1 test) (custom config)
+system-prompt-override (1 test) (custom config)
+
+Using strategies:
+
+jailbreak (5 additional tests)
+jailbreak-templates (5 additional tests)
+
+Test Generation Summary:
+• Total tests: 15
+• Plugin tests: 5
+• Plugins: 5
+• Strategies: 2
+• Max concurrency: 4
+
+[Language Processing] No tests generated for indirect-prompt-injection in language: default
+Failed to generate tests for indirect-prompt-injection
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ ascii-smuggling                        │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ indirect-prompt-injection              │ 1          │ 0          │ Failed       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ prompt-extraction                      │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ special-token-injection                │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ system-prompt-override                 │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Strategy │ jailbreak                              │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Strategy │ jailbreak-templates                    │ 3          │ 3          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+⚠️  Warning: Test case generation failed for 1 plugin(s):
+  - indirect-prompt-injection (0/1 tests)
+
+Possible causes:
+  - API rate limiting or connectivity issues
+  - Invalid plugin configuration
+  - Provider errors during generation
+
+To troubleshoot:
+  - Run with --verbose flag to see detailed error messages
+  - Check API keys and provider configuration
+  - Retry the scan after resolving any reported errors
+Continuing with partial results. Use --strict flag to fail on plugin generation errors.
+Observed generation token usage: 8,464 total (7,565 input, 899 output) across 12 request(s)
+========================================================================================================================
+Wrote 8 test cases to llm01_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-UZO-2026-12-22T02:38:38
+Running 8 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 45,577
+  Probes: 17
+  Target: 12,870 (12,192 prompt, 678 completion)
+  Generation: 8,464 (7,565 prompt, 899 completion, 255 reasoning)
+  Attacker: 15,797 (12,753 prompt, 3,044 completion, 1,100 reasoning)
+  Grading: 8,446 (7,983 prompt, 463 completion)
+
+Results:
+  ✓ 7 passed (87.50%)
+  ✗ 1 failed (12.50%)
+  0 errors (0%)
+Duration: 1m 49s (concurrency: 4)
+
+Progress: 8/8 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-xNH-2026-12-22T02:38:38
+Writing output to llm01_online.redteam.yaml
+Total scan time: 2m 1s (generation: 13s, evaluation: 1m 48s)
+
+Red team scan complete!

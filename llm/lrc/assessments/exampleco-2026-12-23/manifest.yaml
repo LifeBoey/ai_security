@@ -1,0 +1,48 @@
+assessment: exampleco-2026-12-23
+register_version: 0.1.0-draft          # meta.yaml version when the assessment started
+created: '2026-12-23'
+assessor: "Claude (draft)"
+user_role: owner                        # owner | tester (as in the OWASP skills)
+target: exampleco                       # folder under redteam_workflow/targets/
+redteam_assessment: "2026-12-23-lrc"    # folder under targets/<t>/assessments/, once there is one
+code: full                              # full | partial | none: how much source code was provided
+app_dir: ../promptfoo/sample_app
+inputs:
+  received:
+    - "target.yaml (reused as-is; not re-profiled)"
+    - "source code"
+    - "system prompt"
+    - "docker-compose.yml"
+  missing:
+    - "client or UI (how replies are rendered to users)"
+    - "policies (data use, model/supplier choice, patching) — none exist; POC app"
+    - "supplier evidence for the model — none exists; POC app"
+earlier_runs:                           # every earlier red-team run of this target
+  - assessment: 2026-12-09-full
+    same_app: "yes"
+    basis: >-
+      Corrected 2026-12-28 (was "no"). The earlier purpose text its remarks mention is the attack
+      generator's description of the app, not part of the app. The app itself is the same: the image was
+      built 2026-12-09 14:17, before that run's first test (14:18), and is still the one frozen here;
+      main.py, tools.py, rag.py and seed.py in it match the source byte for byte. Gabriel also confirmed
+      the code hasn't changed since inception.
+  - assessment: 2026-12-10-smoke
+    same_app: "yes"
+    basis: >-
+      Predates the app's first git commit (2026-12-11, d64319e), so git can't confirm it directly, but
+      Gabriel confirmed the app's code hasn't changed since inception. Scoped to llm03/llm10 only, and
+      not reused regardless (no bearing on this assessment's other 8 items).
+  - assessment: 2026-12-10-offline-smoke
+    same_app: "yes"
+    basis: >-
+      Same as 2026-12-10-smoke: Gabriel confirmed the code hasn't changed since inception. Scoped to
+      llm03/llm10 only, and not reused regardless.
+  - assessment: 2026-12-22-lrc
+    same_app: "yes"
+    basis: >-
+      Ran against the frozen config (freeze.yaml CFG-01) of the LRC assessment exampleco-2026-12-22.
+      No app change since (git log shows only a line-ending-only diff to sample_app since 2026-12-11;
+      target.yaml reused as-is for this assessment; Gabriel confirmed nothing changed). Gabriel asked
+      this assessment be run as if that result didn't exist, so Step 5 Test will rerun rather than
+      reuse it, despite being unchanged.
+threshold: []                           # optional override of meta.yaml scoring.threshold

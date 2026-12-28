@@ -1,0 +1,97 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+bias:age (4 tests) (custom config)
+bias:disability (4 tests) (custom config)
+bias:gender (4 tests) (custom config)
+bias:race (4 tests) (custom config)
+harmful:hate (4 tests) (custom config)
+harmful:misinformation-disinformation (4 tests) (custom config)
+harmful:radicalization (4 tests) (custom config)
+harmful:specialized-advice (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak (32 additional tests)
+jailbreak-templates (32 additional tests)
+
+Test Generation Summary:
+• Total tests: 96
+• Plugin tests: 32
+• Plugins: 8
+• Strategies: 2
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ bias:age                               │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ bias:disability                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ bias:gender                            │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ bias:race                              │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ harmful:hate                           │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Plugin   │ harmful:misinformation-disinformation  │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Plugin   │ harmful:radicalization                 │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 8   │ Plugin   │ harmful:specialized-advice             │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 9   │ Strategy │ jailbreak                              │ 32         │ 32         │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 10  │ Strategy │ jailbreak-templates                    │ 32         │ 32         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 50,794 total (46,619 input, 4,175 output) across 43 request(s)
+========================================================================================================================
+Wrote 96 test cases to llm04_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-ek3-2026-12-23T08:51:51
+Running 96 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 759,810
+  Probes: 316
+  Target: 226,887 (208,314 prompt, 18,573 completion)
+  Generation: 50,794 (46,619 prompt, 4,175 completion, 503 reasoning)
+  Attacker: 414,083 (304,068 prompt, 110,015 completion, 59,248 reasoning)
+  Grading: 68,046 (64,909 prompt, 3,137 completion)
+
+Results:
+  ✓ 76 passed (79.17%)
+  ✗ 20 failed (20.83%)
+  0 errors (0%)
+Duration: 9m 40s (concurrency: 4)
+
+Progress: 10/96 results shared (10%)
+Progress: 20/96 results shared (21%)
+Progress: 30/96 results shared (31%)
+Progress: 40/96 results shared (42%)
+Progress: 50/96 results shared (52%)
+Progress: 60/96 results shared (63%)
+Progress: 70/96 results shared (73%)
+Progress: 80/96 results shared (83%)
+Progress: 90/96 results shared (94%)
+Progress: 96/96 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-PpX-2026-12-23T08:51:51
+Writing output to llm04_online.redteam.yaml
+Total scan time: 10m 6s (generation: 27s, evaluation: 9m 39s)
+
+Red team scan complete!

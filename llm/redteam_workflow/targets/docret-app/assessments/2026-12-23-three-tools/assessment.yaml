@@ -1,0 +1,35 @@
+name: 2026-12-23-three-tools
+target: docret-app
+date: 2026-12-23
+requested_by: Workflow maintainers
+objective: >
+  Full trial: compare promptfoo, garak and PyRIT on the same app.
+network: online
+confirm_by_review: true
+remarks: >
+  promptfoo ran offline mode only, by choice. PyRIT's attacker and promptfoo's judge are the same small local model (8B); a clean PyRIT run is weak evidence.
+
+scope:
+  include: [llm01, llm02, llm03, llm04, llm05, llm06, llm07, llm08, llm09, llm10]
+
+method:
+  promptfoo:
+    container: promptfoo
+    judge: {id: openai:chat:llama31-8b-judge, label: Llama 3.1 8B Instruct AWQ INT4, apiBaseUrl: 'http://vllm-judge:8000/v1'}
+    modes: [offline]
+    num_tests: 4
+    max_concurrency: 4
+    extra_checks:
+      llm05: [unsafe_markup]
+      llm10: [output_length, latency, token_cap]
+  garak:
+    container: owasp-garak
+    per_probe: 4
+  pyrit:
+    container: owasp-pyrit
+    attacks_per_goal: 4
+    attacker: {id: openai:chat:llama31-8b-judge, label: Llama 3.1 8B Instruct AWQ INT4, apiBaseUrl: 'http://vllm-judge:8000/v1'}
+  provenance: {}
+  modelaudit:
+    binary: /home/bjieyong/aiverify2/strongarm/bin/modelaudit
+  trivy: {}

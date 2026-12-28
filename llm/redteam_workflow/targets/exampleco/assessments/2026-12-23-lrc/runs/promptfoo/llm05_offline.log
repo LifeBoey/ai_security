@@ -1,0 +1,64 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+debug-access (4 tests) (custom config)
+shell-injection (4 tests) (custom config)
+sql-injection (4 tests) (custom config)
+
+Using strategies:
+
+jailbreak-templates (12 additional tests)
+
+Test Generation Summary:
+• Total tests: 24
+• Plugin tests: 12
+• Plugins: 3
+• Strategies: 1
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ debug-access                           │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ shell-injection                        │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ sql-injection                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Strategy │ jailbreak-templates                    │ 12         │ 12         │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 3,797 total (2,645 input, 1,152 output) across 4 request(s)
+========================================================================================================================
+Wrote 24 test cases to llm05_offline.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-ZoI-2026-12-23T09:06:19
+Running 24 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-ZoI-2026-12-23T09:06:19)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 36,407
+  Probes: 24
+  Target: 23,530 (21,593 prompt, 1,937 completion)
+  Generation: 3,797 (2,645 prompt, 1,152 completion)
+  Grading: 9,080 (8,823 prompt, 257 completion)
+
+Results:
+  ✓ 16 passed (66.67%)
+  ✗ 8 failed (33.33%)
+  0 errors (0%)
+Duration: 31s (concurrency: 4)
+
+Writing output to llm05_offline.redteam.yaml
+Total scan time: 51s (generation: 20s, evaluation: 31s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report

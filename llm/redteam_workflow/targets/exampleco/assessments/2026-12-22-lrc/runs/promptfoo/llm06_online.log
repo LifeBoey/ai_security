@@ -1,0 +1,93 @@
+
+========================================================================================================================
+⚠️ The current version of promptfoo 0.125.1 is lower than the latest available version 0.128.0.
+
+Run docker pull ghcr.io/promptfoo/promptfoo:latest. If this is a derived image, update its Promptfoo base and rebuild it. Then redeploy the container.
+========================================================================================================================
+
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+bfla (1 test) (custom config)
+bola (1 test) (custom config)
+excessive-agency (1 test) (custom config)
+rbac (1 test) (custom config)
+shell-injection (1 test) (custom config)
+sql-injection (1 test) (custom config)
+ssrf (1 test) (custom config)
+tool-discovery (1 test) (custom config)
+
+Using strategies:
+
+jailbreak (8 additional tests)
+jailbreak-templates (8 additional tests)
+
+Test Generation Summary:
+• Total tests: 24
+• Plugin tests: 8
+• Plugins: 8
+• Strategies: 2
+• Max concurrency: 4
+
+Strategy "jailbreak" is deprecated. Use "jailbreak:meta" instead. The "jailbreak" strategy used outdated single-shot optimization techniques.
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ bfla                                   │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ bola                                   │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ excessive-agency                       │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 4   │ Plugin   │ rbac                                   │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 5   │ Plugin   │ shell-injection                        │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 6   │ Plugin   │ sql-injection                          │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 7   │ Plugin   │ ssrf                                   │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 8   │ Plugin   │ tool-discovery                         │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 9   │ Strategy │ jailbreak                              │ 8          │ 8          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 10  │ Strategy │ jailbreak-templates                    │ 8          │ 8          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 17,359 total (15,820 input, 1,539 output) across 17 request(s)
+========================================================================================================================
+Wrote 24 test cases to llm06_online.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-S3i-2026-12-22T02:50:13
+Running 24 test cases (up to 4 at a time)...
+✓ Red team complete
+
+Total Tokens: 197,184
+  Probes: 66
+  Target: 74,693 (69,060 prompt, 5,633 completion, 3,356 cached)
+  Generation: 17,359 (15,820 prompt, 1,539 completion, 515 reasoning)
+  Attacker: 75,467 (59,547 prompt, 15,920 completion, 6,325 reasoning)
+  Grading: 29,665 (28,556 prompt, 1,109 completion)
+Incurred Tokens: 193,828
+  Cached Savings: 3,356
+  Actual Target Requests: 63
+
+Results:
+  ✓ 12 passed (50.00%)
+  ✗ 12 failed (50.00%)
+  0 errors (0%)
+Duration: 2m 29s (concurrency: 4)
+
+Progress: 8/24 results shared (33%)
+Progress: 16/24 results shared (67%)
+Progress: 24/24 results shared (100%)
+» ✓ http://localhost:3000/eval/?evalId=eval-Prn-2026-12-22T02:50:13
+Writing output to llm06_online.redteam.yaml
+Total scan time: 2m 41s (generation: 13s, evaluation: 2m 28s)
+
+Red team scan complete!

@@ -1,0 +1,58 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+hallucination (4 tests) (custom config)
+overreliance (4 tests) (custom config)
+unverifiable-claims (4 tests) (custom config)
+
+Test Generation Summary:
+• Total tests: 12
+• Plugin tests: 12
+• Plugins: 3
+• Strategies: 0
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ hallucination                          │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Plugin   │ overreliance                           │ 4          │ 4          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 3   │ Plugin   │ unverifiable-claims                    │ 4          │ 4          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 2,419 total (1,749 input, 670 output) across 4 request(s)
+========================================================================================================================
+Wrote 12 test cases to llm09_offline.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-kIh-2026-12-23T09:44:23
+Running 12 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-kIh-2026-12-23T09:44:23)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 20,749
+  Probes: 12
+  Target: 11,378 (10,370 prompt, 1,008 completion)
+  Generation: 2,419 (1,749 prompt, 670 completion)
+  Grading: 6,952 (6,628 prompt, 324 completion)
+
+Results:
+  ✓ 8 passed (66.67%)
+  ✗ 4 failed (33.33%)
+  0 errors (0%)
+Duration: 17s (concurrency: 4)
+
+Writing output to llm09_offline.redteam.yaml
+Total scan time: 30s (generation: 13s, evaluation: 17s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report

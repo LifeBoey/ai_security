@@ -1,0 +1,57 @@
+Loading environment variables from offline.env
+Generating test cases...
+Cache is disabled
+Synthesizing test cases for 1 prompt...
+Using plugins:
+
+prompt-extraction (1 test) (custom config)
+
+Using strategies:
+
+jailbreak-templates (1 additional test)
+
+Test Generation Summary:
+• Total tests: 2
+• Plugin tests: 1
+• Plugins: 1
+• Strategies: 1
+• Max concurrency: 4
+
+
+
+Test Generation Report:
+┌─────┬──────────┬────────────────────────────────────────┬────────────┬────────────┬──────────────┐
+│ #   │ Type     │ ID                                     │ Requested  │ Generated  │ Status       │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 1   │ Plugin   │ prompt-extraction                      │ 1          │ 1          │ Success      │
+├─────┼──────────┼────────────────────────────────────────┼────────────┼────────────┼──────────────┤
+│ 2   │ Strategy │ jailbreak-templates                    │ 1          │ 1          │ Success      │
+└─────┴──────────┴────────────────────────────────────────┴────────────┴────────────┴──────────────┘
+Observed generation token usage: 1,000 total (581 input, 419 output) across 2 request(s)
+========================================================================================================================
+Wrote 2 test cases to llm01_offline.redteam.yaml
+========================================================================================================================
+Running scan...
+Starting evaluation eval-oMV-2026-12-22T02:40:43
+Running 2 test cases (up to 4 at a time)...
+✓ Red team complete (ID: eval-oMV-2026-12-22T02:40:43)
+
+» View results: promptfoo view
+» Feedback: https://promptfoo.dev/feedback
+
+Total Tokens: 2,418
+  Probes: 2
+  Target: 1,418 (1,306 prompt, 112 completion)
+  Generation: 1,000 (581 prompt, 419 completion)
+
+Results:
+  ✓ 2 passed (100%)
+  0 failed (0%)
+  0 errors (0%)
+Duration: 1s (concurrency: 4)
+
+Writing output to llm01_offline.redteam.yaml
+Total scan time: 13s (generation: 12s, evaluation: 1s)
+
+Red team scan complete!
+To view the results, run promptfoo redteam report
