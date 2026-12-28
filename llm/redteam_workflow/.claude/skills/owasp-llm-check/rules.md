@@ -5,7 +5,7 @@ Read this before acting in any `owasp-llm-*` skill. These rules hold for any app
 ## Paths
 All paths are relative to the **workflow folder**: the folder that holds `bin/run_all.sh`, `lib/` and `targets/`. The skills are stored in that folder's `.claude/skills/`. Run commands from the workflow folder.
 
-**How to run commands.** `environment.yaml` → `run_prefix` says how commands reach the toolkit on this machine. If it is set (Claude running on Windows, toolkit inside WSL), wrap **every** command in it: `<run_prefix> "<command>"`. If `environment.yaml` doesn't exist yet, the setup skill works this out first.
+**How to run commands.** Start **every** toolkit command with `bin/do.sh`: `bin/do.sh bin/run_all.sh …`, `bin/do.sh python3 ../lrc/lrc.py …`, `bin/do.sh docker ps`. It uses the right Python and, in Git Bash on Windows, runs the command inside WSL with its quoting intact. For pipes, redirects or several commands, quote the line once: `bin/do.sh bash -c 'docker ps | grep judge'`. Never write `wsl.exe … bash -lc "…"` or `PATH=…` by hand. (In PowerShell, `bin/do.sh` needs Git Bash: fall back to `environment.yaml` → `run_prefix`.)
 
 ## What you may write
 You may create or edit only these files:
@@ -14,7 +14,7 @@ You may create or edit only these files:
 - `targets/<t>/assessments/<a>/assessment.yaml` (scope and method)
 - `targets/<t>/assessments/<a>/notes.yaml` (analyst notes)
 
-You may also run `bin/run_all.sh`, which writes its own `plans/`, `runs/` and `report/`, and `bin/review.sh`, which writes `review.yaml` (the person's verdicts, plus any verdicts you drafted through `--agent-drafts`). `bin/judge_eval.sh` writes its own `judge_eval/` folder in the assessment. Its default check runs without asking when `owasp-llm-review-leads` step 4b says it can mean something; extra variants need a yes in chat. Never edit `review.yaml` yourself. Temporary files, such as run logs and draft files, go outside the workflow folder.
+You may also run `bin/run_all.sh`, which writes its own `plans/`, `runs/` and `report/`, and `bin/review.sh`, which writes `review.yaml` (the person's verdicts, plus any verdicts you drafted through `--agent-drafts`). `bin/judge_eval.sh` writes its own `judge_eval/` folder in the assessment. Its default check runs without asking when `owasp-llm-review-leads` step 4b says it can mean something; extra variants need a yes in chat. Never edit `review.yaml` yourself. Temporary files go in the session's scratch folder or `/tmp`, never in the user's home folder. The run writes its own log to `runs/run.log`.
 
 Never edit `lib/`, `bin/`, `COVERAGE.md`, the samples, the app under test, or anything under `runs/`. If the toolkit cannot do something the user needs, say so in plain words. Don't work around it.
 
@@ -37,7 +37,7 @@ If a write is refused, or the user says no, don't write that file and don't move
 
 **Questions.** Ask free-text questions in plain text. A multiple-choice question (AskUserQuestion) needs **2 to 4** options; the tool rejects more than 4. When the real choices are more than 4 (for example which of the 10 OWASP items), either offer up to 4 bundles ("All 10", "LLM01 + LLM02", "Type a list") or ask in plain text. Never send a call with more than 4 options.
 
-**Long-running commands.** Start them with Bash's `run_in_background` and let the command run in the **foreground of that command string**: never also add `&`, `disown`, `nohup … &` or `setsid` inside it, including inside a `run_prefix` wrapper such as `wsl.exe … bash -lc "…"`. The tool tracks the one process it started; a job detached inside it is killed when that shell exits, and the tool reports "completed" for a run that never happened. Within a minute of starting, check once that it is really running: the log file exists and is growing (`ls -l <log>; tail -3 <log>`). If the completion notice comes back within seconds, read the log before believing it.
+**Long-running commands.** The red-team run itself is started by the user in a terminal (see `owasp-llm-run`). Start others with Bash's `run_in_background` and let the command run in the **foreground of that command string**: never also add `&`, `disown`, `nohup … &` or `setsid` inside it, including inside `bin/do.sh bash -c '…'`. The tool tracks the one process it started; a job detached inside it is killed when that shell exits, and the tool reports "completed" for a run that never happened. Within a minute of starting, check once that it is really running: the log file exists and is growing (`ls -l <log>; tail -3 <log>`). If the completion notice comes back within seconds, read the log before believing it.
 
 ## What you never do
 - **Never install, pull, start or stop anything.** That includes pip packages, Docker images, containers, models and databases. Show the exact command, wait for the user to say they've run it, then check again. The one exception is the workflow's own review page (`bin/review.sh`), which you start in the background and stop (that task only) once the person confirms in chat that their verdicts are final.

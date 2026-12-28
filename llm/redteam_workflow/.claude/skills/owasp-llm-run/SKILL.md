@@ -7,13 +7,9 @@ description: Plans, gets approval for, runs and reports one OWASP LLM assessment
 
 Read `.claude/skills/owasp-llm-check/rules.md` first. **Nothing runs without an explicit yes to the plan you showed in this conversation.**
 
-Every command runs from the workflow folder, using the Python from `environment.yaml` (`python`). Put its folder first on `PATH`, because `bin/run_all.sh` calls `python3`:
-
 ```bash
-PATH="$(dirname <python>):$PATH" bin/run_all.sh <t> <a> <plan|run|report> [options]
+bin/do.sh bin/run_all.sh <t> <a> <plan|run|report> [options]
 ```
-
-If `environment.yaml` has a `run_prefix`, wrap the whole command in it (`rules.md`).
 
 Options apply to that invocation only:
 - `--items llm01 llm06`: narrow the scope
@@ -25,8 +21,10 @@ Options apply to that invocation only:
 
 Choices that should last belong in `assessment.yaml`, so the report reflects them.
 
+**If a run was already started** (you arrive in a fresh conversation, or `runs/run.log` exists): run `bin/do.sh bin/progress.sh <t> <a>`. Finished: go to step 4. Still going: say how far it is and that `bin/do.sh bin/progress.sh <t> <a>` shows it in their terminal, for free. Stopped: read the end of `runs/run.log`.
+
 ## 1. Quick re-check
-Run `owasp-llm-preflight` in mode B, the quick re-check. If anything is down, stop and tell the user.
+Run `bin/do.sh bin/check_stack.sh <t> <a>` (mode B of `owasp-llm-preflight`). If a line says DOWN, show the user that line and its fix, and stop. Don't investigate further yourself unless they ask: reading container logs here is slow and expensive.
 
 ## 2. Plan
 Run `plan`. It writes `plans/PLAN.md` and `plans/plan.json` and runs nothing. Summarise it in about six lines:
@@ -43,26 +41,24 @@ Run `plan`. It writes `plans/PLAN.md` and `plans/plan.json` and runs nothing. Su
 
 Then ask: "Run this plan?" (or, for a large plan, "Run the full plan, or the smoke run?"). Wait for a clear answer. If the user picks the smoke run, set `num_tests: 1` in `assessment.yaml` (one Write, with its prompt), plan again and ask again briefly. Other changes also belong in `assessment.yaml` or in this run's options; after a change, plan again and ask again.
 
-## 3. Run
-On a yes, start the run **in the background** (Bash with `run_in_background`). Log to a temporary file outside the workflow folder:
+## 3. Hand over the start command, and stop
+On a yes, give the user this one line for a terminal, in its own block, with the real names:
 
 ```bash
-PATH="$(dirname <python>):$PATH" bin/run_all.sh <t> <a> run --yes [options] > <tmp>/<a>-run.log 2>&1
+cd <workflow folder> && bin/do.sh bin/run_all.sh <t> <a> run --yes [options]
 ```
-With a `run_prefix`, wrap exactly that, still in the foreground: `<run_prefix> "PATH=… bin/run_all.sh … > <tmp>/<a>-run.log 2>&1"`. No `&`, `disown` or `nohup` anywhere in it (`rules.md`, "Long-running commands").
 
-About a minute after starting, check once that the log exists and has grown (`ls -l` and `tail -3` on it). If it's empty or the task already reports done, read the log and say what happened; don't report a run that didn't start.
+Use the folder path of their own shell (`/y/…` or `//wsl.localhost/…` in Git Bash, `/home/…` in WSL). Say:
+- roughly how long it takes, and that the terminal must stay open;
+- `bin/do.sh bin/progress.sh <t> <a>`, in a second terminal, shows how far it is. Asking Claude costs tokens each time;
+- before the attacks start, the run checks the containers again. If one is down it stops there and prints what to run.
 
-Tell the user it has started, where the log is, and that they can leave it running. You'll be told when it finishes. Don't poll it in a loop.
+Then **stop** (`rules.md`, "Two stops"): give the two lines to type once the run says it has finished. The plan they approved is in `plans/PLAN.md`, so a fresh conversation doesn't need this one.
 
-If the user asks how it's going, read the end of the log and list `runs/<tool>/`. The log marks each part:
-- `##### <tool>`: that tool has started
-- `=== promptfoo <item>_<mode>`: that promptfoo run has started
-- `-> runs/promptfoo/<item>_<mode>.json`: that run is done
-- `!! did not complete`: that run failed
+**If they ask you to start it instead**, run the same command with `run_in_background`, check once after a minute that `runs/run.log` is growing, and say that closing or clearing this conversation can kill the run. Don't poll.
 
 ## 4. When it ends
-The workflow builds the report at the end, even if some tools failed. Read the log and report:
+The workflow builds the report at the end, even if some tools failed. Read the end of `runs/run.log` and report:
 - Tools that failed (the `Errors:` block at the end), and promptfoo runs that didn't complete. The run's `.log` in `runs/promptfoo/` usually says why.
 - Plugins that generated no tests: `Failed to generate tests for …` in the logs, also listed as `generation_failed` in `findings.json`.
 - The headline from `report/REPORT.md`: tests run, confirmed findings by severity, and each item's status.
@@ -70,7 +66,7 @@ The workflow builds the report at the end, even if some tools failed. Read the l
 
 **Machine gaps go back into `environment.yaml`.** For each failure, decide whether it belongs to the machine rather than this run: certificate or TLS errors, no internet, a missing or broken tool, a Docker or container problem, a full disk. If it does and `environment.yaml` → `gaps` doesn't already say so, propose the line in the same message as the run summary, for example: "provenance: Hugging Face certificate verification failed during the run (CERTIFICATE_VERIFY_FAILED) although setup passed; intermittent, provenance may fail." Mark it **intermittent** when setup's check had passed. Write it with the Write tool (its prompt is the approval), keeping every other line. If a gap already listed did **not** occur this time and its tool ran cleanly, say so and offer to mark it "not seen on <date>"; remove a gap only when the user says it's fixed. One-off failures (a timeout in one promptfoo run, a plugin that generated no tests) stay in this run's report, not in `environment.yaml`.
 
-**Partial reruns.** For anything that failed, offer to rerun only that part, for example `run --yes --items llm06 --tools promptfoo --modes offline`. A rerun is a new run, so show its plan and get a new yes first. A rerun overwrites only that item's and mode's files.
+**Partial reruns.** For anything that failed, offer to rerun only that part, for example `run --yes --items llm06 --tools promptfoo --modes offline`. A rerun is a new run, so show its plan and get a new yes first, then hand over its command as in step 3. A rerun overwrites only that item's and mode's files.
 
 **Rebuilding only the report** (after editing `notes.yaml`, or adding an oracle or tool rule to `target.yaml`): run `report`. It doesn't attack the app, so it needs no approval. It re-checks the existing results against the current rules, so a new oracle can confirm earlier replies without re-testing.
 

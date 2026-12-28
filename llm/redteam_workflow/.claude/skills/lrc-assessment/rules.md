@@ -8,7 +8,8 @@ Claude runs in the **workflow folder** (`llm/redteam_workflow/`, the one with `b
 framework lives next to it, in `../lrc/`:
 
 - `../lrc/register/*.yaml`: the register (meta, elements, hazards, risks, controls, finding_map). **Read only.**
-- `../lrc/lrc.py`: register and assessment commands. Run as `python3 ../lrc/lrc.py <command>`.
+- `../lrc/lrc.py`: register and assessment commands. Always run it as `bin/do.sh python3 ../lrc/lrc.py <command>`, even
+  where a skill shortens it: `bin/do.sh` gets the Python and, on Windows, WSL right.
 - `../lrc/ASSESSMENT_FORMAT.md`: the format of every file you write. Read the section for a file before writing it.
 - `../lrc/assessments/<app>-<YYYY-MM-DD>/`: one folder per assessment. `<app>` is the target's folder name.
 - `../lrc/assessments/exampleco-2026-12-21-agent/`: a worked example, for the **format** only. Never open it when the app being
@@ -16,8 +17,7 @@ framework lives next to it, in `../lrc/`:
   app you're assessing, until your own draft of that file is written; then compare. Work from the app's own code,
   profile and people. (Earlier **red-team runs** are different: Step 5 needs their failures.)
 
-If `environment.yaml` has a `run_prefix`, wrap **every** `lrc.py` command in it, as in the OWASP skills. On Windows
-this matters: outside WSL, `freeze` can't see the images and refuses to run.
+On Windows this matters: outside WSL, `freeze` can't see the images and refuses to run.
 
 ## What you may write
 Only these, inside the assessment folder: `manifest.yaml`, `capabilities.yaml`, `risk_assessment.yaml`,

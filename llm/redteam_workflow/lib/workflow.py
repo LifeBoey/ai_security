@@ -25,9 +25,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adapters.common import Context, framework, now, tool_specs  # noqa: E402
 import build_findings  # noqa: E402
+import check_stack  # noqa: E402
 import render_report  # noqa: E402
 
 ORDER = ["provenance", "modelaudit", "trivy", "promptfoo"]   # scanners first (fast), share the model copies
+NEEDS_APP = {"promptfoo"}                                    # tools that talk to the running app
 
 
 def resolve(ctx, args):
@@ -126,6 +128,24 @@ def report(ctx, cfgs):
     render_report.render(ctx)
 
 
+class Tee:
+    """Copies what a run prints into runs/run.log, so it can be read later wherever the run was started."""
+
+    def __init__(self, stream, path):
+        self.stream, self.file = stream, open(path, "w", encoding="utf-8")
+
+    def write(self, s):
+        self.stream.write(s)
+        self.file.write(s)
+        self.file.flush()
+
+    def flush(self):
+        self.stream.flush()
+
+    def __getattr__(self, k):
+        return getattr(self.stream, k)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("target")
@@ -152,10 +172,18 @@ def main():
         if input("\nProceed with this plan? [y/N] ").strip().lower() != "y":
             raise SystemExit("Stopped. Nothing was run.")
     errors = []
+    ctx.run_dir.mkdir(parents=True, exist_ok=True)
+    sys.stdout = Tee(sys.stdout, ctx.run_dir / "run.log")
+    print(f"Run started {now()}")
     try:
         for t, items in work.items():
             print(f"\n##### {t}", flush=True)
             try:
+                if t in NEEDS_APP:          # the scanners take a while: is everything the attacks need still up?
+                    down = check_stack.wait_until_up(ctx.target, cfgs["promptfoo"]["container"], cfgs["promptfoo"]["judge"])
+                    if down:
+                        raise RuntimeError("not started, because something it needs is down.\n    " + "\n    ".join(down)
+                                           + f"\n    Then run only this part: bin/do.sh bin/run_all.sh {a.target} {a.assessment} run --yes --tools {t}")
                 adapter(t).run(ctx, cfgs[t], items)
             except Exception as e:   # record and carry on with the other tools
                 errors.append(f"{t}: {e}")
@@ -163,6 +191,7 @@ def main():
     finally:
         ctx.cleanup()
     report(ctx, cfgs)
+    print(f"\nRun finished {now()}")
     if errors:
         print("\nErrors:\n  " + "\n  ".join(errors))
         sys.exit(1)
