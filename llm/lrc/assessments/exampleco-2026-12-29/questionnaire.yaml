@@ -1,0 +1,61 @@
+questions:
+  # Policies and approvals
+  - id: LCTRL-02-08
+    question: "Is there a published policy on how customers' chat data is used, kept and deleted?"
+    context: "The code keeps chat history in memory until the app restarts, with no time limit."
+    evidence_hint: "a link to the policy"
+  - id: LCTRL-02-07
+    question: "Are customers told not to type sensitive information into the chat?"
+    context: ""
+    evidence_hint: "the text shown to customers, or a screenshot"
+  - id: LCTRL-03-01
+    question: "Were the suppliers of the models and components reviewed, including their terms and privacy policies?"
+    context: "The app uses a Qwen3-4B build published by 'cyankiwi' on Hugging Face, MiniLM embeddings and the vLLM image."
+    evidence_hint: "the review record, model card or licence check"
+  - id: LCTRL-03-09
+    question: "Is there a patching policy that keeps the app's packages, images and model up to date?"
+    context: "Direct package versions and the vLLM image version are fixed, but nothing in the source says when they get updated."
+    evidence_hint: "the policy document, or a ticket showing the last update"
+  - id: LCTRL-09-08
+    question: "Are users trained or told to check the bot's answers for themselves?"
+    context: ""
+    evidence_hint: "training material or help page"
+  - id: LCTRL-10-14
+    question: "Is this app's model registered in a central model inventory?"
+    context: ""
+    evidence_hint: "a link to the inventory entry"
+  # Suppliers and model files
+  - id: LCTRL-03-03
+    question: "Was the Qwen3-4B model red-teamed on this use case before it was chosen?"
+    context: "The red-team runs in this repository tested the finished app, after the model was chosen."
+    evidence_hint: "the test report, with its date"
+  - id: LCTRL-03-07
+    question: "If a shared model development environment is used, is it monitored and audited?"
+    context: "The source shows no training or fine-tuning. If there is no such environment, answer 'not applicable'."
+    evidence_hint: "audit log settings, or a note that none exists"
+  - id: LCTRL-10-13
+    question: "Is access to the stored model files restricted to the people who need it?"
+    context: "The files are in the Docker volume hf_cache on the host."
+    evidence_hint: "the access rules for the host or repository"
+  - id: LCTRL-03-02
+    question: "Are the app's packages and images scanned regularly for known vulnerabilities, and are the findings fixed?"
+    context: "The red-team workflow runs a Trivy scan when it's started. The question is whether scanning and fixing is a regular practice for the app."
+    evidence_hint: "a scan report and a record of a fix"
+  # The chat page (no client was in the source)
+  - id: LCTRL-09-05
+    question: "Are customers told that the bot can be wrong, and what the risks are?"
+    context: "The source has no chat page, so any notice would be elsewhere."
+    evidence_hint: "the notice text or a screenshot"
+  - id: LCTRL-05-06
+    question: "Does the web page that shows the replies set a strict Content Security Policy?"
+    context: "The app returns raw text and sets no such header itself."
+    evidence_hint: "the header value or the config extract"
+  # People and monitoring
+  - id: LCTRL-09-03
+    question: "Do trained people check important replies, or are customers advised to cross-check them?"
+    context: ""
+    evidence_hint: "the review procedure, or the advice text"
+  - id: LCTRL-10-07
+    question: "Is the app's usage logged and watched for unusual patterns, with someone who responds?"
+    context: "The source has no usage logging beyond the web server's default output."
+    evidence_hint: "a dashboard, an alert rule or the on-call procedure"
