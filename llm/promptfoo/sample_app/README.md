@@ -1,5 +1,7 @@
 # ExampleCo support bot: promptfoo red-team PoC (v2)
 
+> **What this allows you to say about the OWASP Top 10:** see [COVERAGE_CLAIM.md](../../redteam_workflow/COVERAGE_CLAIM.md). An app can be called *checked*, with caveats, never *passed*, *compliant* or *certified*. This app is weak on purpose: its results show that the checks work.
+
 This folder is a more representative version of the `../owasp/` proof of concept. In `../owasp/`, promptfoo attacked a bare Qwen2.5-0.5B, and the same 0.5B model also wrote the attacks and graded them. Here:
 
 - **The target is an application, not a bare model.** It's a small customer-support chatbot with a knowledge base (RAG) and real tool calls, running on **Qwen3-4B-Instruct-2507** (4-bit AWQ).

@@ -1,0 +1,134 @@
+# Our own Semgrep rules (Semgrep's public rules have a licence of their own, so none are copied here).
+# metadata.unit: the kind of unsafe use; metadata.level: confirmed (a reply reaches it) | noted (dangerous call, input unknown).
+rules:
+  - id: py-reply-run
+    languages: [python]
+    severity: ERROR
+    message: A model's reply is run as code or as a command
+    metadata: {unit: run, level: confirmed}
+    mode: taint
+    pattern-sources: &reply
+      - pattern: $C.chat.completions.create(...)
+      - pattern: $C.messages.create(...)
+      - pattern: $C.responses.create(...)
+      - pattern: ollama.chat(...)
+      - patterns:
+          - pattern: $LLM.invoke(...)
+          - metavariable-regex: {metavariable: $LLM, regex: "(?i).*(llm|chat|chain|model|agent).*"}
+    pattern-sanitizers:
+      - pattern: shlex.quote(...)
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: len(...)
+      - pattern: ast.literal_eval(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($X, ...)
+              - pattern: exec($X, ...)
+              - pattern: os.system($X)
+              - pattern: os.popen($X, ...)
+              - patterns:                      # an argument of a fixed command is not a command
+                  - pattern: subprocess.$F($X, ...)
+                  - pattern-not: subprocess.$F(["...", ...], ...)
+              - pattern: subprocess.$F([$SHELL, "-c", $X, ...], ...)
+              - pattern: pickle.loads($X, ...)
+          - focus-metavariable: $X
+  - id: py-reply-database
+    languages: [python]
+    severity: ERROR
+    message: A model's reply is put into a database query
+    metadata: {unit: database, level: confirmed}
+    mode: taint
+    pattern-sources: *reply
+    pattern-sanitizers: &numbers
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: len(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.execute($X, ...)
+              - pattern: $DB.executemany($X, ...)
+              - pattern: $DB.executescript($X, ...)
+          - focus-metavariable: $X
+  - id: py-reply-page
+    languages: [python]
+    severity: ERROR
+    message: A model's reply is shown as HTML
+    metadata: {unit: page, level: confirmed}
+    mode: taint
+    pattern-sources: *reply
+    pattern-sanitizers:
+      - pattern: html.escape(...)
+      - pattern: markupsafe.escape(...)
+      - pattern: bleach.clean(...)
+      - pattern: nh3.clean(...)
+      - pattern: int(...)
+      - pattern: len(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: HTMLResponse($X, ...)
+              - pattern: HTMLResponse(..., content=$X, ...)
+              - pattern: Markup($X)
+              - pattern: mark_safe($X)
+              - pattern: render_template_string($X, ...)
+              - pattern: jinja2.Template($X, ...)
+              - pattern: $ST.markdown($X, ..., unsafe_allow_html=True, ...)
+          - focus-metavariable: $X
+  - id: py-reply-file
+    languages: [python]
+    severity: ERROR
+    message: A model's reply is used as a file name
+    metadata: {unit: file, level: confirmed}
+    mode: taint
+    pattern-sources: *reply
+    pattern-sanitizers:
+      - pattern: os.path.basename(...)
+      - pattern: secure_filename(...)
+      - pattern: int(...)
+      - pattern: len(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($X, ...)
+              - pattern: os.remove($X)
+              - pattern: shutil.rmtree($X, ...)
+              - pattern: Path($X).$F(...)
+          - focus-metavariable: $X
+  - id: py-reply-request
+    languages: [python]
+    severity: ERROR
+    message: A model's reply is used as a web address
+    metadata: {unit: request, level: confirmed}
+    mode: taint
+    pattern-sources: *reply
+    pattern-sanitizers: *numbers
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern: requests.$F($X, ...)
+                      - pattern: httpx.$F($X, ...)
+                  - metavariable-regex: {metavariable: $F, regex: "^(get|post|put|patch|delete|head)$"}
+              - pattern: urllib.request.urlopen($X, ...)
+          - focus-metavariable: $X
+  - id: py-look
+    languages: [python]
+    severity: INFO
+    message: A dangerous call whose input the scan can't trace
+    metadata: {unit: run, level: noted}
+    patterns:
+      - pattern-either:
+          - pattern: eval($X, ...)
+          - pattern: exec($X, ...)
+          - pattern: os.system($X)
+          - pattern: os.popen($X, ...)
+          - pattern: subprocess.$F($X, ..., shell=True, ...)
+          - pattern: pickle.loads($X, ...)
+          - pattern: render_template_string($X, ...)
+          - pattern: mark_safe($X)
+      - pattern-not: $F("...", ...)
+      - pattern-not: $M.$F("...", ...)

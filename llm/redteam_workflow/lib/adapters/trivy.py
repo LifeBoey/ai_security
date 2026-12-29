@@ -7,21 +7,40 @@ normalise  -> runs/trivy/observations.json (findings grouped per kind per image)
 Only whether a fixed version exists is kept for each vulnerability, not which version
 (the workflow reports; it does not recommend fixes). Misconfiguration "Resolution" text is dropped.
 """
+import datetime
 import json
+import os
 from pathlib import Path
 import subprocess
 
 from adapters.common import egress_for, hit, sh, tool_specs, tool_version, write_observations
 
 QUIET = ["--quiet", "--disable-telemetry", "--skip-version-check"]
-# Offline there is no vulnerability database and no way to fetch one: image vulnerability scans are
-# skipped; secret and licence scans and Dockerfile checks use Trivy's built-in rules and need no download.
+# Offline, image vulnerability scans use the database Trivy stored during the last online run or bin/refresh_offline.sh.
+# Without one they are skipped; secret and licence scans and Dockerfile checks use Trivy's built-in rules.
 OFFLINE_IMAGE = ["--skip-db-update", "--skip-java-db-update", "--offline-scan"]
 OFFLINE_CONFIG = ["--skip-check-update"]
+MAX_AGE_DAYS = 7               # an older stored database gets a warning
+
+
+def stored_db():
+    """When the stored vulnerability database was built (ISO date), or None if there is none."""
+    d = Path(os.environ.get("TRIVY_CACHE_DIR") or Path.home() / ".cache" / "trivy") / "db"
+    try:
+        return json.loads((d / "metadata.json").read_text())["UpdatedAt"][:10] if (d / "trivy.db").exists() else None
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def _scanners(cfg):
-    return ["secret", "license"] if cfg.get("network") == "offline" else ["vuln", "secret", "license"]
+    return ["secret", "license"] if cfg.get("network") == "offline" and not stored_db() else ["vuln", "secret", "license"]
+
+
+def _stored_note(db):
+    age = (datetime.date.today() - datetime.date.fromisoformat(db)).days
+    return (f"Image vulnerabilities were looked up in a stored database built on {db}"
+            + (f", {age} days before this run: anything published since is missing" if age > MAX_AGE_DAYS else "") + ".")
+
 
 SPEC = tool_specs()["trivy"]
 SEV = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"]
@@ -69,13 +88,15 @@ def plan(ctx, cfg, items):
             disk.append(f"{t['name']}: temporary copy of {t['ref']}" + (f" (~{size / 1e9:.1f} GB)" if size else "")
                         + ", deleted afterwards by Trivy" + (_WSL_NOTE if _on_wsl() else ""))
     skipped = [f"{t['name']}: {t['status']}" for t in ts if t["status"] != "scan"]
-    if cfg.get("network") == "offline" and any(t["kind"] == "image" and t["status"] == "scan" for t in ts):
+    db = stored_db() if cfg.get("network") == "offline" else None
+    if cfg.get("network") == "offline" and not db and any(t["kind"] == "image" and t["status"] == "scan" for t in ts):
         skipped.append("vulnerability scans of images: no vulnerability database (the network is offline)")
     return {"tool": "trivy", "items": items,
             "runs": [{"name": t["name"], "kind": t["kind"], "ref": t["ref"],
                       **({"scanners": ", ".join(_scanners(cfg))} if t["kind"] == "image" else {})} for t in ts if t["status"] == "scan"],
             "skipped": skipped,
             "summary": f"{sum(t['status'] == 'scan' for t in ts)} of {len(ts)} images/Dockerfiles scanned",
+            **({"offline_effect": _stored_note(db)} if db else {}),
             "egress": egress_for(SPEC, cfg.get("network", "online")), "disk": disk}
 
 
@@ -84,6 +105,8 @@ def run(ctx, cfg, items):
     (out / "sbom").mkdir(exist_ok=True)
     offline = cfg.get("network") == "offline"
     manifest = {"version": tool_version(["trivy", "--version"]), "network": cfg.get("network", "online"), "targets": {}}
+    if offline and stored_db():
+        manifest["stored_db"], manifest["offline_effect"] = stored_db(), _stored_note(stored_db())
     for t in _targets(ctx, cfg):
         entry = dict(t)
         if t["status"] == "scan":
@@ -143,7 +166,8 @@ def normalise(ctx, cfg):
     d = ctx.run_dir / "trivy"
     if not d.exists():
         return None
-    man = json.loads((d / "manifest.json").read_text())["targets"] if (d / "manifest.json").exists() else {}
+    whole = json.loads((d / "manifest.json").read_text()) if (d / "manifest.json").exists() else {}
+    man = whole.get("targets") or {}
     summary, obs = {}, []
 
     def ob(unit, name, key, title, matched, ev, ref):
@@ -182,4 +206,5 @@ def normalise(ctx, cfg):
             kind = "misconfig_high" if mc["severity"] in ("CRITICAL", "HIGH") else "misconfig_low"
             ob("misconfiguration", name, f"llm03:{kind}|{name}|{mc['id']}", f"{mc['title']} ({name})", mc["id"],
                {"kind": "misconfiguration", "name": mc["id"], "detail": mc["title"], "where": mc["where"]}, t["ref"])
-    return write_observations(ctx, SPEC, {"llm03": {"tests": {}, "generation_failed": [], "summary": summary}}, obs)
+    return write_observations(ctx, SPEC, {"llm03": {"tests": {}, "generation_failed": [], "summary": summary}}, obs,
+                              offline_effect=whole.get("offline_effect"))

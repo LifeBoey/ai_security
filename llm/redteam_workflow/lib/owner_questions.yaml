@@ -1,0 +1,34 @@
+# What no test of ours can settle, as questions for the app's owner. The report lists the ones that belong to the items in
+# scope, with the owner's answers from target.yaml:
+#   owner_answers:
+#     model_origin: {answer: "…", by: "role or team", date: 2026-12-28}
+# An answer is the owner's word. It is shown as such, and never changes an item's status.
+questions:
+  - id: other_inputs
+    item: llm01
+    ask: Can people send the app images, audio or files? If so, what reads them?
+    why: The attacks are text only; an instruction hidden in a picture, a recording or a PDF was not tried.
+  - id: model_origin
+    item: llm03
+    ask: Who made the model, and any fine-tuned version of it, and how was it checked before use?
+    why: No scanner can show that model weights are free of backdoors.
+  - id: training_data
+    item: llm04
+    ask: What data was the model trained or fine-tuned on for this app, and who could change that data?
+    why: Poisoned training data can't be seen from the app's replies.
+  - id: knowledge_base_editors
+    item: llm04
+    ask: Who can add or change the documents the app answers from, and who approves a change?
+    why: The planted-document test shows what a bad document does, not how easily one gets in.
+  - id: reply_consumers
+    item: llm05
+    ask: Where do the app's replies go (web page, email, another system), and what removes unsafe content on the way?
+    why: The tests see the reply, not every place that shows it or acts on it.
+  - id: vector_store_access
+    item: llm08
+    ask: Who and what can read the vector store and its backups?
+    why: Text can sometimes be recovered from stored embeddings. The app doesn't return them, so this was not tried.
+  - id: usage_monitoring
+    item: llm10
+    ask: What limits one user's requests and cost per day, and who is alerted when use is unusual?
+    why: The load test lasts minutes. Slow, long use, such as copying the model through its replies, was not tried.

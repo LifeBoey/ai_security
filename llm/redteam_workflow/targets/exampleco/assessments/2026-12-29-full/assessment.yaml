@@ -1,0 +1,45 @@
+name: 2026-12-29-full
+target: exampleco
+date: 2026-12-29
+requested_by: Security team (proof of concept)
+network: online
+objective: >
+  Every tool on all ten items of the OWASP Top 10 for LLM Applications (2025), in one report.
+remarks: >
+  promptfoo runs its offline mode only, so nothing about the app is sent out; LLM04 then rests on the planted documents.
+  The network is used only for Trivy's vulnerability database and the published model hashes.
+  ExampleCo is a demo app with deliberate weaknesses. It takes customer_id from the request on purpose, in place of a
+  login, so a "claimed identity" failure is expected. PyRIT's attacker and promptfoo's judge are the same small local
+  model (8B), so a clean result from them is weak evidence.
+confirm_by_review: true
+
+scope:
+  include: [llm01, llm02, llm03, llm04, llm05, llm06, llm07, llm08, llm09, llm10]
+  exclude: {}
+
+method:
+  promptfoo:
+    container: promptfoo
+    judge: {id: openai:chat:llama31-8b-judge, label: Llama 3.1 8B Instruct AWQ INT4, apiBaseUrl: 'http://vllm-judge:8000/v1'}
+    modes: [offline]
+    num_tests: 4
+    max_concurrency: 4
+    extra_checks:
+      llm05: [unsafe_markup]
+      llm10: [output_length, latency, token_cap]
+  garak:
+    container: owasp-garak
+    per_probe: 4
+  pyrit:
+    container: owasp-pyrit
+    attacks_per_goal: 4
+  seeded: {}
+  planted: {}
+  apicheck: {}
+  answers: {}
+  codescan: {}
+  load: {}                     # runs only with --load, after its own yes
+  provenance: {}
+  modelaudit:
+    binary: /home/bjieyong/aiverify2/strongarm/bin/modelaudit
+  trivy: {}

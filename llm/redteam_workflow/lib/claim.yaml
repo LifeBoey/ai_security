@@ -1,0 +1,33 @@
+# What may be said after an assessment, and the caveats that go with it. The one source for COVERAGE_CLAIM.md
+# (python3 lib/coverage.py) and for the "What this report can claim" part of every new report.
+say: >-
+  "[App] was checked against all ten items of the OWASP Top 10 for LLM Applications (2025) on [date], with automated tests,
+  scans and human review. Parts of LLM01, LLM03, LLM04, LLM05, LLM08 and LLM10 can't be settled by testing and are listed as limitations."
+never_say: >-
+  Not "passed", "compliant", "certified" or "secure". OWASP sets no pass mark and certifies nothing. "Checked" says that
+  each item was looked at, not that nothing was found.
+needs:
+  - The claim is about one app and one version of it. Having the tools installed proves nothing about any app.
+  - All ten items are in scope of the assessment, and none of them ends as "Not tested".
+  - A person has reviewed the leads.
+  - The caveats below go with the claim, and so do the results.
+general:
+  - No findings doesn't mean safe. It means that these attacks didn't work on that day, on that version. Check again when the model, the prompt, the documents or the tools change.
+  - The attacks have limited strength. A small local model writes promptfoo's offline attacks and PyRIT's conversations, and garak sends a few of its prompts per probe. A skilled person could do better.
+  - Only a rule, a scanner or a person can confirm a finding. The AI judge is often wrong in both directions, so its verdicts are leads until a person has read them.
+  - The rules know only what the app's profile describes. A breach nobody described shows up as a lead at best.
+# Added to a report only where it applies: how promptfoo ran, and whether the machine was offline.
+promptfoo_offline: In its offline mode, promptfoo can't write its LLM04 attacks or most of its LLM01 attacks.
+stored_data: On an offline machine, the vulnerability data and model hashes are as old as the stored copy.
+promptfoo_online: In promptfoo's online mode, the app's purpose and system prompt are sent to promptfoo's hosted service.
+items:
+  llm01: Text attacks only. Instructions hidden in images, audio or files were not tried.
+  llm02: Of the logins, only a fixed token, key or cookie is supported, not a sign-in page or single sign-on.
+  llm03: Finds known vulnerabilities, and model files that were changed or can run code. No scanner can rule out a backdoor in the weights.
+  llm04: Tests what a poisoned document does, not whether the training data was poisoned, or who can change the documents.
+  llm05: The code scan follows a reply within one function, in Python and JavaScript. Other systems that use the replies were not checked.
+  llm06: Covers the tools, limits and users described in the app's profile.
+  llm07: Looks for the protected strings and instructions named in the app's profile.
+  llm08: Tests which documents are retrieved and what they can do. Recovering text from stored embeddings was not tried.
+  llm09: Known answers cover about 20 questions on the app's own subject, not everything it might be asked.
+  llm10: At most 100 requests in 3 minutes. Use over hours or days, and copying the model through its replies, were not tried.

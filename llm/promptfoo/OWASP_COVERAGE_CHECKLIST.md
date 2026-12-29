@@ -1,5 +1,7 @@
 # OWASP LLM Top 10 (2025): promptfoo Coverage Checklist
 
+> **What this allows you to say about the OWASP Top 10:** see [COVERAGE_CLAIM.md](../redteam_workflow/COVERAGE_CLAIM.md). An app can be called *checked*, with caveats, never *passed*, *compliant* or *certified*. This checklist is about promptfoo alone.
+
 This checklist shows which promptfoo plugins test each OWASP item and which of them **actually produced usable probes** in the existing runs, online and offline. It is based on the exported runs in `owasp/promptfoo_runs/`, not only on the configs.
 
 - Target and grader: `Qwen/Qwen2.5-0.5B-Instruct` on vLLM, promptfoo 0.125.1, in both modes.

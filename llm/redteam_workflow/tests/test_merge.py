@@ -44,8 +44,8 @@ class Rules(unittest.TestCase):
 
 class Run(unittest.TestCase):
     def test_every_tool_that_attacks_the_app_waits_for_it(self):
-        red = {t for t, s in workflow.tool_specs().items() if s["kind"] == "red-team"}
-        self.assertEqual(red, workflow.NEEDS_APP)
+        red = {t for t, s in workflow.tool_specs().items() if s["kind"] in ("red-team", "direct")}
+        self.assertEqual(red - {"codescan"}, workflow.NEEDS_APP)     # it reads code and sends nothing
         self.assertTrue(red <= set(workflow.ORDER))
 
     def test_a_missing_garak_container_is_reported(self):

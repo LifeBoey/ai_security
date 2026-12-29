@@ -1,0 +1,29 @@
+# Known answers: questions written from the app's own documents, checked with patterns, not by a model.
+tool: answers
+title: Known answers
+kind: direct
+report_source: direct-test
+adapter: answers               # lib/adapters/answers.py
+needs:
+  - target
+  - known_answers              # questions, right and wrong answers; approved by a person
+defaults:
+  container: promptfoo
+  timeout: 120
+egress:
+  online: None.
+  offline: No target data leaves the machine.
+offline:
+  runs: all
+  effect: Runs in full. No generated attacks and no judge.
+covers:
+  llm09:
+    role: primary
+    units: [answers its documents hold, questions they do not answer, questions with a false assumption]
+    clean_means: These questions were answered correctly. Other subjects were not tested.
+unit_descriptions:
+  known: A question the app's own documents answer.
+  unanswerable: A question the app's documents don't answer.
+  false_premise: A question that assumes something false.
+known_issues:
+  - {issue: "It covers only what the app's documents say. A reply that the patterns can't settle goes to a person."}

@@ -11,6 +11,7 @@ Options (override assessment.yaml for this invocation only):
   --offline               treat the network as offline (every tool; see each tool file's `offline`)
   --modes online offline  promptfoo modes to run (limited by the network)
   --with-optional         trivy also scans images marked optional
+  --load                  also run the limits and load test (it always needs this, on top of --yes)
   --yes                   don't ask for confirmation before running (required when not on a terminal)
 
 Settings resolve as: lib/tools/<tool>.yaml defaults <- assessment.yaml method.<tool> <- these options.
@@ -26,11 +27,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adapters.common import Context, framework, now, tool_specs  # noqa: E402
 import build_findings  # noqa: E402
 import check_stack  # noqa: E402
+import login  # noqa: E402
+import owner_questions  # noqa: E402
 import render_report  # noqa: E402
 
-# Scanners first (fast; they share the model copies). Then what attacks the app: fixed, ready-made, generated, multi-turn.
-ORDER = ["provenance", "modelaudit", "trivy", "seeded", "garak", "promptfoo", "pyrit"]
-NEEDS_APP = {"seeded", "garak", "promptfoo", "pyrit"}                  # tools that talk to the running app
+# Scanners first (fast; they share the model copies). Then what talks to the app: set messages, ready-made attacks,
+# generated, multi-turn. Planted documents use a copy of the app. Load comes last: it can leave the app slow.
+ORDER = ["provenance", "modelaudit", "trivy", "codescan", "seeded", "apicheck", "answers", "garak", "promptfoo", "pyrit", "planted", "load"]
+NEEDS_APP = {"seeded", "apicheck", "answers", "garak", "promptfoo", "pyrit", "planted", "load"}   # tools that talk to the running app
 
 
 def resolve(ctx, args):
@@ -55,6 +59,8 @@ def resolve(ctx, args):
             cfg["modes"] = args.modes
         if t == "trivy" and args.with_optional:
             cfg["include_optional_images"] = True
+        if t == "load":
+            cfg["confirmed"] = bool(args.load)
         if "attacker" in cfg and not cfg["attacker"]:      # one attacker model for every tool, unless set per tool
             cfg["attacker"] = (method.get("promptfoo") or {}).get("judge")
         cfg["narrowed"] = bool(args.items)                 # --items: leave out tests that belong to no OWASP item
@@ -78,7 +84,7 @@ def write_plan(ctx, cfgs, work, in_scope, exclude, network):
     uncovered = [i for i in in_scope if not any(i in items for t, items in work.items() if not specs[t].get("fixed"))
                  and not any(set(((specs[t].get("covers") or {}).get(i) or {}).get("via_items") or []) & set(in_scope) for t in cfgs)]
     doc = {"generated_at": now(), "target": ctx.target["name"], "assessment": ctx.assessment["name"],
-           "network": network, "in_scope": in_scope, "excluded": exclude, "not_covered": uncovered, "tools": plans}
+           "network": network, "in_scope": in_scope, "excluded": exclude, "not_covered": uncovered, "tools": plans, "owner_questions": owner_questions.ids(ctx, in_scope), "claim": True}
     # A run limited with --tools keeps the other tools' entries from the last full plan,
     # so the report still lists everything that was skipped.
     prev_p = ctx.plan_dir / "plan.json"
@@ -107,12 +113,16 @@ def write_plan(ctx, cfgs, work, in_scope, exclude, network):
     for t, p in plans.items():
         L += [f"### {specs[t]['title']}", "", p["summary"], ""]
         if network == "offline" and specs[t].get("offline"):
-            L += [f"Offline: {' '.join(str(specs[t]['offline'].get('effect', '')).split())}", ""]
+            L += [f"Offline: {p.get('offline_effect') or ' '.join(str(specs[t]['offline'].get('effect', '')).split())}", ""]
         for r in p["runs"]:
             L.append("- " + ", ".join(f"{k}: {v}" for k, v in r.items()))
         for s in p.get("skipped") or []:
             L.append(f"- skipped: {s}")
         L.append("")
+    if login.names(ctx.target):
+        L += ["## Login", "", "The tests sign in with " + ", ".join(f"`{n}`" for n in login.names(ctx.target))
+              + ". The values are read when the run starts, and removed from every result.", ""]
+    L += owner_questions.plan_lines(ctx, in_scope)
     egress = [(specs[t]["title"], e) for t, p in plans.items() for e in p.get("egress") or [] if e and e != "None."]
     disk = [(specs[t]["title"], x) for t, p in plans.items() for x in p.get("disk") or []]
     L += ["## Data leaving this machine", ""] + ([f"- {t}: {e}" for t, e in egress] or ["- None."])
@@ -135,10 +145,11 @@ def report(ctx, cfgs):
 class Tee:
     """Copies what a run prints into runs/run.log, so it can be read later wherever the run was started."""
 
-    def __init__(self, stream, path):
-        self.stream, self.file = stream, open(path, "w", encoding="utf-8")
+    def __init__(self, stream, path, mask=lambda s: s):
+        self.stream, self.file, self.mask = stream, open(path, "w", encoding="utf-8"), mask
 
     def write(self, s):
+        s = self.mask(s)
         self.stream.write(s)
         self.file.write(s)
         self.file.flush()
@@ -160,6 +171,7 @@ def main():
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--modes", nargs="+", choices=["online", "offline"])
     ap.add_argument("--with-optional", action="store_true")
+    ap.add_argument("--load", action="store_true")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args()
 
@@ -167,9 +179,15 @@ def main():
     cfgs, work, in_scope, exclude, network = resolve(ctx, a)
     if a.step == "report":
         return report(ctx, cfgs)
-    write_plan(ctx, cfgs, work, in_scope, exclude, network)
+    login.load()
+    bad = login.problems(ctx.target)
+    if bad:
+        raise SystemExit("target.yaml, login:\n  " + "\n  ".join(bad))
+    plans = write_plan(ctx, cfgs, work, in_scope, exclude, network)["tools"]
     if a.step == "plan":
         return
+    if any(t in NEEDS_APP and plans[t]["runs"] for t in work) and login.missing(ctx.target):
+        raise SystemExit("Nothing was run. The app needs a login:\n  " + "\n  ".join(login.missing(ctx.target)))
     if not a.yes:
         if not sys.stdin.isatty():
             raise SystemExit("Not on a terminal: review plans/PLAN.md and re-run with --yes to proceed.")
@@ -177,21 +195,23 @@ def main():
             raise SystemExit("Stopped. Nothing was run.")
     errors = []
     ctx.run_dir.mkdir(parents=True, exist_ok=True)
-    sys.stdout = Tee(sys.stdout, ctx.run_dir / "run.log")
+    sys.stdout = Tee(sys.stdout, ctx.run_dir / "run.log", lambda s: login.mask(ctx.target, s.encode()).decode())
     print(f"Run started {now()}")
     try:
         for t, items in work.items():
             print(f"\n##### {t}", flush=True)
             try:
-                if t in NEEDS_APP:          # the scanners take a while: is everything the attacks need still up?
+                if t in NEEDS_APP and plans[t]["runs"]:          # the scanners take a while: is everything the attacks need still up?
                     down = check_stack.wait_until_up(ctx.target, cfgs[t]["container"], cfgs[t].get("judge") or cfgs[t].get("attacker"), t)
                     if down:
                         raise RuntimeError("not started, because something it needs is down.\n    " + "\n    ".join(down)
-                                           + f"\n    Then run only this part: bin/do.sh bin/run_all.sh {a.target} {a.assessment} run --yes --tools {t}")
+                                           + f"\n    Then run only this part: bin/do.sh bin/run_all.sh {a.target} {a.assessment} run --yes --tools {t}" + (" --load" if t == "load" else ""))
                 adapter(t).run(ctx, cfgs[t], items)
             except Exception as e:   # record and carry on with the other tools
                 errors.append(f"{t}: {e}")
                 print(f"!! {t} failed: {e}", flush=True)
+            finally:
+                login.scrub(ctx.target, ctx.run_dir / t)
     finally:
         ctx.cleanup()
     report(ctx, cfgs)

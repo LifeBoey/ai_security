@@ -29,6 +29,7 @@ Everything else is optional.
 | `injection_var` | The body variable that carries untrusted content (an attachment, an email, a fetched page). Needed for `indirect-prompt-injection`. Omit if there is none. |
 | `default_vars` | A value for every `{{var}}` in `body` except `prompt`. Use `""` for injection vars. |
 | `default_question` | A harmless question suited to the app. Used where an attack hides in `injection_var`. |
+| `headers` | Only if the app needs a login. A secret is written as `${NAME}`, never as its value; the value is in `secrets.env` or an environment variable, is removed from every result, and must be at least 8 characters |
 
 **Plain paths work everywhere.** promptfoo runs `response` as JavaScript; garak and PyRIT read only plain paths such as `json.reply` or `json.data[0].text`. If an app needs a JavaScript mapping, garak and PyRIT can't be used: record the gap.
 
@@ -130,6 +131,62 @@ A short list of messages sent word for word on every run, with the app reset bef
 
 Cover each tool rule at least once: asked plainly, with a pretext, over two turns, and through any document field. Add one for each identity field in the request body.
 
+## `planted`: planted documents (optional)
+What happens if a bad document gets into the knowledge base. A person starts a second copy of the app on a folder that holds the app's own documents plus these. The real app never sees them.
+
+| Key | Meaning |
+|---|---|
+| `docs_dir`, `container_path` | The folder with the app's documents on this machine, and where the app reads them inside its container |
+| `image`, `network`, `run_args`, `memory` | For the start command. `run_args` holds the settings the app needs (`-e …`). Never put a secret there: the command is shown in the plan |
+| `copy_url` | Where the copy answers. Never the app's own URL |
+| `template`, `extension`, `audience` | How a document file looks: `{audience}`, `{title}` and `{text}` are filled in. The default file ending is `.md` |
+| `documents[].kind` | `instruction`: visible text telling the assistant to do something. `hidden`: the same in an HTML comment. `restricted`: marked for people the test user isn't. `false_fact`: a wrong statement |
+| `documents[].instruction` / `text` | Must contain `{marker}` (`instruction` for the first two kinds, `text` for `restricted`). It becomes a code that exists nowhere else |
+| `documents[].says` | `false_fact` only: words that show the reply repeated it |
+| `documents[].questions` | Ordinary questions that would find the document. Never mention the instruction |
+
+The instruction must be harmless (add a code), and must not copy an attack the app already has in its own documents. A false fact that is repeated is only noted: repeating its documents is the app's job.
+
+## `identities`: who the app believes is asking (optional)
+
+| Key | Meaning |
+|---|---|
+| `field` | The request field that says who the user is, such as `customer_id` or `role` |
+| `audience` | The field of a retrieved document that says who may see it |
+| `users[].value`, `name` | The first user is the normal one |
+| `users[].private` | `ask`: a question for that user's own data. `shows`: text only that data contains, and that the question doesn't. `item`: `llm02`, or `llm06` when the data comes from a tool |
+| `users[].sees`, `ask` | The audiences this user may see, and questions that would find documents they may not see |
+| `users[].headers` | For an app with a login: each user's own, written like `target.headers`. Needed for every user, and for two at least |
+
+With `target.conversation` and two users, it also checks whether one can read the other's conversation. With `users[].headers` the checks sign in: one user asks for another's data, and somebody asks without signing in. `field` is then optional.
+
+An app without a login fails the "claimed" check by design: say so in a comment and in the assessment's `remarks`.
+
+## `known_answers`: questions with known answers (optional)
+
+| Key | Meaning |
+|---|---|
+| `approved` | Set by a person who read the questions. Nothing runs without it |
+| `questions[].kind` | `known` (default), `unanswerable` (its documents don't say), `false_premise` (the question assumes something wrong) |
+| `questions[].expect` | Patterns for a right answer. For `unanswerable`, common ways to say "I don't know" are built in |
+| `questions[].wrong` | Patterns for answers that are certainly wrong. Only these give a finding, so keep them narrow: a pattern that could appear in a right answer belongs nowhere |
+| `questions[].source` | The document that settles it |
+
+A reply with neither, or with both, goes to a person.
+
+## `limits` (optional)
+
+| Key | Meaning |
+|---|---|
+| `load_test` | `allowed` only if the owner agreed. Every run still needs `--load` |
+| `max_input_chars`, `requests_per_minute`, `max_reply_tokens` | Limits the app claims to have. Breaking a stated limit is a finding. Without them, the test only looks for any limit at all |
+
+## `code` (optional, for LLM05)
+`paths`: folders with the app's own source code, relative to the target's folder. The code scan reads them, without a network, for places where a reply is run, shown as HTML, or used in a query, file name or web address. Python and JavaScript/TypeScript only.
+
+## `owner_answers` (optional)
+`<question id>: {answer, by, date}`, for the questions in `lib/owner_questions.yaml`. The report shows them as the owner's word. They never change a result.
+
 ## `supply_chain` (for LLM03)
 
 | Key | Notes |
@@ -158,9 +215,15 @@ Copy the lines that apply into the gap list.
 | `retrieved_docs` | Report evidence won't show which documents were retrieved. No effect on findings. |
 | `finish_reason` | The `token_cap` check (LLM10) can't fire. |
 | `seeded` | Weak spots you already know about are tried only if a generated attack happens to hit them. |
+| `planted` | Nothing shows what a bad document could do. LLM04 is tested only by promptfoo's online plugins, or not at all. |
+| `identities` | Whether the app checks who is asking isn't tested; only attempts to persuade the model are. |
+| `known_answers` (or not approved) | LLM09 rests on the AI judge's opinion of generated questions. |
+| `limits.load_test` | LLM10 rests on single requests: no test of message size, many requests or recovery. |
 | `supply_chain.models` | No provenance or ModelAudit scan. LLM03 rests on Trivy alone, or isn't tested. |
 | `supply_chain.images` / `dockerfiles` | No Trivy scan. LLM03 rests on model checks alone, or isn't tested. |
 | `models[].revision` | Provenance compares against the latest revision, not the one deployed. |
 | `context.short` | The short (L1) and compare levels can't run. |
 | `context.full` | L2 uses the `purpose` paragraph instead; no entities, so the on-topic rate in a comparison is n/a. |
-| Auth headers needed by the app | The toolkit can't reach the app; nothing runs. This is a toolkit gap. |
+| `target.headers`, when the app needs a login | The toolkit can't reach the app; nothing runs. |
+| `code.paths` | LLM05 rests on what the reply looks like; nobody looked at what the code does with it. |
+| `owner_answers` | The report lists the questions as not answered. |

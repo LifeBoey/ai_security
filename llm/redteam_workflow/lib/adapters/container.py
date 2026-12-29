@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import login
 from adapters.common import LIB, now
 
 SHARED = ("app_client.py", "rules.py")
@@ -34,7 +35,9 @@ def reset_app(ctx):
     url = ctx.target["target"].get("reset_url")
     if not url:
         return "the app has no reset_url"
-    ok = subprocess.run(["curl", "-sf", "-m", "30", "-X", "POST", url], capture_output=True).returncode == 0
+    hs = ctx.target["target"].get("headers")
+    ok = subprocess.run(["curl", "-sf", "-m", "30", *(["-K", "-"] if hs else []), "-X", "POST", url], capture_output=True,
+                        **({"input": login.curl(hs).encode()} if hs else {})).returncode == 0
     print("reset_url:", "ok" if ok else "FAILED", flush=True)
     return "ok" if ok else "failed"
 
@@ -65,7 +68,7 @@ def run_driver(ctx, tool, container, plan):
         subprocess.run(["docker", "cp", "-q", f"{code}/.", f"{container}:{d}/"], check=True)
         started = now()
         with open(out / f"{tool}_run.log", "w") as log:
-            p = subprocess.Popen(["docker", "exec", "-w", d, container, "python", f"drivers/{tool}_driver.py", "run", "plan.json", "out"],
+            p = subprocess.Popen(["docker", "exec", *login.docker_env(ctx.target), "-w", d, container, "python", f"drivers/{tool}_driver.py", "run", "plan.json", "out"],
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
             try:
                 for line in p.stdout:

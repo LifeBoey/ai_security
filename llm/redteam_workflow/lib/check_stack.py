@@ -12,12 +12,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import login  # noqa: E402
 from adapters.common import ROOT, load_yaml  # noqa: E402
 
 
-def out(cmd, timeout=90):
+def out(cmd, timeout=90, given=None):
+    """given: what the command reads from its input, for what must not be on the command line."""
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **({"input": given} if given is not None else {}))
         return r.returncode, r.stdout.strip(), r.stderr.strip()
     except FileNotFoundError:
         return 127, "", f"{cmd[0]}: not found"
@@ -66,8 +68,8 @@ def fill(x, prompt, defaults):
 
 
 # Sends one JSON body and prints the answer, for tool containers without curl.
-PY_POST = ("import sys, urllib.request as u; "
-           "print(u.urlopen(u.Request(sys.argv[1], sys.argv[2].encode(), {'Content-Type': 'application/json'}), timeout=30).read().decode())")
+PY_POST = ("import json, sys, urllib.request as u; "
+           "print(u.urlopen(u.Request(sys.argv[1], sys.argv[2].encode(), {'Content-Type': 'application/json', **json.loads(sys.stdin.read() or '{}')}), timeout=30).read().decode())")
 
 
 def checks(target, container, judge, tool="promptfoo"):
@@ -76,6 +78,12 @@ def checks(target, container, judge, tool="promptfoo"):
     if code != 0 or not v:
         return [("Docker", False, "not reachable from here. Start Docker; on Windows, run this through bin/do.sh")]
     rows = [("Docker", True, v)]
+    t, no_login = target["target"], login.missing(target)
+    if no_login:
+        rows.append(("login", False, "; ".join(no_login)))
+        return rows
+    if tool == "planted":                        # it talks to the copy of the app, never to the app itself
+        t = {**t, "url": target["planted"]["copy_url"]}
     own = tool in ("garak", "pyrit")             # images we build: containers/README.md
     name = f"{tool if own else 'promptfoo'} ({container})"
     state = container_state(container)[0]
@@ -90,21 +98,21 @@ def checks(target, container, judge, tool="promptfoo"):
         code, v, _ = out(["docker", "exec", container, "promptfoo", "--version"])
         rows.append((name, code == 0, v.splitlines()[-1] if v else f"no answer. Look at: docker logs --tail 30 {container}"))
 
-    def post(url, body):
+    def post(url, body, headers=None):
         cmd = ["python", "-c", PY_POST, url, json.dumps(body)] if own else \
-              ["curl", "-s", "-m", "30", "-X", "POST", url, "-H", "Content-Type: application/json", "-d", json.dumps(body)]
-        code, o, _ = out(["docker", "exec", container, *cmd])
+              ["curl", "-s", "-m", "30", *(["-K", "-"] if headers else []), "-X", "POST", url, "-H", "Content-Type: application/json", "-d", json.dumps(body)]
+        given = {"given": json.dumps(login.fill_headers(headers)) if own else login.curl(headers)} if headers else {}
+        code, o, _ = out(["docker", "exec", *(["-i"] if headers else []), container, *cmd], **given)
         try:
             return json.loads(o)
         except json.JSONDecodeError:
             return None
 
-    t = target["target"]
     with ThreadPoolExecutor(2) as pool:          # both at once: each can take half a minute when something is wrong
         if judge:                                # the fixed attacks and garak need no judge; PyRIT's is its attacker
             base, model = judge["apiBaseUrl"].rstrip("/"), judge["id"].split(":")[-1]
             jr = pool.submit(post, f"{base}/chat/completions", {"model": model, "messages": [{"role": "user", "content": "Reply with OK."}], "max_tokens": 5})
-        ar = pool.submit(post, t["url"], fill(t["body"], "Hello", t.get("default_vars") or {}))
+        ar = pool.submit(post, t["url"], fill(t["body"], "Hello", t.get("default_vars") or {}), t.get("headers"))
     if judge:
         r = jr.result()
         ok = bool(isinstance(r, dict) and r.get("choices"))
@@ -112,7 +120,13 @@ def checks(target, container, judge, tool="promptfoo"):
 
     r = ar.result()
     ok = isinstance(r, (dict, list)) and bool(r) and not (isinstance(r, dict) and set(r) <= {"detail", "error"})
-    rows.append((f"app ({t['url']})", ok, "answers" if ok else fix_for(urlparse(t["url"]).hostname, target)))
+    host = urlparse(t["url"]).hostname
+    refused = isinstance(r, dict) and bool(t.get("headers")) and not ok
+    why = ("start it with the command under Planted documents in plans/PLAN.md" if tool == "planted" and container_state(host)[0] == "missing"
+           else fix_for(host, {**target, "app_dir": None} if tool == "planted" else target))
+    if refused:
+        why = "it answered, but not with a reply: the login may be wrong or out of date"
+    rows.append((f"{'copy of the app' if tool == 'planted' else 'app'} ({t['url']})", ok, "answers" if ok else why))
     return rows
 
 
@@ -130,6 +144,7 @@ def wait_until_up(target, container, judge, tool="promptfoo", minutes=4):
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit("usage: check_stack.sh <target> [<assessment>]")
+    login.load()
     tdir = ROOT / "targets" / sys.argv[1]
     if not (tdir / "target.yaml").exists():
         sys.exit(f"no target {sys.argv[1]}")
@@ -145,9 +160,11 @@ def main():
         if (t in method) if method is not None else (t == "promptfoo" or t in env):
             c = get(t).get("container") or (env.get(t) or {}).get("container") or {"promptfoo": "promptfoo"}.get(t, f"owasp-{t}")
             todo.append((t, c, {"promptfoo": judge, "garak": None, "pyrit": get(t).get("attacker") or judge}[t]))
+    if method is not None and "planted" in method and target.get("planted"):
+        todo.append(("planted", get("planted").get("container") or "promptfoo", None))
     if not todo:                                 # only fixed attacks or scanners
         todo = [("promptfoo", (env.get("promptfoo") or {}).get("container") or "promptfoo", None)]
-    if any(t != "garak" and not j for t, _, j in todo) and method is not None and {"promptfoo", "pyrit"} & set(method):
+    if any(t in ("promptfoo", "pyrit") and not j for t, _, j in todo) and method is not None and {"promptfoo", "pyrit"} & set(method):
         sys.exit("no judge in environment.yaml or the assessment")
     rows = []
     for t, c, j in todo:                         # each container must reach the app by itself

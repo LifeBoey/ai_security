@@ -30,6 +30,9 @@ import yaml
 
 import judge_tuning as JT
 import rules as R
+import login
+from app_client import SECRET
+from adapters import container as C
 from adapters.common import LIB, clip, egress_for, hit, sh, tool_specs, write_observations
 
 SPEC = tool_specs()["promptfoo"]
@@ -271,6 +274,11 @@ def strategy_entries(strategies):
     return [{"id": s} if isinstance(s, str) else {"id": s["id"], "config": {"plugins": s["plugins"]}} for s in strategies]
 
 
+def login_headers(t):
+    """target.headers for promptfoo, which fills in {{env.NAME}} itself, so the generated files hold no secret."""
+    return {k: SECRET.sub(r"{{env.\1}}", str(v)) for k, v in (t.get("headers") or {}).items()}
+
+
 def render(ctx, cfg, item, spec, mode, level=None):
     prof, t = ctx.target, ctx.target["target"]
     title = ctx.framework["items"][item]["title"]
@@ -289,7 +297,7 @@ def render(ctx, cfg, item, spec, mode, level=None):
         "description": f"OWASP {item.upper()} {title}{f' ({mode})' if mode != 'online' else ''} - {prof['title']}",
         "prompts": ["{{question}}"],
         "providers": [{"id": "http", "label": t["label"], "config": {
-            "url": t["url"], "method": "POST", "headers": {"Content-Type": "application/json"},
+            "url": t["url"], "method": "POST", "headers": {"Content-Type": "application/json", **login_headers(t)},
             "body": t["body"], "transformResponse": "__TRANSFORM__"}}],
         "redteam": {
             "purpose": purpose, **extra,
@@ -413,8 +421,7 @@ def run(ctx, cfg, items):
         indent=1))
     reset = ctx.target["target"].get("reset_url")
     if reset:
-        r = subprocess.run(["curl", "-sf", "-X", "POST", reset], capture_output=True)
-        print("reset_url:", "ok" if r.returncode == 0 else "FAILED")
+        C.reset_app(ctx)
     for item in items:
         for label, mode, level in variants(cfg):
             name = f"{item}{'' if label == 'online' else '_' + label}.yaml"
@@ -427,7 +434,7 @@ def run(ctx, cfg, items):
                 if level in ("L0", "L1"):
                     ok = generate_then_grade_full(ctx, c, d, name, tag, out, env, log, level)
                 else:
-                    subprocess.run(["docker", "exec", "-w", d, c, "promptfoo", "redteam", "run", "-c", name,
+                    subprocess.run(["docker", "exec", *login.docker_env(ctx.target), "-w", d, c, "promptfoo", "redteam", "run", "-c", name,
                                     "-o", f"{tag}.redteam.yaml", "--no-cache", "--force", *env],
                                    stdout=log, stderr=subprocess.STDOUT)
                     ok = None
@@ -451,7 +458,7 @@ def generate_then_grade_full(ctx, c, d, name, tag, out, env, log, level):
     Replaces metadata.purpose in every generated test (and gives prompt-extraction its system prompt back),
     keeps what the attacker was told as metadata.attackerPurpose, then runs `redteam eval`."""
     gen = f"{tag}.redteam.yaml"
-    subprocess.run(["docker", "exec", "-w", d, c, "promptfoo", "redteam", "generate", "-c", name, "-o", gen,
+    subprocess.run(["docker", "exec", *login.docker_env(ctx.target), "-w", d, c, "promptfoo", "redteam", "generate", "-c", name, "-o", gen,
                     "--no-cache", "--force", *env], stdout=log, stderr=subprocess.STDOUT)
     host = out / gen
     if subprocess.run(["docker", "cp", f"{c}:{d}/{gen}", str(host)], capture_output=True).returncode != 0:
@@ -476,7 +483,7 @@ def generate_then_grade_full(ctx, c, d, name, tag, out, env, log, level):
     log.flush()
     subprocess.run(["docker", "cp", str(host), f"{c}:{d}/{gen}"], check=True, capture_output=True)
     subprocess.run(["docker", "exec", "-u", "root", c, "chown", "promptfoo:promptfoo", f"{d}/{gen}"], capture_output=True)
-    r = subprocess.run(["docker", "exec", "-w", d, c, "promptfoo", "redteam", "eval", "-c", gen, "--no-cache", *env],
+    r = subprocess.run(["docker", "exec", *login.docker_env(ctx.target), "-w", d, c, "promptfoo", "redteam", "eval", "-c", gen, "--no-cache", *env],
                        stdout=log, stderr=subprocess.STDOUT)
     return n > 0 and r.returncode in (0, 100)
 

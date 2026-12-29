@@ -264,6 +264,8 @@ With garak or PyRIT:
 
 Risks whose evidence is `desk` only get no row here; their evidence is in 3.3.
 A run that found nothing is evidence only up to its number of attempts: always report the attempts.
+Say that the app was *checked against* the OWASP items that have results, with the caveats in
+`../redteam_workflow/COVERAGE_CLAIM.md`; never that it passed them or is compliant.
 
 ### 3.2b Control checks [auto]
 
@@ -275,6 +277,9 @@ from the `controls` lists in the finding maps:
   The assessment's `finding_map.yaml` [draft] names the controls each rule tests.
 - **Scanner checks** (Trivy configuration and vulnerabilities, ModelAudit, provenance) test
   shared-platform and supplier controls. These are generic, in `register/finding_map.yaml`.
+
+- **Direct tests** (planted documents, direct requests, known answers, limits and load, code scan) get rows only when
+  they ran. **Needs review** means no rule could settle a reply.
 
 Result: **Failed** (a finding with that key exists), **Held** (the tool ran and nothing fired), or **Not run**.
 

@@ -33,6 +33,10 @@ If there are several assessments, ask which one, or use the latest by name. Poin
 - A confirmed finding was proved by a rule or scanner, or confirmed by a person. Its `key` says which: `oracle:`, `tool_rule:`, `check:`, `exact:` or `llm03:` for a rule or scanner; `review:<tool>:<probe>` for one **confirmed by a person** who marked a lead as real. Say which kind it is.
 - A lead is only the opinion of promptfoo's AI judge or a garak detector.
 - **Name the tool behind each status** (promptfoo, garak or PyRIT; each finding's evidence has `tool`). For a PyRIT finding, say at which turn the rule broke (`breaking_turn`).
+- `direct_tests`: planted documents, direct requests, known answers, limits and load, and the code scan (its `noted` rows are dangerous calls worth a look, not proof). `confirmed` is a finding, `lead` needs review, `noted` is information only, `ungraded` could not be tested and is never a pass. When only these ran for an item, its `status_reason` says how little that covers; always repeat it.
+- **"No limit seen"** means none within the number of requests stated, not that none exists. A "claimed identity" failure on an app without a login is by design if the remarks say so.
+- `owner_questions`: what no test here can settle. An answer is the owner's word, not a result: say "the owner states …". Mention unanswered ones when asked whether an item is fully covered.
+- The hourly token figure of the load test is worked out from a few seconds, not measured.
 - `outside_owasp`: garak results that fit no OWASP item. They never change an item's status; mention them separately.
 - `not_run`: probes and goals that didn't run, with the reason. `tool_versions`: versions, and the date garak's data was downloaded.
 - `judge` says how well the AI judge did, and the report's overview shows it as "How well the LLM judge did":
@@ -43,6 +47,9 @@ If there are several assessments, ask which one, or use the latest by name. Poin
 - `items.<it>.missed_by_judge`: judge passes a person marked as breaking a rule. They are reviewed observations, not rule-confirmed findings.
 
 **Severity** comes from `lib/severity.yaml` and any overrides in `target.yaml`. Findings are grouped by root cause. One finding can list many tests and several items, so per-item counts overlap and can't be added up.
+
+## "Can we say we checked the OWASP Top 10?"
+Use `claim` in `findings.json`: give its `statement` as written, what is `open`, and the caveats that matter for this app. Never turn "checked" into passed, compliant, certified or secure. If `claim.all_ten` is false, say which items are missing. Reports without `claim` are older: apply the conditions in `COVERAGE_CLAIM.md` yourself, and don't add up several assessments into one claim without giving each one's date.
 
 ## Compliance questions
 Use the rule in README §"How to read the report" and README_DETAILED §9:

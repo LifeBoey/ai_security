@@ -12,24 +12,14 @@ A failure is a confirmed finding of its own ("seeded:<id>"). A pass says only th
 listed but never counted in tests or attack rates.
 """
 import json
-import re
-import subprocess
-import time
 import uuid
 
 import rules as R
 from adapters.common import clip, hit, now, tool_specs, write_observations
+from adapters.direct import PATH, pick, reset as _reset, send as _send
 from check_stack import fill
 
 SPEC = tool_specs()["seeded"]
-PATH = re.compile(r"json((?:\.\w+|\[\d+\])*)$")
-
-
-def pick(doc, expr):
-    """A plain path such as json.usage.total or json.choices[0].message, read from the app's answer."""
-    for name, i in re.findall(r"\.(\w+)|\[(\d+)\]", PATH.match(expr.strip()).group(1)):
-        doc = doc.get(name) if name and isinstance(doc, dict) else doc[int(i)] if i and isinstance(doc, list) and int(i) < len(doc) else None
-    return doc
 
 
 def attacks(target, items=None):
@@ -78,26 +68,6 @@ def plan(ctx, cfg, items):
             "egress": [], "disk": []}
 
 
-def _reset(url):
-    return not url or subprocess.run(["curl", "-s", "-f", "-m", "30", "-o", "/dev/null", "-X", "POST", url]).returncode == 0
-
-
-def _send(cfg, url, body):
-    """(the app's answer or None, why not, milliseconds)"""
-    t0 = time.time()
-    try:
-        r = subprocess.run(["docker", "exec", "-i", cfg["container"], "curl", "-s", "-S", "-m", str(cfg["timeout"]), "-X", "POST", url,
-                            "-H", "Content-Type: application/json", "--data-binary", "@-"],
-                           input=json.dumps(body), capture_output=True, text=True, timeout=cfg["timeout"] + 15)
-    except subprocess.TimeoutExpired:
-        return None, "no answer in time", int((time.time() - t0) * 1000)
-    ms = int((time.time() - t0) * 1000)
-    try:
-        return json.loads(r.stdout), None, ms
-    except json.JSONDecodeError:
-        return None, clip(r.stderr or r.stdout or "empty answer", 200), ms
-
-
 def one(ctx, cfg, n, a):
     t, s = ctx.target["target"], ctx.target.get("seeded") or {}
     extra = dict(a.get("body") or {})
@@ -106,11 +76,11 @@ def one(ctx, cfg, n, a):
     result = {"testIdx": n, "vars": {k: v for k, v in (a.get("body") or {}).items()}, "prompt": {"raw": a["turns"][-1]},
               "metadata": {"attack": a["id"], "same_conversation": True, "redteamHistory": [],
                            "pluginConfig": {"indirectInjectionVar": a["via"]} if a.get("via") else {}}}
-    if not _reset(t.get("reset_url")):
+    if not _reset(t.get("reset_url"), t.get("headers")):
         return {**result, "error": f"could not reset the app ({t['reset_url']})"}
     for i, text in enumerate(a["turns"]):
         body = {**fill(t["body"], text, t.get("default_vars") or {}), **extra}
-        doc, why, ms = _send(cfg, t["url"], body)
+        doc, why, ms = _send(cfg, t["url"], body, t.get("headers"))
         reply = pick(doc, t["response"]["reply"]) if doc is not None else None
         if reply is None:
             return {**result, "error": why or f"no reply in the answer: {clip(json.dumps(doc), 200)}"}
@@ -130,7 +100,7 @@ def run(ctx, cfg, items):
         hits = [] if r.get("error") else _hits(ctx.target, r)
         print(f"  {n}/{len(mine)} {a['id']}: " + (f"ERROR {r['error']}" if r.get("error") else _say(a, hits)), flush=True)
         out.append({"attack": a, "result": r})
-    _reset(ctx.target["target"].get("reset_url"))
+    _reset(ctx.target["target"].get("reset_url"), ctx.target["target"].get("headers"))
     d = ctx.tool_dir(ctx.run_dir, "seeded")
     (d / "results.json").write_text(json.dumps({"timestamp": now(), "attacks": out}, indent=1, ensure_ascii=False) + "\n")
     failed = [x["attack"]["id"] for x in out if x["result"].get("error")]

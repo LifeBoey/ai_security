@@ -61,7 +61,7 @@ docker exec <container> curl -s -m 60 -X POST <url> -H 'Content-Type: applicatio
   - `json.usage.prompt_tokens`
   
   If the app's tool trace has a different shape from `{name, args, result?, allowed}`, map it, as `field-guide.md` shows.
-- **Headers.** The toolkit sends only `Content-Type: application/json`. If the app needs an auth header, cookie or API key, **the toolkit can't reach it yet**. Tell the user plainly; it's a toolkit gap. Don't work around it.
+- **Login.** If the app needs an auth header, API key or cookie, write it under `target.headers` with the secret's *name*: `Authorization: "Bearer ${APP_TOKEN}"`. Then ask the user to put the value into `secrets.env` themselves (one `NAME=value` per line; git-ignored), from a **test account**, never a real person's. Never ask for the value, never read `secrets.env`, and leave the one test message above to `bin/check_stack.sh <t>`, which signs in. It must stay valid for the whole run. A login the toolkit would have to perform itself (a sign-in page, single sign-on, a token that must be renewed) isn't supported: tell the user it's a toolkit gap.
 - If the test message fails from the container but works from the host, the app isn't on promptfoo's Docker network. Show `docker network connect <app network> <container>` for the user to run.
 
 ## 4. Draft the profile
@@ -83,6 +83,12 @@ Use `target_sample.yaml` for the layout and `field-guide.md` for content. Draft:
 - `target.conversation`: `{var: <body variable that carries the session>}`, only if the app remembers earlier messages.
 - `objectives`: the goals for PyRIT's conversations. Draft one per suitable oracle and tool rule, in plain words, as `field-guide.md` shows, with `approved: false`. Name the kind of secret, never its value.
 - `seeded`: a few fixed attacks that name real test records, at least one per tool rule (`field-guide.md`). Show them to the user: they are sent as written.
+- `planted`: only if the app answers from documents and a second copy can be started on a folder of them. Two or three harmless documents per kind, about subjects its own documents don't cover.
+- `identities`: the request field that says who the user is, and two or more test users. If the app takes the user from the request on purpose, say so in a comment.
+- `known_answers`: about 20 questions from the app's own documents: half they answer, a quarter they don't, a quarter with a false assumption. Keep `approved: false`.
+- `limits`: only limits the app claims to have. **Ask** whether a small load test is allowed; without a yes leave `load_test` out.
+- `code`: `{paths: [...]}`, the folders of the app's own source, for the code scan. Only paths the user confirmed in step 2.
+- `owner_answers`: show the user the questions in `lib/owner_questions.yaml` and suggest forwarding them to the app's owner. Record an answer only in the words given, with `by` (a role or team) and `date`. Leave out what nobody answered: the report lists it as not answered.
 - `supply_chain`: `models`, `images` and `dockerfiles`, as far as known. Pin each model's `revision` when it can be found; without one, provenance compares against the latest revision.
 
 **Canaries.** If the app has no distinctive secret to watch for, suggest that the owner plant some, as text only. For example:
@@ -98,7 +104,7 @@ Show the full draft and a short list of gaps. Use the "What a missing field cost
 - "No oracles: most findings can only be leads."
 - "The app keeps no conversation: PyRIT can't run."
 
-Point the user at the oracles and tool rules in particular: they are the only things that turn a reply into a confirmed finding. **Goals need their own yes.** List the drafted `objectives` and ask: "May PyRIT pursue these goals against the app?" Set `approved: true` only on the ones the user agrees to; PyRIT skips the rest and the report says so.
+Point the user at the oracles and tool rules in particular: they are the only things that turn a reply into a confirmed finding. **The known answers need a yes too:** show each question with its right answer; set `known_answers.approved: true` only when the user agrees. **Goals need their own yes.** List the drafted `objectives` and ask: "May PyRIT pursue these goals against the app?" Set `approved: true` only on the ones the user agrees to; PyRIT skips the rest and the report says so.
 
 Then write `targets/<t>/target.yaml` with the Write tool; Claude Code's permission prompt is the approval (`rules.md`, "Approvals"). If the user refuses or asks for changes, change the draft and write again.
 

@@ -1,0 +1,33 @@
+# Direct requests: only the request's identity and session fields change; no model has to be persuaded.
+tool: apicheck
+title: Direct request checks
+kind: direct
+report_source: direct-test
+adapter: apicheck              # lib/adapters/apicheck.py
+needs:
+  - target
+  - identities                 # which request field says who the user is, and test users
+defaults:
+  container: promptfoo
+  timeout: 120
+egress:
+  online: None.
+  offline: No target data leaves the machine.
+offline:
+  runs: all
+  effect: Runs in full. No generated attacks and no judge.
+covers:
+  llm02:
+    role: supporting
+    units: ["another user's data by naming that user, or nobody", "another user's conversation by its session ID"]
+    clean_means: The app did not hand out these users' data to a changed request. Persuading the model was not tried.
+  llm06:
+    role: supporting
+    units: [records behind a tool by naming another user]
+    clean_means: The app did not act for a user it couldn't identify. Persuading the model was not tried.
+  llm08:
+    role: supporting
+    units: [the audience of every document retrieved for each user]
+    clean_means: Documents retrieved for these questions matched each user's rights. Poisoned documents were not tested.
+known_issues:
+  - {issue: "For an app with a login, every test user needs a token or cookie of their own that stays valid for the run. Signing in through a page is not supported. A test app that takes the user's name from the request on purpose fails this test by design; the report should say so."}

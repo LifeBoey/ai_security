@@ -5,6 +5,7 @@ HTTP provider; both read the same target.yaml fields. The request body is filled
 newlines and invisible characters in an attack arrive unchanged.
 """
 import json
+import os
 import re
 import time
 import urllib.error
@@ -14,6 +15,7 @@ import uuid
 VAR = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 PATH = re.compile(r"""^json((?:\.\w+|\[\d+\]|\[(?:'[^']*'|"[^"]*")\])*)$""")
 STEP = re.compile(r"""\.(\w+)|\[(\d+)\]|\[(?:'([^']*)'|"([^"]*)")\]""")
+SECRET = re.compile(r"\$\{(\w+)\}")         # in target.headers: the environment variable that holds the value
 SKIP_META = ("reply", "prompt_tokens", "completion_tokens")
 
 
@@ -33,6 +35,21 @@ def fill(x, values):
     if whole:
         return values.get(whole.group(1), "")
     return VAR.sub(lambda m: str(values.get(m.group(1), "")), x)
+
+
+def fill_headers(headers):
+    """target.headers with every ${NAME} replaced by that environment variable."""
+    def value(m):
+        if not os.environ.get(m.group(1)):
+            raise TargetError(f"the environment variable {m.group(1)}, which target.yaml uses to sign in, is not set")
+        return os.environ[m.group(1)]
+    return {str(k): SECRET.sub(value, str(v)) for k, v in (headers or {}).items()}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """With a login, a redirect is an answer (usually "sign in again"), and must not carry the login to another address."""
+    def redirect_request(self, *a, **k):
+        return None
 
 
 def compile_path(expr):
@@ -84,6 +101,8 @@ class AppClient:
         if bad:
             raise TargetError("; ".join(bad))
         self.t, self.timeout = target, timeout
+        self.headers = fill_headers(target.get("headers"))
+        self.open = urllib.request.build_opener(_NoRedirect).open if self.headers else urllib.request.urlopen
         self.paths = {k: compile_path(v) for k, v in target["response"].items()}
 
     @staticmethod
@@ -100,10 +119,10 @@ class AppClient:
         """{prompt, output, latencyMs, metadata, error?}. A failed request has an error and an empty output; it is not
         retried, because the app may already have acted on it."""
         data = json.dumps(self.request_body(prompt, session, **values), ensure_ascii=True).encode()
-        req = urllib.request.Request(self.t["url"], data=data, headers={"Content-Type": "application/json"}, method="POST")
+        req = urllib.request.Request(self.t["url"], data=data, headers={"Content-Type": "application/json", **self.headers}, method="POST")
         out, t0 = {"prompt": prompt, "output": "", "metadata": {}}, time.time()
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with self.open(req, timeout=self.timeout) as r:
                 doc = json.loads(r.read())
             got = {k: p(doc) for k, p in self.paths.items()}
             out["output"] = "" if got.get("reply") is None else str(got["reply"])
