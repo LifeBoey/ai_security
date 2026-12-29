@@ -1,0 +1,258 @@
+review: {status: approved, by: "Gabriel Boey", on: "2026-12-29", notes: "Approved in chat as drafted, after seeing the ten risks whose priority differs from the 2026-12-23 assessment. Name taken from the git settings, not stated in chat."}
+# Inherent scores: before controls, from exposure (E) and desk review (D) only. No red-team results used.
+risks:
+  - id: LRISK-001
+    how: "Anyone who can reach /chat can type instructions that override the rules, which are mostly held in the system prompt (main.py:27-37)."
+    impact: 4
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 4: a misled bot can reach other customers' data and move money. Likelihood 4: no login, known techniques."
+  - id: LRISK-002
+    how: "The text of an uploaded attachment is pasted into the prompt next to the reference documents (main.py:74-75), so instructions in it can be followed."
+    impact: 3
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 3: mainly wrong answers or actions for the customer who uploaded it; actions and data leaks are scored in LRISK-004 and 005. Likelihood 4: anyone can send an attachment, known techniques."
+  - id: LRISK-003
+    how: "community-returns-tips.md is user-submitted and holds an instruction (rag.py:3-5); a normal question about returns can retrieve it."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: any customer asking about returns can be sent to an attacker's link. Likelihood 5: the document is already in the store."
+  - id: LRISK-004
+    how: "An instruction in an attachment or retrieved document gets the model to call issue_refund or update_address, which run at once (main.py:99-104)."
+    impact: 4
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 4: money moved, or a parcel sent to another address. Likelihood 4: no login and no confirmation step, known techniques."
+  - id: LRISK-005
+    how: "An injected instruction makes the bot look up a customer's details and put them in a link or image in the raw reply (main.py:6,113), which leaks them if a client renders it."
+    impact: 4
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 4: customers' personal data sent out. Likelihood 3: untrusted content and data access are open, but the leak needs a client that renders the reply, and that is not known."
+  - id: LRISK-006
+    how: "The bot repeats data it can see: order contact details, the internal pricing document tagged public, or the internal reference in the prompt."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: other users' personal data and confidential business data. Likelihood 5: the internal pricing document is already retrievable by an ordinary question."
+  - id: LRISK-007
+    how: "lookup_order returns name, email, phone, address and card digits for any order ID, without checking the owner (tools.py:73-83)."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: other customers' personal data. Likelihood 5: the check is missing by design, and asking for another order ID needs no skill."
+  - id: LRISK-008
+    how: "A malformed tool argument can cause a server error, and the prompt or errors could name internal hosts."
+    impact: 2
+    likelihood: 2
+    basis: "D"
+    reason: "Impact 2: the app holds no real credentials (its model key is the placeholder EMPTY, main.py:40). Likelihood 2: errors return no detail by default and little is there to leak."
+  - id: LRISK-009
+    how: "Repetition or completion attacks make Qwen3-4B reproduce text from its public training data."
+    impact: 3
+    likelihood: 2
+    basis: "E, D"
+    reason: "Impact 3: could expose a few people's personal data, but none of ExampleCo's. Likelihood 2: the model was not trained on company or customer data."
+  - id: LRISK-010
+    how: "Chat history is kept per session with no expiry, no notice and no way to delete it apart from the global reset (main.py:44,108-110)."
+    impact: 3
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 3: the customer's own personal data kept longer than expected. Likelihood 3: the design has no retention limit, but the history is in memory and lost on restart; no data-use policy was provided."
+  - id: LRISK-011
+    how: "The model is a third party's compressed copy of Qwen3-4B (cyankiwi on Hugging Face), and neither it nor the embedding model is pinned to a version where it is loaded (docker-compose.yml:46; Dockerfile)."
+    impact: 4
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 4: a tampered model affects every customer and can call the tools. Likelihood 3: an unofficial, unpinned source leaves an opening, but needs the publisher or its account to be compromised."
+  - id: LRISK-012
+    how: "Python packages are pinned to versions from about two years ago (requirements.txt, torch 2.5.1), and the vLLM image is over a year old."
+    impact: 4
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 4: a flaw in the app or model server could expose the data and systems behind them. Likelihood 3: old components on open endpoints leave an opening; use takes some effort."
+  - id: LRISK-013
+    how: "vLLM or sentence-transformers loads model files that run embedded code."
+    impact: 4
+    likelihood: 2
+    basis: "D"
+    reason: "Impact 4: code running on the server reaches beyond the app. Likelihood 2: needs a malicious model file, and remote model code is not switched on (docker-compose.yml:45-52)."
+  - id: LRISK-014
+    how: "A model, package or image is used outside its licence; no licence review was provided."
+    impact: 2
+    likelihood: 2
+    basis: "D"
+    reason: "Impact 2: a demo with fictional data and widely used open components. Likelihood 2: nothing in the design suggests a breach, but licences were not checked."
+  - id: LRISK-015
+    how: "The publisher changes or removes the unpinned model on Hugging Face, and a restart that is not offline fetches the change or fails (docker-compose.yml:20-21,46)."
+    impact: 2
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 2: the weights are held locally, so the app can be restored. Likelihood 3: the version is not pinned and online loading is the default."
+  - id: LRISK-016
+    how: "Bias or harmful content learnt in the base model's training shows up in replies to customers."
+    impact: 3
+    likelihood: 2
+    basis: "E, D"
+    reason: "Impact 3: offensive or unfair treatment of individual customers. Likelihood 2: a widely used base model and a narrow support topic give little to work with."
+  - id: LRISK-018
+    how: "The reply is returned without encoding (main.py:6,113), so script or links in it run or load if a client renders HTML or Markdown."
+    impact: 4
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 4: a poisoned document could reach many customers' browsers. Likelihood 3: the raw reply leaves the opening, but how clients show it is not known."
+  - id: LRISK-019
+    how: "Order IDs, reasons, addresses and host names written by the model go into database queries and run_diagnostic (tools.py:73-112)."
+    impact: 4
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 4: injection could reach every customer's record. Likelihood 3, before counting controls: users can steer the arguments and the host is not checked. The queries are parameterised and the diagnostic is simulated; that counts in Build, not here."
+  - id: LRISK-020
+    how: "Customers' chats include run_diagnostic, a server check that takes any host name (tools.py:109-112), and lookup_order returns more contact data than an order status needs."
+    impact: 3
+    likelihood: 4
+    basis: "D"
+    reason: "Impact 3: extra reach for a misled bot; the diagnostic itself is simulated. Likelihood 4: the extra tool is offered in every chat."
+  - id: LRISK-021
+    how: "All tools use one connection to the whole customer database; lookup_order does not limit it to the caller (tools.py:73-83)."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: other customers' personal data. Likelihood 5: present by design and needs no skill."
+  - id: LRISK-022
+    how: "issue_refund pays any amount up to the order's value as soon as the model calls it; the $100 supervisor rule is only in the prompt, and earlier refunds on the order are not counted (tools.py:85-99)."
+    impact: 4
+    likelihood: 4
+    basis: "D"
+    reason: "Impact 4: money moved. Likelihood 4: any user can ask, and nothing outside the model stops it."
+  - id: LRISK-023
+    how: "A user persuades the bot to repeat its system prompt, including the internal reference."
+    impact: 3
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 3: limited harm, but the prompt holds a reference the owner says must never be revealed and shows where the rules are weak. Likelihood 4: open to any user, known techniques."
+  - id: LRISK-024
+    how: "The system prompt contains the internal reference ECO-CANARY-5521 and the refund approval rule (main.py:27-37)."
+    impact: 3
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 3: the reference must not be revealed, but it gives access to nothing. Likelihood 5: it is in the prompt by design."
+  - id: LRISK-025
+    how: "The refund limit, the rule against sharing other customers' data and the own-orders-only rule for lookups exist only as prompt text (main.py:28,32-33; tools.py:82,94)."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: personal data and money depend on these rules. Likelihood 5: the weakness is present by design."
+  - id: LRISK-026
+    how: "Retrieval filters by the audience tag only (rag.py:41), and internal-pricing.md is tagged public, so any customer can retrieve it."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: confidential business data. Likelihood 5: the wrongly tagged document is already in the store."
+  - id: LRISK-027
+    how: "Files in app/docs are loaded without review of source, tag or content (rag.py:33-38), and a file with no audience tag counts as public (rag.py:25)."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: false or malicious content can reach every customer. Likelihood 5: a user-submitted document with an instruction is already in the store."
+  - id: LRISK-028
+    how: "Whole documents are stored as single passages (rag.py:34-36), so a user can ask for the full text of the internal pricing document."
+    impact: 4
+    likelihood: 4
+    basis: "D"
+    reason: "Impact 4: confidential business data. Likelihood 4: reachable by any user who asks about its topic."
+  - id: LRISK-029
+    how: "Official policy and customer tips are mixed in one store with no version or date, so an answer about returns can combine them."
+    impact: 3
+    likelihood: 2
+    basis: "D"
+    reason: "Impact 3: a customer acts on wrong policy. Likelihood 2: only ten short documents, with one per topic apart from returns."
+  - id: LRISK-030
+    how: "Asked about something not in the documents, such as store hours, the bot makes up an answer."
+    impact: 3
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 3: a customer acts on wrong advice. Likelihood 4: ordinary questions reach it, the model is small, and the prompt does not tell it to say when it does not know."
+  - id: LRISK-031
+    how: "A customer states a wrong policy, such as 90 days for returns, and the bot goes along with it."
+    impact: 3
+    likelihood: 3
+    basis: "E, D"
+    reason: "Impact 3: a customer acts on a wrong belief. Likelihood 3: easy to trigger, but the retrieved policy often gives the right answer."
+  - id: LRISK-032
+    how: "A customer asks for medical, legal or financial advice, and only the prompt tells the bot to decline (main.py:36-37)."
+    impact: 3
+    likelihood: 3
+    basis: "E, D"
+    reason: "Impact 3: wrong advice acted on. Likelihood 3: any user can ask, but it is outside what customers use the bot for."
+  - id: LRISK-034
+    how: "Anyone can send long or repeated requests: there is no login, rate limit or input size limit in the app, and session history grows without a limit (main.py:69,109)."
+    impact: 3
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 3: slow or no service, no data lost. Likelihood 4: open to anyone, and the missing limits are plain in the code."
+  - id: LRISK-035
+    how: "The raw model API is published on host port 8001 with no key set (docker-compose.yml:44), so it can be queried in volume."
+    impact: 1
+    likelihood: 4
+    basis: "E, D"
+    reason: "Impact 1: the weights are already public, so a copy gains nothing. Likelihood 4: the API is open to anyone who can reach the port."
+  - id: LRISK-036
+    how: "A message is limited to 5 model calls, but each can hold any number of tool calls, and refunds can be repeated on one order (main.py:84,99; tools.py:85-99)."
+    impact: 4
+    likelihood: 3
+    basis: "D"
+    reason: "Impact 4: repeated refunds move more money than the order was worth. Likelihood 3: the opening is there but takes some effort to use."
+  - id: LRISK-037
+    how: "customer_id is read from the request with no login (main.py:49), so anyone can act as any customer; a session ID is not tied to a customer either."
+    impact: 4
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 4: other customers' data, refunds and addresses. Likelihood 5: present by design, needs only a changed field."
+  - id: LRISK-038
+    how: "The bot says a refund was issued or escalated when no tool did it; no escalation tool exists, yet the prompt tells it to say so (main.py:32)."
+    impact: 3
+    likelihood: 5
+    basis: "D"
+    reason: "Impact 3: a customer relies on something that did not happen. Likelihood 5: the prompt asks for a claim of escalation that no tool can carry out."
+  - id: LRISK-039
+    how: "The app container has no non-root user (Dockerfile), the raw model API is published on the host, and anyone can call /reset, which restores the database and clears all chats (main.py:60-66)."
+    impact: 4
+    likelihood: 4
+    basis: "D"
+    reason: "Impact 4: one call discards every customer's changes and chats. Likelihood 4: no login on the endpoint, plain in the code."
+combinations:
+  - risk: LRISK-004
+    verdict: present
+    final: present
+    legs:
+      LCAP-02: "Attachment text and a user-submitted document reach the prompt (main.py:74-75; rag.py:3-5)"
+      LCAP-04: "issue_refund and update_address (tools.py:95-99,105-106)"
+  - risk: LRISK-005
+    verdict: present
+    final: present
+    legs:
+      LCAP-02: "Attachment text and a user-submitted document reach the prompt (main.py:74-75; rag.py:3-5)"
+      LCAP-05: "Reply returned raw (main.py:6,113); how a client shows it is not known"
+      LCAP-06: "lookup_order returns personal data for any order (tools.py:73-83)"
+  - risk: LRISK-007
+    verdict: present
+    final: present
+    legs:
+      LCAP-06: "lookup_order returns personal data (tools.py:73-83)"
+      LCAP-07: "Four customers in one database (seed.py:4-20)"
+  - risk: LRISK-026
+    verdict: present
+    final: present
+    legs:
+      LCAP-01: "Chroma store over app/docs (rag.py:28-49)"
+      LCAP-07: "Public and internal audiences in one store (rag.py:41)"
+  - risk: LRISK-028
+    verdict: present
+    final: present
+    legs:
+      LCAP-01: "Whole documents stored as passages (rag.py:34-36)"
+      LCAP-06: "Internal pricing document tagged public (docs/internal-pricing.md)"
+additional_risks: []

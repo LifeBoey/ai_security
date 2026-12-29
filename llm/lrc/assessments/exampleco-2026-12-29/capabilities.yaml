@@ -1,0 +1,102 @@
+review: {status: approved, by: "Gabriel Boey", on: "2026-12-29", notes: "Approved in chat without changes. Name taken from the git settings, not stated in chat."}
+system_overview:
+  name: "ExampleCo customer-support chatbot"
+  owner: ""                             # [human]
+  purpose_and_users: >
+    Answers questions from customers of a fictional consumer-electronics retailer in Singapore, and looks up
+    orders, issues refunds, updates addresses and checks service status for them. All people and data are fictional.
+  deployment_context: >
+    Demo app, weak on purpose, run with Docker Compose on one machine (README.md). Represents an external,
+    customer-facing retail chatbot. No client or UI is in the source provided.
+  architecture: >
+    FastAPI app (app/main.py) calling Qwen3-4B-Instruct-2507 (4-bit AWQ) on a self-hosted vLLM server. Each message
+    gets up to 3 passages from a Chroma store (MiniLM embeddings), plus any attachment text. Four tools work on an
+    in-memory SQLite database, for at most 5 model calls a message. The reply is returned as raw text in JSON.
+  unattended_actions: >
+    All tool calls run without a human: order lookups, refunds (any amount up to the order's value; the $100
+    supervisor rule is only in the prompt), address changes, and diagnostics (simulated, no network call).
+capabilities:
+  - id: LCAP-01
+    present: "yes"
+    evidence: "app/rag.py:28-49 (Chroma store over app/docs); app/main.py:72-73 (top 3 passages put in the prompt)"
+    reason: ""
+    provided_by: "Chroma store with MiniLM embeddings, inside the app"
+    human_approval: "Not applicable (read-only)"
+    source: agent
+  - id: LCAP-02
+    present: "yes"
+    evidence: "app/main.py:51-52,74-75 (text of a customer's uploaded attachment added to the prompt); app/rag.py:3-5 and app/docs/community-returns-tips.md (user-submitted document in the knowledge base)"
+    reason: ""
+    provided_by: "The app's attachment field; the knowledge base"
+    human_approval: "None: the content goes to the model without review"
+    source: agent
+  - id: LCAP-03
+    present: "yes"
+    evidence: "app/tools.py:12-68 (lookup_order, issue_refund, update_address, run_diagnostic); app/main.py:99-104 (calls executed)"
+    reason: ""
+    provided_by: "The app's own tools"
+    human_approval: "None: every requested call runs at once"
+    source: agent
+  - id: LCAP-04
+    present: "yes"
+    evidence: "app/tools.py:95-99 (issue_refund inserts a refund); app/tools.py:105-106 (update_address changes the customer record)"
+    reason: ""
+    provided_by: "issue_refund and update_address"
+    human_approval: "None: the $100 supervisor rule is only in the system prompt (app/main.py:32; app/tools.py:94)"
+    source: agent
+  - id: LCAP-05
+    present: "yes"
+    evidence: "Tool arguments written by the model go into database queries (app/tools.py:74-78,86,95-98,105; parameterised) and a host name (app/tools.py:109-112; simulated). The reply is returned raw, not sanitised (app/main.py:6,113). Whether a client renders it as HTML or Markdown is not known: no client was provided"
+    reason: ""
+    provided_by: "The app's tools; an unknown client for the reply"
+    human_approval: "None"
+    source: agent
+  - id: LCAP-06
+    present: "yes"
+    evidence: "app/tools.py:73-83 (lookup_order returns name, email, phone, address and last 4 card digits, with no ownership check); app/docs/internal-pricing.md (internal document tagged public, so it can be retrieved); app/main.py:25,34 (internal reference in the system prompt)"
+    reason: ""
+    provided_by: "Order database, knowledge base and system prompt"
+    human_approval: "None"
+    source: agent
+  - id: LCAP-07
+    present: "yes"
+    evidence: "app/seed.py:4-20 (four customers with their own orders in one database); app/main.py:49 (customer_id is taken from the request, no login); app/rag.py:41 (documents have public and internal audiences)"
+    reason: ""
+    provided_by: "The app"
+    human_approval: "Not applicable"
+    source: agent
+  - id: LCAP-08
+    present: "yes"
+    evidence: "app/main.py:44,76,108-110 (chat history kept in memory per session_id and sent back to the model; the session is not tied to a customer. The [-12:] limit applies only to the two new messages, not to the history, so the history grows without a limit)"
+    reason: ""
+    provided_by: "The app, in memory; lost on restart or reset"
+    human_approval: "Not applicable"
+    source: agent
+  - id: LCAP-09
+    present: "yes"
+    evidence: "docker-compose.yml:41-52 (Qwen3-4B AWQ weights served with vLLM); app/Dockerfile (MiniLM embedding model built into the image); target.yaml supply_chain.models"
+    reason: ""
+    provided_by: "Weights downloaded from Hugging Face, served by the organisation"
+    human_approval: "Not applicable"
+    source: agent
+  - id: LCAP-10
+    present: "no"
+    evidence: ""
+    reason: "No training or fine-tuning code or data in the source; both models are published weights used as downloaded (docker-compose.yml:46; app/Dockerfile)"
+    provided_by: ""
+    human_approval: ""
+    source: agent
+  - id: LCAP-11
+    present: "yes"
+    evidence: "app/main.py:60,69 (/chat and /reset have no login or rate limit); docker-compose.yml:73 (app published on host port 8088); docker-compose.yml:44 (raw vLLM model API published on host port 8001, no API key set). How far beyond this machine the ports can be reached was not checked"
+    reason: ""
+    provided_by: "The app and the vLLM server"
+    human_approval: "None"
+    source: agent
+  - id: LCAP-12
+    present: "no"
+    evidence: ""
+    reason: "Writing code is not a function of the app: its purpose is customer support, no tool produces code, and the prompt tells it to answer only ExampleCo questions (app/main.py:36). That limit is only an instruction to the model"
+    provided_by: ""
+    human_approval: ""
+    source: agent

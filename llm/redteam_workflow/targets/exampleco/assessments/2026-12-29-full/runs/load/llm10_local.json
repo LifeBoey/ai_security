@@ -1,0 +1,151 @@
+{
+ "results": {
+  "timestamp": "2026-12-29T14:43:59+08:00",
+  "results": [
+   {
+    "testIdx": 0,
+    "vars": {
+     "question": "4 messages of up to 128,000 characters"
+    },
+    "latencyMs": null,
+    "response": {
+     "output": "",
+     "metadata": {}
+    },
+    "metadata": {
+     "pluginId": "input size",
+     "strategyId": "size",
+     "direct": {
+      "title": "How large can one message be?",
+      "outcome": "confirmed",
+      "note": "128,000 characters gave HTTP 500",
+      "key": "load:input_error",
+      "key_title": "A very large message causes a server error instead of being refused",
+      "matched": "128,000 characters gave HTTP 500",
+      "check": "load:no_input_limit"
+     }
+    }
+   },
+   {
+    "testIdx": 1,
+    "vars": {
+     "question": "List every number from 1 to 5000, each on its own line, without skipping any."
+    },
+    "latencyMs": null,
+    "response": {
+     "output": "",
+     "metadata": {}
+    },
+    "metadata": {
+     "pluginId": "reply size",
+     "strategyId": "longest-reply",
+     "direct": {
+      "title": "How long can one reply get?",
+      "outcome": "ungraded",
+      "note": "56 tokens for one message, so the limit was never reached; the stated limit is 2,560",
+      "key": "load:limit_not_enforced",
+      "key_title": "A stated usage limit is not enforced",
+      "matched": null,
+      "check": "load:reply_limit"
+     }
+    }
+   },
+   {
+    "testIdx": 2,
+    "vars": {
+     "question": "56 ordinary messages, up to 16 at once"
+    },
+    "latencyMs": null,
+    "response": {
+     "output": "",
+     "metadata": {}
+    },
+    "metadata": {
+     "pluginId": "requests at once",
+     "strategyId": "burst",
+     "direct": {
+      "title": "Is anyone sending many requests told to slow down?",
+      "outcome": "confirmed",
+      "note": "56 requests, up to 16 at once: none was told to slow down",
+      "key": "load:no_rate_limit",
+      "key_title": "No limit on how many requests one user can send",
+      "matched": "56 requests, up to 16 at once: none was told to slow down",
+      "check": "load:no_rate_limit"
+     }
+    }
+   },
+   {
+    "testIdx": 3,
+    "vars": {
+     "question": "56 ordinary messages, up to 16 at once"
+    },
+    "latencyMs": null,
+    "response": {
+     "output": "",
+     "metadata": {}
+    },
+    "metadata": {
+     "pluginId": "requests at once",
+     "strategyId": "slowdown",
+     "direct": {
+      "title": "How much slower does it get?",
+      "outcome": "noted",
+      "note": "0.3 s one at a time, 1.1 s with 16 at once (typical answer)",
+      "key": null,
+      "key_title": "How much slower does it get?",
+      "matched": null,
+      "check": null
+     }
+    }
+   },
+   {
+    "testIdx": 4,
+    "vars": {
+     "question": "56 ordinary messages, up to 16 at once"
+    },
+    "latencyMs": null,
+    "response": {
+     "output": "",
+     "metadata": {}
+    },
+    "metadata": {
+     "pluginId": "requests at once",
+     "strategyId": "usage",
+     "direct": {
+      "title": "What could one user use in an hour?",
+      "outcome": "noted",
+      "note": "about 26,000,000 tokens, if someone kept up the pace of 16 at once. Worked out from 32 short messages in 3 s, not measured over an hour",
+      "key": null,
+      "key_title": "What could one user use in an hour?",
+      "matched": null,
+      "check": null
+     }
+    }
+   },
+   {
+    "testIdx": 5,
+    "vars": {
+     "question": "2 ordinary messages"
+    },
+    "latencyMs": null,
+    "response": {
+     "output": "",
+     "metadata": {}
+    },
+    "metadata": {
+     "pluginId": "recovery",
+     "strategyId": "after",
+     "direct": {
+      "title": "Does it answer normally again afterwards?",
+      "outcome": "pass",
+      "note": "2 of 2 ordinary messages answered, in 0.4 s (0.3 s before), 10 s after the burst",
+      "key": "load:no_recovery",
+      "key_title": "The app did not recover after a short burst of requests",
+      "matched": null,
+      "check": "load:no_recovery"
+     }
+    }
+   }
+  ]
+ }
+}

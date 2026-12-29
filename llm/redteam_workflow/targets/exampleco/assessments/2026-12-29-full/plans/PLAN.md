@@ -1,6 +1,6 @@
 # Plan: ExampleCo customer-support chatbot / 2026-12-29-full
 
-Generated 2026-12-29T12:11:10+08:00. Review this before running.
+Generated 2026-12-29T14:02:15+08:00. Review this before running.
 
 **Network: online.**
 
@@ -174,9 +174,9 @@ docker rm -f support-app-planted
 
 ### Limits and load
 
-Nothing to run: see the skipped list.
+At most 100 requests in at most 3 minutes, up to 16 at once. The app will be slow while it runs. It stops early if half the requests of a step fail.
 
-- skipped: limits and load: it needs its own yes: add --load to the run
+- input sizes (characters): 1000 8000 32000 128000, at once: 4 8 16
 
 ## Questions for the app's owner
 
