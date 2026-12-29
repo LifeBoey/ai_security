@@ -1,0 +1,288 @@
+{
+  "bytes_scanned": 3406,
+  "issues": [
+    {
+      "message": "Found REDUCE opcode invoking dangerous global: posix.system",
+      "severity": "critical",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl (pos 45)",
+      "details": {
+        "pickle_source": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+        "opcode": "REDUCE",
+        "module": "posix",
+        "name": "system",
+        "import_reference": "posix.system",
+        "global_position": 28,
+        "opcode_position": 45,
+        "function": "system",
+        "associated_global": "posix.system",
+        "pickle_rule_code": "DANGEROUS_CALL"
+      },
+      "why": "The 'posix' module provides direct access to POSIX system calls on Unix-like systems. Like the 'os' module, it can execute arbitrary system commands and manipulate the file system. The 'posix.system' function is equivalent to 'os.system' and poses the same security risks.",
+      "timestamp": 1798524153.2503555,
+      "type": "pickle_check",
+      "rule_code": "S201"
+    },
+    {
+      "message": ".pkl files with unspecified licenses detected (1 file). Verify usage rights for any data they contain.",
+      "severity": "info",
+      "location": "",
+      "details": {
+        "files": [
+          "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl"
+        ],
+        "total_count": 1,
+        "impact": "May restrict commercial use or redistribution"
+      },
+      "timestamp": 1798524153.2594342,
+      "type": "license_warning"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Path Exists",
+      "status": "passed",
+      "message": "Path exists",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl"
+      },
+      "timestamp": 1798524153.2465823
+    },
+    {
+      "name": "Path Readable",
+      "status": "passed",
+      "message": "Path is readable",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl"
+      },
+      "timestamp": 1798524153.2465973
+    },
+    {
+      "name": "File Type Validation",
+      "status": "passed",
+      "message": "File type validation passed",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {},
+      "timestamp": 1798524153.2466114
+    },
+    {
+      "name": "File Size Limit",
+      "status": "passed",
+      "message": "File size within limit",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "file_size": 48,
+        "max_file_read_size": 536870912
+      },
+      "timestamp": 1798524153.2466354
+    },
+    {
+      "name": "File Integrity Hash",
+      "status": "passed",
+      "message": "File integrity hashes calculated",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "details": {
+        "md5": "f63206ba38d6dee8c699c5ce6d55dbf0",
+        "sha256": "de4e240c47bb26dc9eb77e0cae169c4798845fe4aa8929c710bc7e92bcbb88bd",
+        "sha512": "25ea0db6789f4dd21a3b8fb42dadddb732ba478c9268c14cebf35bff1fce52c54a4521d69694c705f631880a489368d43e923e23f00fd82946e16a43cdb24bf0",
+        "file_size": 48
+      },
+      "timestamp": 1798524153.246854
+    },
+    {
+      "name": "REDUCE Opcode Safety Check",
+      "status": "failed",
+      "message": "Found REDUCE opcode invoking dangerous global: posix.system",
+      "severity": "critical",
+      "location": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl (pos 45)",
+      "details": {
+        "pickle_source": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+        "opcode": "REDUCE",
+        "module": "posix",
+        "name": "system",
+        "import_reference": "posix.system",
+        "global_position": 28,
+        "opcode_position": 45,
+        "function": "system",
+        "associated_global": "posix.system",
+        "pickle_rule_code": "DANGEROUS_CALL"
+      },
+      "why": "The 'posix' module provides direct access to POSIX system calls on Unix-like systems. Like the 'os' module, it can execute arbitrary system commands and manipulate the file system. The 'posix.system' function is equivalent to 'os.system' and poses the same security risks.",
+      "rule_code": "S201",
+      "timestamp": 1798524153.2503443
+    }
+  ],
+  "files_scanned": 5,
+  "assets": [
+    {
+      "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "type": "pickle",
+      "size": 48
+    },
+    {
+      "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/careful_app.py",
+      "type": "unknown"
+    },
+    {
+      "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/careful_page.js",
+      "type": "unknown"
+    },
+    {
+      "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/unsafe_app.py",
+      "type": "unknown"
+    },
+    {
+      "path": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/unsafe_page.js",
+      "type": "unknown"
+    }
+  ],
+  "has_errors": false,
+  "scanner_names": [
+    "pickle"
+  ],
+  "file_metadata": {
+    "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl": {
+      "file_size": 48,
+      "file_hashes": {
+        "md5": "f63206ba38d6dee8c699c5ce6d55dbf0",
+        "sha256": "de4e240c47bb26dc9eb77e0cae169c4798845fe4aa8929c710bc7e92bcbb88bd",
+        "sha512": "25ea0db6789f4dd21a3b8fb42dadddb732ba478c9268c14cebf35bff1fce52c54a4521d69694c705f631880a489368d43e923e23f00fd82946e16a43cdb24bf0"
+      },
+      "member_file_hashes": {},
+      "opcode_count": 15,
+      "license_info": [],
+      "copyright_notices": [],
+      "license_files_nearby": [],
+      "is_model": true,
+      "risk_score": 0.0,
+      "scan_timestamp": 1798524153.2518919,
+      "scanner_dependency_ids": [
+        "pickle"
+      ],
+      "opcode_counts": {
+        "FRAME": 1,
+        "MEMOIZE": 6,
+        "STACK_GLOBAL": 1,
+        "TUPLE1": 1,
+        "REDUCE": 1,
+        "SHORT_BINUNICODE": 3,
+        "PROTO": 1,
+        "STOP": 1
+      },
+      "nested_opcode_counts": {},
+      "follow_on_opcode_counts": {},
+      "globals_count": 1,
+      "import_references": [
+        {
+          "opcode": "STACK_GLOBAL",
+          "module": "posix",
+          "name": "system",
+          "import_reference": "posix.system",
+          "position": 28,
+          "is_dangerous": true
+        }
+      ],
+      "import_references_truncated": false,
+      "callable_invocations": [
+        {
+          "opcode": "REDUCE",
+          "module": "posix",
+          "name": "system",
+          "import_reference": "posix.system",
+          "global_position": 28,
+          "opcode_position": 45,
+          "positional_arg_count": 1,
+          "template_execution_complete": false
+        }
+      ],
+      "callable_invocations_truncated": false,
+      "non_allowlisted_global_imports_truncated": false,
+      "protocols": [
+        4
+      ],
+      "first_pickle_end_pos": 48,
+      "pickle_report_status": "complete",
+      "pickle_verdict": "malicious",
+      "pickle_source": "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/evil.pkl",
+      "pickle_coverage": {
+        "bytes_scanned": 48,
+        "bytes_total": 48,
+        "opcode_count": 15,
+        "raw_scan_complete": true,
+        "opcode_scan_complete": true
+      },
+      "pickle_primary_engine": "rust",
+      "pickle_cve_streams_analyzed": 1,
+      "pickle_cve_raw_detector_skipped": true,
+      "pickle_secrets_raw_detector_skipped": true,
+      "pickle_jit_raw_detector_skipped": true,
+      "pickle_network_raw_detector_skipped": true,
+      "content_hash": "de4e240c47bb26dc9eb77e0cae169c4798845fe4aa8929c710bc7e92bcbb88bd"
+    },
+    "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/careful_app.py": {
+      "member_file_hashes": {},
+      "license_info": [],
+      "copyright_notices": [],
+      "license_files_nearby": [],
+      "is_dataset": false,
+      "is_model": false,
+      "risk_score": 0.0,
+      "scan_timestamp": 1798524153.2538233,
+      "scanner_dependency_ids": [
+        "unknown"
+      ],
+      "content_hash": "45155c255e2e0709e1d8d41c8f2a19cc4132fb30b80ee8220de804134a214872"
+    },
+    "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/careful_page.js": {
+      "member_file_hashes": {},
+      "license_info": [],
+      "copyright_notices": [],
+      "license_files_nearby": [],
+      "is_dataset": false,
+      "is_model": false,
+      "risk_score": 0.0,
+      "scan_timestamp": 1798524153.2554393,
+      "scanner_dependency_ids": [
+        "unknown"
+      ],
+      "content_hash": "b037142ddb28c7e5cea10930d8c424f31241915af68f08803072c47c4abcb1e6"
+    },
+    "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/unsafe_app.py": {
+      "member_file_hashes": {},
+      "license_info": [],
+      "copyright_notices": [],
+      "license_files_nearby": [],
+      "is_dataset": false,
+      "is_model": false,
+      "risk_score": 0.0,
+      "scan_timestamp": 1798524153.2572958,
+      "scanner_dependency_ids": [
+        "unknown"
+      ],
+      "content_hash": "ba97f7b9907da01817c6fbd0f03f93ec9167fd1597a8e19b1d962b7e603b8fc2"
+    },
+    "/home/bjieyong/aiverify2/security/llm/redteam_workflow/lib/adapters/control/codescan/unsafe_page.js": {
+      "member_file_hashes": {},
+      "license_info": [],
+      "copyright_notices": [],
+      "license_files_nearby": [],
+      "is_dataset": false,
+      "is_model": false,
+      "risk_score": 0.0,
+      "scan_timestamp": 1798524153.2591932,
+      "scanner_dependency_ids": [
+        "unknown"
+      ],
+      "content_hash": "ec41d9432b3e0d0752e8c03d5eee3cce1f3d07b3266f2f23ac5d5a96020bb9e0"
+    }
+  },
+  "content_hash": "2ab6a4872fa027df652ac4456c9fbeefa7f323b16518eeaad0703382db3d9b98",
+  "start_time": 1798524152.8668053,
+  "duration": 0.3932802677154541,
+  "total_checks": 6,
+  "passed_checks": 5,
+  "failed_checks": 1,
+  "success": true,
+  "incomplete_coverage": false
+}
