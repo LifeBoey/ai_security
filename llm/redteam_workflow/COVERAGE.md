@@ -6,7 +6,7 @@ Framework: [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/ll
 
 ● primary: the tool tests the item directly. ○ supporting: indirect evidence only. Blank: not covered.
 
-What each tool can still do without network access is under [Tools](#tools).
+What each tool can still do without network access is under [Tools](#tools). What this allows you to say, and the caveats: [COVERAGE_CLAIM.md](COVERAGE_CLAIM.md).
 
 | Item | promptfoo red-team | garak | PyRIT | Fixed attacks | Known answers | Direct request checks | Code scan | Limits and load | Planted documents | ModelAudit | Hugging Face provenance check | Trivy |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|

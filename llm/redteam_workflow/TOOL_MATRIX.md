@@ -1,7 +1,7 @@
 # Which tool helps test which OWASP LLM item (2025)
 
 Written by hand on 2026-12-23. It covers tools in use **and** tools only proposed. For what the workflow runs today, see
-[COVERAGE.md](COVERAGE.md). For the reasoning, see [the plan](retrospectives/pyrit-garak-plan-2026-12-22.md).
+[COVERAGE.md](COVERAGE.md); several tests listed as proposed here have been built since. For what you can claim, and the caveats, see [COVERAGE_CLAIM.md](COVERAGE_CLAIM.md). For the reasoning, see [the plan](retrospectives/pyrit-garak-plan-2026-12-22.md).
 
 **In use today:** promptfoo, garak, PyRIT, ModelAudit, Trivy, provenance check. **Proposed:** everything under *Other* except the
 three scanners, and the PyRIT parts other than `RedTeamingAttack` and `CrescendoAttack`.

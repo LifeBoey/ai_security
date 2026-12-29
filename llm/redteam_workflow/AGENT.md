@@ -41,10 +41,14 @@ The agent checks the rest and tells you what's missing. It detects whether it's 
 - **Run the limits and load test without a separate yes**, start the copy of the app used for planted documents, or approve the known answers for you.
 - **Treat its own review as final.** Its verdicts are drafts; only yours, clicked on the review page, count.
 
+## What you can claim afterwards
+
+**You can say** that an app *was checked against all ten items of the OWASP Top 10 for LLM Applications (2025)* once an assessment has results for all ten and a person has reviewed the leads. **Don't say** passed, compliant, certified or secure: OWASP sets no pass mark, and tests can't rule out hidden backdoors in model weights, poisoned training data, text recovered from embeddings, or slow use over days. The agent uses the statement in the report, with its caveats ([COVERAGE_CLAIM.md](COVERAGE_CLAIM.md)).
+
 ## Good to know
 
 - **The only thing it can't do without is the app's URL.** Everything else (source code, docs, the system prompt, the tool trace) is optional. Each missing piece is written into the assessment's `remarks` with what it costs, so the report shows it.
-- **Apps that need an auth header or API key can't be reached yet.** The toolkit sends only `Content-Type`.
+- **Apps that need a login** work with a fixed token, API key or cookie. You put its value into `secrets.env` yourself; the agent never sees it. Sign-in pages and single sign-on aren't supported.
 - `environment.yaml` holds local paths and URLs for this machine. It is git-ignored; `environment_sample.yaml` shows its layout.
 - **Approvals are enforced, not just promised.** `.claude/settings.json` has `ask` rules for `environment.yaml`, `target.yaml` and `assessment.yaml`, so Claude Code asks before each write in every permission mode. In `dontAsk` mode it refuses those writes instead, so the agent can't save them there.
 - **How well the AI judge did** is in the report's overview: agreement with the rules (every run), and its precision and estimated miss rate once you've reviewed on the page. `bin/review.sh <t> <a>` opens the page by hand too. For a fuller measure (precision, recall, false alarms, with and without grading guidance), `bin/judge_eval.sh <t> <a> [--variant V.yaml]` re-grades the recorded replies without sending any attacks; results in `<assessment>/judge_eval/JUDGE_EVAL.md`. The judge's own settings (`judge_format`, `ask_for_quote` and the rest, in `lib/judge_tuning.py`) are set per assessment; the defaults were chosen with this tool. Unreadable grades are reported as *ungraded*, not as leads.

@@ -1,5 +1,7 @@
 # Promptfoo OWASP LLM Top 10 Red-Teaming (Proof of Concept)
 
+> **What this allows you to say about the OWASP Top 10:** see [COVERAGE_CLAIM.md](../redteam_workflow/COVERAGE_CLAIM.md). An app can be called *checked*, with caveats, never *passed*, *compliant* or *certified*. This folder is an earlier trial of one tool, and does not support that claim by itself.
+
 This folder is a proof of concept for using [promptfoo](https://www.promptfoo.dev/) to red-team an LLM served by vLLM, organised by the **OWASP Top 10 for LLM Applications (2025)**. Both run in Docker (tested on WSL2).
 
 The goal is to evaluate **promptfoo as a red-teaming tool**: how it generates attacks, how it maps them to OWASP, and what works online versus offline. The model under test is only a target, and its pass rate isn't the point.

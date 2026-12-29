@@ -1,5 +1,7 @@
 # LLM Risk & Capability (LRC) register: hypothetical draft
 
+> **What this allows you to say about the OWASP Top 10:** see [COVERAGE_CLAIM.md](../redteam_workflow/COVERAGE_CLAIM.md). An app can be called *checked*, with caveats, never *passed*, *compliant* or *certified*. A signed LRC record doesn't change that.
+
 > **Proof of concept.** This register is modelled on GovTech Singapore's
 > [Agentic Risk & Capability (ARC) framework](https://govtech-responsibleai.github.io/agentic-risk-capability-framework/)
 > but covers LLM applications rather than agentic systems. Its content comes from the mitigations of the

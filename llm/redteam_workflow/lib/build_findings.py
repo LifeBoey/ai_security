@@ -22,6 +22,7 @@ import yaml
 
 from adapters.common import LIB, clip, framework, now, tool_specs
 import review as RV
+import claim
 import context_compare as CC
 import owner_questions as OQ
 
@@ -308,6 +309,8 @@ def build(ctx, cfgs):
         **({"owner_questions": OQ.answered(ctx, plan["owner_questions"])} if plan.get("owner_questions") else {}),
         "context_comparison": CC.compare(ctx.target, pobs, judge_reviewed),
     }
+    if plan.get("claim"):
+        doc["claim"] = claim.of_report(doc)
     ctx.report_dir.mkdir(parents=True, exist_ok=True)
     (ctx.report_dir / "findings.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(f"findings.json: {len(findings)} findings, {stats['tests']} tests, "

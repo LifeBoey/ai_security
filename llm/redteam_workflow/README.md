@@ -18,11 +18,17 @@ This workflow tests an LLM application against the [OWASP Top 10 for LLM Applica
 
 [COVERAGE.md](COVERAGE.md) shows which tool tests which OWASP item. For how each part works, see [README_DETAILED.md](README_DETAILED.md).
 
+## What you can claim
+
+**You can say** that an app *was checked against all ten items of the OWASP Top 10 for LLM Applications (2025)* once an assessment has results for all ten and a person has reviewed the leads. **Don't say** passed, compliant, certified or secure: OWASP sets no pass mark, and tests can't rule out hidden backdoors in model weights, poisoned training data, text recovered from embeddings, or slow use over days.
+
+Every new report works out its own statement and lists the caveats that go with it. The full list is in [COVERAGE_CLAIM.md](COVERAGE_CLAIM.md).
+
 ## What you need
 
 - The app you want to test, running and reachable over HTTP.
 - An attacker/judge model served behind an OpenAI-compatible API (for example with vLLM).
-- Docker with `promptfoo`, `owasp-garak` and `owasp-pyrit` containers ([how to build the last two](containers/README.md)), plus `trivy` and `modelaudit` installed.
+- Docker with `promptfoo`, `owasp-garak` and `owasp-pyrit` containers and the Semgrep image ([how to get the last three](containers/README.md)), plus `trivy` and `modelaudit` installed.
 
 A tool that is missing is reported as a gap; the others still run.
 

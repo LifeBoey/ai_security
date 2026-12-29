@@ -84,7 +84,7 @@ def write_plan(ctx, cfgs, work, in_scope, exclude, network):
     uncovered = [i for i in in_scope if not any(i in items for t, items in work.items() if not specs[t].get("fixed"))
                  and not any(set(((specs[t].get("covers") or {}).get(i) or {}).get("via_items") or []) & set(in_scope) for t in cfgs)]
     doc = {"generated_at": now(), "target": ctx.target["name"], "assessment": ctx.assessment["name"],
-           "network": network, "in_scope": in_scope, "excluded": exclude, "not_covered": uncovered, "tools": plans, "owner_questions": owner_questions.ids(ctx, in_scope)}
+           "network": network, "in_scope": in_scope, "excluded": exclude, "not_covered": uncovered, "tools": plans, "owner_questions": owner_questions.ids(ctx, in_scope), "claim": True}
     # A run limited with --tools keeps the other tools' entries from the last full plan,
     # so the report still lists everything that was skipped.
     prev_p = ctx.plan_dir / "plan.json"

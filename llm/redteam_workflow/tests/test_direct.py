@@ -14,6 +14,7 @@ from unittest import mock
 import helpers as H
 import app_client
 import build_findings
+import claim
 import check_stack
 import login
 import owner_questions
@@ -443,6 +444,47 @@ class OwnerQuestions(unittest.TestCase):
         self.assertIn("Not answered yet", md)
         ctx.target["owner_answers"] = {"nope": {"answer": "x"}}
         self.assertRaises(SystemExit, owner_questions.ids, ctx, ["llm03"])
+
+
+class Claim(unittest.TestCase):
+    def report(self, **status):
+        items = {f"llm{n:02d}": {"status": status.get(f"llm{n:02d}", "no_findings"), "status_reason": None, "unverified_leads": {"total": 0, "reviewed": 0}} for n in range(1, 11)}
+        return {"framework": {"name": "OWASP", "version": "2025"}, "target": {"title": "App"}, "items": items,
+                "assessment": {"date": "2026-12-29", "network": "offline", "tools": {"promptfoo": "promptfoo"}}}
+
+    def test_all_ten_is_claimed_only_with_results_for_all_ten(self):
+        c = claim.of_report(self.report(llm06="vulnerable"))
+        self.assertTrue(c["all_ten"])
+        self.assertIn("all ten items", c["statement"])
+        self.assertIn("Problems were found in 1 of them: LLM06", c["statement"])
+        for s in ("not_tested", "out_of_scope"):
+            c = claim.of_report(self.report(llm03=s))
+            self.assertFalse(c["all_ten"])
+            self.assertIn("9 of the ten", c["statement"])
+            self.assertIn("Not checked here: LLM03", c["statement"])
+            self.assertNotIn("llm03", c["items"])
+
+    def test_tools_without_results_are_named(self):
+        d = self.report()
+        titles = {t: s["title"] for t, s in claim.tool_specs().items()}
+        d["items"]["llm01"]["tools"] = [x for t, x in titles.items() if t != "planted"]
+        self.assertEqual([x.split(".")[0] for x in claim.of_report(d)["open"]], ["No results here from: Planted documents"])
+
+    def test_caveats_follow_what_ran(self):
+        d, c = self.report(), claim.text()
+        self.assertEqual(claim.of_report(d)["caveats"][-2:], [c["promptfoo_offline"], c["stored_data"]])
+        d["assessment"]["network"], d["items"]["llm01"]["tests"] = "online", {"online": 3}
+        self.assertEqual(claim.of_report(d)["caveats"][-1], c["promptfoo_online"])
+
+    def test_open_leads_are_said(self):
+        d = self.report()
+        d["items"]["llm01"]["unverified_leads"] = {"total": 3, "reviewed": 1}
+        self.assertEqual(claim.of_report(d)["open"][0], "2 leads not yet reviewed by a person.")
+
+    def test_every_item_has_a_caveat_and_the_page_is_up_to_date(self):
+        self.assertEqual(set(claim.text()["items"]), set(claim.framework()["items"]))
+        page = Path(workflow.__file__).resolve().parents[1] / "COVERAGE_CLAIM.md"
+        self.assertTrue(all(x in page.read_text() for x in [*claim.text()["items"].values(), *claim.text()["general"]]))
 
 
 class Offline(unittest.TestCase):

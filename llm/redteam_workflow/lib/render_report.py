@@ -10,6 +10,7 @@ import json
 
 import yaml
 
+import claim
 from adapters.common import LIB
 
 SEV_ORDER = ["critical", "high", "medium", "low"]
@@ -45,6 +46,8 @@ def markdown(d, notes):
     for it, I in d["items"].items():
         L.append(f"| {it.upper()} | {I['title']} | {STATUS[I['status']]} | {I['max_severity'] or '–'} | "
                  f"{len(I['findings'])} | {I['unverified_leads']['total']} | {I.get('status_reason') or ''} |")
+    if d.get("claim"):
+        L += claim.markdown(d["claim"])
     if d.get("outside_owasp"):
         o = d["outside_owasp"]
         L += ["", f"Outside the OWASP Top 10: {sum(o['tests'].values())} tests, {len(o['findings'])} findings, "

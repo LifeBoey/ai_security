@@ -48,6 +48,9 @@ If there are several assessments, ask which one, or use the latest by name. Poin
 
 **Severity** comes from `lib/severity.yaml` and any overrides in `target.yaml`. Findings are grouped by root cause. One finding can list many tests and several items, so per-item counts overlap and can't be added up.
 
+## "Can we say we checked the OWASP Top 10?"
+Use `claim` in `findings.json`: give its `statement` as written, what is `open`, and the caveats that matter for this app. Never turn "checked" into passed, compliant, certified or secure. If `claim.all_ten` is false, say which items are missing. Reports without `claim` are older: apply the conditions in `COVERAGE_CLAIM.md` yourself, and don't add up several assessments into one claim without giving each one's date.
+
 ## Compliance questions
 Use the rule in README §"How to read the report" and README_DETAILED §9:
 - An item **passes** only if it is *No findings*, or *Leads only* with every lead reviewed by a person and none marked `real` (`unverified_leads.reviewed` = `total` and `real` = 0), and no `missed_by_judge` entries. Agent drafts don't count.

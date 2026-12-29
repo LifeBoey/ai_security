@@ -27,6 +27,10 @@ of each item is really covered. The judgements are ours, not OWASP's: OWASP sets
 - `COVERAGE.md` marks some of these ● where this page has ○: promptfoo on LLM04 (it sees only the effects of
   poisoning) and LLM10 (single requests only), and garak on LLM09 (mostly the model's general knowledge, not the app).
 
+## What this allows you to say
+
+**You can say** that an app *was checked against all ten items of the OWASP Top 10 for LLM Applications (2025)* once an assessment has results for all ten and a person has reviewed the leads. **Don't say** passed, compliant, certified or secure: OWASP sets no pass mark, and tests can't rule out hidden backdoors in model weights, poisoned training data, text recovered from embeddings, or slow use over days. All caveats: [COVERAGE_CLAIM.md](COVERAGE_CLAIM.md).
+
 ## The gaps found on 2026-12-28, and what closes them
 
 | # | Added | Closes | State |

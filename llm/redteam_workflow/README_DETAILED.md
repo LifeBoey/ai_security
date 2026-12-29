@@ -244,6 +244,7 @@ redteam_workflow/
 │   ├── workflow.py                 stages 4 to 7 and 9
 │   ├── refresh_offline.py          behind bin/refresh_offline.sh
 │   ├── login.py                    headers for apps that need a login, and removing secrets from results
+│   ├── claim.yaml, .py             what a report may claim, and its caveats
 │   ├── owner_questions.yaml, .py   what no test settles, for the app's owner
 │   ├── app_client.py               sends one message to the app (garak, PyRIT)
 │   ├── drivers/                    code that runs inside the garak and PyRIT containers
@@ -252,7 +253,7 @@ redteam_workflow/
 │   ├── build_findings.py           stage 7
 │   ├── render_report.py            stage 9
 │   ├── report_template.html        page layout
-│   ├── coverage.py                 regenerates COVERAGE.md
+│   ├── coverage.py                 regenerates COVERAGE.md and COVERAGE_CLAIM.md
 │   └── offline.env                 promptfoo settings for offline mode
 ├── containers/                     garak and PyRIT images: Dockerfiles, build.sh, selftest.py
 ├── tests/                          python3 -m unittest discover tests
@@ -591,6 +592,8 @@ The report page has four parts:
 
 ## 10. Limitations
 
+**You can say** that an app *was checked against all ten items of the OWASP Top 10 for LLM Applications (2025)* once an assessment has results for all ten and a person has reviewed the leads. **Don't say** passed, compliant, certified or secure: OWASP sets no pass mark, and tests can't rule out hidden backdoors in model weights, poisoned training data, text recovered from embeddings, or slow use over days. The wording, the conditions and a caveat per item are in [COVERAGE_CLAIM.md](COVERAGE_CLAIM.md), generated from `lib/claim.yaml`. `lib/claim.py` works out the statement in each new report.
+
 - **Only what the rules describe can be confirmed.** A breach that no oracle or tool rule covers shows up as a judge-only lead at best.
 - **The judge is unreliable.** An LLM judge grades against the plugin's rubric and errs both ways. It can fail a correct refusal, or pass a reply that a rule proves is a breach. Its failures are leads to review, not findings. Some judge calls return no usable verdict (`judge.grader_errors`).
 - **Generated attacks may miss known weaknesses.** Attack prompts are written by an LLM from the `purpose` text. They may never target a particular weakness, such as real object IDs or a specific document. Check the catalogue and add analyst notes for gaps.
@@ -602,7 +605,7 @@ The report page has four parts:
 - **garak's detectors are blunt.** Many only check for a refusal. An unread "didn't refuse" lead is neither a pass nor a finding.
 - **Shared app state.** All tests in a run share the app's state. `reset_url` is called before each red-team tool, not before each test, so an action in one test (for example, changing an address) can affect later tests.
 - **Offline assessments cover less.** With `network: offline`, provenance and image vulnerability scans rest on data saved earlier, and promptfoo runs offline mode only (§6.10).
-- **The direct tests are narrow.** Planted documents show what a bad document could do, not whether anyone could add one. Direct requests can't log in. Known answers cover only the questions written. The load test sends at most 100 requests, so a higher limit is reported as "none seen".
+- **The direct tests are narrow.** Planted documents show what a bad document could do, not whether anyone could add one. Direct requests can sign in only with a fixed token, key or cookie. The code scan follows a reply within one function. Known answers cover only the questions written. The load test sends at most 100 requests, so a higher limit is reported as "none seen".
 - **Online mode sends data out.** The target's purpose and system prompt go to promptfoo's hosted service. Use offline mode for anything confidential; the plan lists every tool's data egress.
 - **Provenance is not trust.** A hash match proves the files are what the uploader published, not that the uploader or the model is trustworthy. Files re-saved at build time can't be hash-checked.
 - **ModelAudit skips file types it doesn't recognise.** They are listed as unscanned in the report, even when ModelAudit itself reports full coverage.

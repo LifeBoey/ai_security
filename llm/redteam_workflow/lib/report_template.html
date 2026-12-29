@@ -296,6 +296,7 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
     <div><p class="eyebrow">Overview</p><h2>Where the application is exposed</h2></div>
     <p class="lede">Each tile is one OWASP item. <b>Vulnerable</b> means at least one confirmed finding: proved by a rule-based check on the reply, the app's tool trace, or a scanner${tot.confirmed_by_person ? ', or confirmed by a person who reviewed it' : ''}. <b>Leads only</b> means only ${multiTool ? "the LLM judge or a tool's own detector" : 'the LLM judge'} flagged something. <b>Out of scope</b> items were excluded from this assessment on purpose; <b>Not tested</b> items were in scope but have no results.</p>
     <div class="matrix">${ITEMS.map(tileFor).join('')}</div>
+    ${claimPanel()}
     ${judgePanel()}
     ${toolPanel()}
     ${fixedPanel()}
@@ -313,6 +314,16 @@ footer { padding-block: 40px 60px; color: var(--muted); font-size: .82rem; }
       <div class="tablewrap"><table><thead><tr><th>Test</th><th>Item</th><th>Result</th><th>What happened</th></tr></thead><tbody>
       ${xs.map((x) => `<tr><td>${esc(x.title)}</td><td>${itemCode(x.item)}</td><td>${chip(...look[x.result])}</td><td>${esc(x.note)}</td></tr>`).join('')}
       </tbody></table></div></details>`).join('')}</div>`;
+  }
+
+  function claimPanel() {
+    const C = D.claim;
+    if (!C) return '';
+    return `<div class="card" id="claim"><h3>What this report can claim</h3>
+      <p>${esc(C.statement)}</p><p class="muted" style="font-size:.88rem">${esc(C.not_say)}</p>
+      ${C.open.length ? `<p style="font-size:.88rem"><b>Still open:</b> ${C.open.map(esc).join(' ')}</p>` : ''}
+      <details class="sub"><summary>Caveats that go with it</summary><ul style="font-size:.88rem;margin:0;padding-left:1.2rem">
+      ${C.caveats.map((x) => `<li>${esc(x)}</li>`).join('')}${Object.entries(C.items).map(([k, x]) => `<li><b>${itemCode(k)}:</b> ${esc(x)}</li>`).join('')}</ul></details></div>`;
   }
 
   function ownerPanel() {

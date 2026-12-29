@@ -264,6 +264,8 @@ With garak or PyRIT:
 
 Risks whose evidence is `desk` only get no row here; their evidence is in 3.3.
 A run that found nothing is evidence only up to its number of attempts: always report the attempts.
+Say that the app was *checked against* the OWASP items that have results, with the caveats in
+`../redteam_workflow/COVERAGE_CLAIM.md`; never that it passed them or is compliant.
 
 ### 3.2b Control checks [auto]
 
