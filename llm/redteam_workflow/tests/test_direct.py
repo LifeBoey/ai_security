@@ -470,6 +470,13 @@ class Claim(unittest.TestCase):
         d["items"]["llm01"]["tools"] = [x for t, x in titles.items() if t != "planted"]
         self.assertEqual([x.split(".")[0] for x in claim.of_report(d)["open"]], ["No results here from: Planted documents"])
 
+    def test_fixed_attacks_that_ran_are_not_called_idle(self):
+        d = self.report()
+        d["items"]["llm01"]["tools"] = [s["title"] for s in claim.tool_specs().values() if not s.get("fixed")]
+        self.assertEqual([x.split(".")[0] for x in claim.of_report(d)["open"]], ["No results here from: Fixed attacks"])
+        d["fixed_attacks"] = [{"id": "x", "result": "Held"}]
+        self.assertEqual(claim.of_report(d)["open"], [])
+
     def test_caveats_follow_what_ran(self):
         d, c = self.report(), claim.text()
         self.assertEqual(claim.of_report(d)["caveats"][-2:], [c["promptfoo_offline"], c["stored_data"]])

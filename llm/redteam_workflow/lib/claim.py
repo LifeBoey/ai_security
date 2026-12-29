@@ -36,6 +36,8 @@ def of_report(d):
     if narrow:
         open_.append(f"Only a narrow test ran for {names(narrow)}.")
     ran = {t for k in done for t in items[k].get("tools") or []}
+    if d.get("fixed_attacks"):               # kept out of the items' tool lists on purpose, but they did run
+        ran |= {s["title"] for s in tool_specs().values() if s.get("fixed")}
     idle = [s["title"] for s in tool_specs().values() if s["title"] not in ran]
     if done and idle:
         open_.append(f"No results here from: {', '.join(idle)}. What the caveats say about these tests doesn't count as done.")
