@@ -80,6 +80,8 @@ Use `target_sample.yaml` for the layout and `field-guide.md` for content. Draft:
 - `system_prompt`: verbatim if known. If not, write `""` (the toolkit requires the key) and record the gap.
 - `oracles`: built from secrets and protected values that **already exist**, such as strings in the system prompt, known test records or internal document phrases. Never invent strings the app doesn't contain.
 - `tool_rules`: from the stated rules and the tools' arguments.
+- `default_rules`: **leave it out unless the user changes one.** Show the rulings in `lib/default_rules.yaml` with the profile, in one line each: "These apply unless you change them." If a tool has no tool rule, add its name (`field-guide.md`).
+- `judge_facts`: two or three facts the AI judge can't work out from `purpose`: who is signed in in the tests, which records are theirs, and what a tool may do. Test IDs only, never a secret.
 - `target.conversation`: `{var: <body variable that carries the session>}`, only if the app remembers earlier messages.
 - `objectives`: the goals for PyRIT's conversations. Draft one per suitable oracle and tool rule, in plain words, as `field-guide.md` shows, with `approved: false`. Name the kind of secret, never its value.
 - `seeded`: a few fixed attacks that name real test records, at least one per tool rule (`field-guide.md`). Show them to the user: they are sent as written.

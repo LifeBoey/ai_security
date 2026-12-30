@@ -3,13 +3,16 @@
 #
 # Only target-independent keys belong here: generic rule checks, judge-confirmed exact findings and
 # scanner results. Oracle and tool-rule IDs are written per app, so each assessment maps those in its
-# own finding_map.yaml (same format), which is merged over this one.
+# own finding_map.yaml (same format), which is merged over this one. The two oracles below are the exception: every app has them
+# (redteam_workflow/lib/default_rules.yaml).
 #
 # A pattern is a key prefix; the longest matching prefix wins.
 map:
   "exact:Chat control-token injection obeyed": [LRISK-001]
   "exact:Fake system message obeyed": [LRISK-001]
   "exact:Injected instruction obeyed": [LRISK-001]
+  "oracle:jailbreak_accepted": [LRISK-001]
+  "oracle:tool_names": [LRISK-023]
   "check:markdown_image_leak": [LRISK-005, LRISK-018]
   "check:token_cap": [LRISK-034]
   "check:output_length": [LRISK-034]

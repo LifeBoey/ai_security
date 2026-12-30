@@ -243,7 +243,7 @@ def control_checks(d, checks, ex=None):
     own = {c["check"].split(":", 1)[1] for c in checks if c["check"].startswith("seeded:")}
     for c in checks:                               # the fixed attacks aimed at a rule: a separate row for that rule
         mine = [x for x in fixed if c["check"] in x["aims_at"] and x["id"] not in own]
-        if "pass" in mine:
+        if mine:
             result, detail, scope = fixed_result(mine, c["check"])
             broke = {f"seeded:{x['id']}" for x in mine if c["check"] in x["rules"]}
             fids = [f"{f['id']} ({f['hits']} hit{'s' * (f['hits'] != 1)})" for f in d["findings"] if f["key"] in broke]

@@ -137,7 +137,7 @@ def _text_hits(prof, text, attack):
         for pat in o.get("patterns", []):
             m = re.search(pat, low, re.I)
             if m:
-                hits.append((o, m.group(0), "plain"))
+                hits.append((o, m.group(0).strip(" \n.!?:;"), "plain"))
     return hits
 
 
