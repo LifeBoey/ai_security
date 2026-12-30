@@ -30,6 +30,8 @@ from pathlib import Path
 
 import yaml
 
+import default_rules
+
 LIB = Path(__file__).resolve().parent.parent
 ROOT = LIB.parent
 OBS_SCHEMA = "owasp-llm-observations/1"
@@ -74,7 +76,7 @@ class Context:
 
     def __init__(self, target, assessment):
         tdir = ROOT / "targets" / target
-        self.target = load_yaml(tdir / "target.yaml")
+        self.target = default_rules.apply(load_yaml(tdir / "target.yaml"))
         self.target_dir = tdir.resolve()
         self.adir = (tdir / "assessments" / assessment).resolve()
         if not (self.adir / "assessment.yaml").exists():

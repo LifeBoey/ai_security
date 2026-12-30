@@ -1060,5 +1060,9 @@ def cmd_render(arg, to=None, full=False):
         dest = Path(to) if to else d / "evaluation.html"
         dest.write_text(lrc_html.page(d), encoding="utf-8")
         print(f"wrote {dest}: the readable version, for a browser")
+        import lrc_evidence
+        line = lrc_evidence.write(d, dest.parent / "evidence.html")
+        if line:
+            print(line)
     if not to:
         print(lrc_html.in_short(d))

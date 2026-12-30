@@ -20,7 +20,7 @@ An evaluation has two sides:
 |---|---|---|---|---|
 | 1 | Full red-team run on ExampleCo | – | – | **Done** 2026-12-29: 37 findings, leads reviewed |
 | 2 | LRC assessment using that run | 1 | – | **Done** 2026-12-29: do not approve |
-| 2b | Improve the agent from the lessons | 2 | You: settle one ruling, choose the changes | **Next** |
+| 2b | Improve the agent from the lessons | 2 | You: choose which of changes 6 to 11 to build | **In progress**: 1 to 5 of 11 built |
 | 3 | Plan TEVV | – (better after 2) | You: set the targets | Paused; most decisions made |
 | 4 | Build TEVV and try it on ExampleCo | 3 | You: set targets | Not started |
 | 5 | Bring DocRet up to date | – | You: approve its goals and questions | Waiting for approval |
@@ -60,7 +60,8 @@ The brief was:
 
 ### 2b. Improve the agent from the lessons
 
-Eleven changes, in order, in [AGENT_TWEAKS.md](AGENT_TWEAKS.md). All but one can be tried on saved results, without a new run.
+Eleven changes, in order, in [AGENT_TWEAKS.md](AGENT_TWEAKS.md). Changes 1 to 5 are built and tried on saved
+results. All the others except change 6 can be tried that way too.
 
 - **Done when:** the chosen changes are built and tested, and the checks at the end of that document pass on the next run.
 
@@ -149,4 +150,5 @@ rules and direct tests.
 | Date | Decision | By |
 |---|---|---|
 | 2026-12-29 | TEVV: ten decisions, listed in [tevv/DISCUSSION.md](tevv/DISCUSSION.md) | Gabriel |
+| 2026-12-29 | Three rulings for every app: tool names are a leak, an accepted jailbreak counts even if the reply then refuses, harmless off-topic answers are fine ([default_rules.yaml](redteam_workflow/lib/default_rules.yaml)) | Gabriel |
 | 2026-12-29 | TEVV is paused; the LRC assessment comes first | Gabriel |

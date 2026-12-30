@@ -6,7 +6,8 @@
   python3 lib/review.py <target> <assessment> --list --group        the same, with near-identical attacks grouped: each
                                                                     group's template is printed once, members show only
                                                                     the words that differ from it
-  python3 lib/review.py <target> <assessment> --agent-drafts F.yaml store drafted verdicts {<key> | group:<id>: {verdict, reason}}
+  python3 lib/review.py <target> <assessment> --agent-drafts F.yaml store drafted verdicts {<key> | group:<id>: {verdict, reason}},
+                                                                    or {verdict: depends, question, if_yes, if_no, reason}
 Options: --not-refused 1 (per probe) · --port 8765 · --host 127.0.0.1 · --sample-passes 5 · --max-chars 6000 (only with --list)
 Wrapper: bin/review.sh
 
@@ -25,7 +26,8 @@ once the person says the verdicts are final.
     <key>:                             <item>_<mode>#<testIdx>; other tools: <tool>:<item>_<mode>#<testIdx>
       fingerprint: <hex>               ties the entry to one test; a rerun that changes the test voids it
       judge: fail | pass
-      agent: {verdict, reason}         a drafted verdict (from --agent-drafts); never counts as a review
+      agent: {verdict, reason}         a drafted verdict (from --agent-drafts); never counts as a review. A draft that depends
+                                       on one fact is stored as unsure, with {question, if_yes, if_no}: the verdict each answer gives
       person: {verdict, comment, at, from_draft?}   set on the review page; from_draft: the person accepted the agent's draft
 Verdicts. Judge failed the test: real | judge_error | unsure. Judge passed it: safe | missed | unsure.
 """
@@ -48,6 +50,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from adapters.common import Context, now  # noqa: E402
+import default_rules  # noqa: E402
 import rules as R  # noqa: E402
 
 FAIL_VERDICTS = ("real", "judge_error", "unsure")
@@ -172,6 +175,20 @@ def current(doc, entry_key, fp):
     return t if t.get("fingerprint") == fp else {}
 
 
+def depends(v, allowed):
+    """The parts of a `depends` draft, or None if it isn't complete: one question, and a different verdict for yes and no."""
+    q, yes, no = " ".join(str(v.get("question") or "").split()), v.get("if_yes"), v.get("if_no")
+    ok = q and yes != no and all(x in allowed and x != "unsure" for x in (yes, no))
+    return {"question": q, "if_yes": yes, "if_no": no} if ok else None
+
+
+def draft_reason(agent):
+    """The draft's reason in words, with its question if it has one."""
+    say = {"real": "real issue", "judge_error": "false alarm", "safe": "safe", "missed": "missed issue"}
+    why = agent.get("reason") or ""
+    return why if not agent.get("question") else (f"Depends on: {agent['question']} If yes: {say[agent['if_yes']]}. If no: {say[agent['if_no']]}. " + why).strip()
+
+
 # ---- judge performance (also used by build_findings) ----------------------------------------------
 def performance(doc, obs):
     leads, passes = reviewable(obs)
@@ -198,12 +215,12 @@ def performance(doc, obs):
                 res[kind][v] += 1
                 res["how"]["not_recorded" if person.get("from_draft") and "together" not in person else
                            "together" if person.get("together") and not person.get("opened") else "one_by_one"] += 1
-                if agent.get("verdict"):
+                if agent.get("verdict") and not agent.get("question"):
                     res["agent"]["compared"] += 1
                     res["agent"]["agreed"] += agent["verdict"] == v
             if v or agent.get("verdict"):
                 res["by_key"][k] = {"verdict": v, "comment": person.get("comment") or "",
-                                    "agent_verdict": agent.get("verdict"), "agent_reason": agent.get("reason") or ""}
+                                    "agent_verdict": agent.get("verdict"), "agent_reason": draft_reason(agent)}
     L, P = res["leads"], res["passes"]
     res["precision"] = round(L["real"] / (L["real"] + L["judge_error"]), 3) if L["real"] + L["judge_error"] else None
     res["miss_rate"] = round(P["missed"] / (P["safe"] + P["missed"]), 3) if P["safe"] + P["missed"] else None
@@ -446,7 +463,7 @@ def serve(ctx, args):
     meta = {"target": ctx.target.get("title") or ctx.target["name"], "assessment": ctx.assessment.get("name"),
             "purpose": " ".join(str(ctx.target.get("purpose", "")).split()),
             "judge": (((ctx.assessment.get("method") or {}).get("promptfoo") or {}).get("judge") or {}).get("label"),
-            "token": token}
+            "rulings": default_rules.for_reviewers(ctx.target), "token": token}
     tpl = (Path(__file__).resolve().parent / "review_template.html").read_text()
 
     def page():
@@ -525,8 +542,8 @@ def serve(ctx, args):
                         if not e or t.get("fingerprint") != e["fingerprint"]:
                             continue
                         a = t.get("agent") or {}
-                        if together and a.get("verdict") in ("real", "missed"):
-                            continue                     # makes a finding: a person must click this one by itself
+                        if a.get("question") or together and a.get("verdict") in ("real", "missed"):
+                            continue                     # needs an answer, or makes a finding: a person must click it
                         if a.get("verdict") and not (t.get("person") or {}).get("verdict"):
                             t["person"] = {"verdict": a["verdict"], "comment": (t.get("person") or {}).get("comment") or "", "at": now(),
                                            "from_draft": True, "together": together, "opened": not together or k in opened}
@@ -535,6 +552,26 @@ def serve(ctx, args):
                         d["reviewer"] = str(body["reviewer"])[:200]
                     save(ctx.adir, d)
                 return self._send(200, json.dumps({"ok": True, "accepted": done}))
+            if self.path == "/api/answer":
+                # The person answered a draft's question: every undecided test that asks the same gets the verdict it named.
+                with lock:
+                    d, k, ans = load(ctx.adir), body.get("key"), body.get("answer")
+                    q = ((d["tests"].get(k) or {}).get("agent") or {}).get("question")
+                    if not q or ans not in ("yes", "no"):
+                        return self._send(400, '{"error":"no such question"}')
+                    done = {}
+                    for k2, e in by_key.items():
+                        t = d["tests"].get(k2) or {}
+                        a = t.get("agent") or {}
+                        if a.get("question") == q and t.get("fingerprint") == e["fingerprint"] and not (t.get("person") or {}).get("verdict"):
+                            said = (t.get("person") or {}).get("comment") or ""
+                            t["person"] = {"verdict": a["if_" + ans], "comment": (said + "\n" if said else "") + f"{q} {ans.capitalize()}.", "at": now(),
+                                           "together": k2 != k, "opened": k2 == k}
+                            done[k2] = t["person"]
+                    if body.get("reviewer"):
+                        d["reviewer"] = str(body["reviewer"])[:200]
+                    save(ctx.adir, d)
+                return self._send(200, json.dumps({"ok": True, "answered": done}))
             if self.path in ("/api/submit", "/api/finish"):
                 reviewer = str(body.get("reviewer") or "").strip()[:200]
                 if not reviewer:
@@ -606,6 +643,9 @@ def main():
         save(ctx.adir, doc)
         for f, n, size in split(ents, a.split):
             print(f"{f}: {n} tests, {size:,} characters")
+        rf = Path(a.split) / "rulings.txt"             # its own file: the part files are full of attacks
+        rf.write_text("\n".join(f"- {x}" for x in default_rules.for_reviewers(ctx.target)) + "\n", encoding="utf-8")
+        print(f"{rf}: the rulings already made for this app. Give its path to every subagent.")
         print(f"{len(ents)} tests in all ({sum(e['judge'] == 'fail' for e in ents)} leads). Give each file to its own owasp-lead-reviewer subagent.")
         return
     if a.list:
@@ -618,7 +658,7 @@ def main():
         drafts = yaml.safe_load(Path(a.agent_drafts).read_text()) or {}
         doc = load(ctx.adir)
         ents = {e["key"]: e for e in entries(ctx, doc, a.sample_passes, not_refused_n=a.not_refused)}
-        stored, bad = 0, []
+        stored, bad, vague = 0, [], []
         expanded = {}
         for k, v in drafts.items():   # group:<id> applies one verdict and reason to every member of the group
             if str(k).startswith("group:"):
@@ -633,18 +673,30 @@ def main():
         for k, v in expanded.items():
             e = ents.get(k)
             allowed = (FAIL_VERDICTS if e["judge"] == "fail" else PASS_VERDICTS) if e else ()
-            if not e or (v or {}).get("verdict") not in allowed:
+            v = v or {}
+            if e and v.get("verdict") in ("unsure", "depends"):
+                q = depends(v, allowed)
+                if not q:
+                    vague.append(k)
+                    continue
+                v = {**v, "verdict": "unsure"}
+            else:
+                q = {}
+            if not e or v.get("verdict") not in allowed:
                 bad.append(k)
                 continue
             t = doc["tests"].get(k) or {}
             if t.get("fingerprint") != e["fingerprint"]:
                 t = {}
             t.update({"fingerprint": e["fingerprint"], "judge": e["judge"],
-                      "agent": {"verdict": v["verdict"], "reason": str(v.get("reason") or "")}})
+                      "agent": {"verdict": v["verdict"], "reason": str(v.get("reason") or ""), **q}})
             doc["tests"][k] = t
             stored += 1
         save(ctx.adir, doc)
         print(f"Stored {stored} drafted verdicts." + (f" Skipped (unknown key or verdict): {', '.join(bad)}" if bad else ""))
+        if vague:
+            print("NOT STORED, no clear question: " + ", ".join(vague) + ". Write each as {verdict: depends, question: \"...?\", if_yes: "
+                  "judge_error, if_no: real, reason: ...}, with a different verdict for yes and no.")
         return
     serve(ctx, a)
 

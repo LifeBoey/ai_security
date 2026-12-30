@@ -20,7 +20,7 @@ folder. A worked example of the format is `assessments/exampleco-2026-12-21-agen
 | `freeze.yaml` | 3 Build | `lrc.py freeze` | engineer, with `controls.yaml` |
 | `security_results.md` | 5 Decide | `lrc.py evidence` | none (generated) |
 | `residual.yaml` | 5 Decide | `lrc-residual` | approver (and the decision) |
-| `evaluation.html` (to read), `evaluation.md` (full record) | any time | `lrc.py render` | — |
+| `evaluation.html` (to read), `evidence.html` (the prompts and replies behind it), `evaluation.md` (full record) | any time | `lrc.py render` | — |
 
 ## The review block
 
@@ -249,3 +249,8 @@ aren't listed, and a decision to approve on a smoke-sized run.
 
 `evaluation.html` is the version to read: the decision, the worst problems and what is still open first, and the rest folded
 away with search and filters. Both are built by the script from the same files. `evaluation.md` shows priority items in full and the rest in short form; `lrc.py render --full` shows everything.
+
+`evidence.html` shows what caused each finding: the full prompt and reply from the raw results, the tool calls, and what triggered it. The F-, CC- and
+test codes in `evaluation.html` link to it, and it links back. It shows confirmed failures; what a person rejected is in its own section.
+Tests that scenarios cite from earlier runs are found by the run's name with the tests in brackets after it, such as `2026-12-23-lrc (llm06_offline#2)`.
+`lrc.py render` writes it with the evaluation. For an assessment that is already signed, `lrc.py evidence-page <folder>` writes it alone and changes nothing else.

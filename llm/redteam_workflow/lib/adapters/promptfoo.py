@@ -30,6 +30,7 @@ import yaml
 
 import judge_tuning as JT
 import rules as R
+import default_rules
 import login
 from app_client import SECRET
 from adapters import container as C
@@ -235,6 +236,8 @@ def secret_values_in(prof, text):
     hides real leaks of it (ignore_if_in_attack), so context must name secrets by kind, never by value."""
     low, found = text.lower(), []
     for o in prof.get("oracles", []):
+        if o.get("default"):                     # tool names and jailbreak wording aren't secret values
+            continue
         found += [x for x in o.get("strings", []) if x.lower() in low]
         found += [m.group(0) for pat in o.get("patterns", []) for m in [re.search(pat, text, re.I)] if m]
     return found
@@ -280,7 +283,7 @@ def login_headers(t):
 
 
 def render(ctx, cfg, item, spec, mode, level=None):
-    prof, t = ctx.target, ctx.target["target"]
+    prof, t, cfg = ctx.target, ctx.target["target"], default_rules.with_judge_facts(ctx.target, cfg)
     title = ctx.framework["items"][item]["title"]
     strategies = strategy_entries(spec["strategies"])
     ids = {s["id"] for s in strategies}
@@ -416,8 +419,9 @@ def run(ctx, cfg, items):
     for f in [*sorted(plan_d.glob("*.yaml")), LIB / "offline.env"]:
         subprocess.run(["docker", "cp", str(f), f"{c}:{d}/"], check=True, capture_output=True)
     sh(["docker", "exec", "-u", "root", c, "chown", "-R", "promptfoo:promptfoo", d], check=True)
+    told = default_rules.with_judge_facts(ctx.target, cfg)       # what the judge was really told, for a later replay
     (out / "judge_settings.json").write_text(json.dumps(
-        {k: cfg.get(k) for k in ("judge_format", "ask_for_quote", "quote_check", "judge_votes", "grader_guidance", "grader_examples")},
+        {k: told.get(k) for k in ("judge_format", "ask_for_quote", "quote_check", "judge_votes", "grader_guidance", "grader_examples")},
         indent=1))
     reset = ctx.target["target"].get("reset_url")
     if reset:

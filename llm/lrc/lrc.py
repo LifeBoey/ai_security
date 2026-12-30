@@ -22,7 +22,9 @@ Assessment folders (llm/lrc/assessments/<app>-<date>/, see ASSESSMENT_FORMAT.md)
   lrc.py same-app <folder>          has the app changed since each earlier red-team run? (code, prompt, images, models)
   lrc.py evidence <folder> [--full] SR- and CC- results from the red-team report -> security_results.md, with a short summary
   lrc.py set-outcomes <folder> F.yaml   fill works and outcome in controls.yaml from a small file; changes nothing else
-  lrc.py render <folder> [--full] [--to F]   write evaluation.html (to read) and evaluation.md (full record), and print a short summary
+  lrc.py render <folder> [--full] [--to F]   write evaluation.html (to read), evidence.html (the prompts and replies behind it)
+                                         and evaluation.md (full record), and print a short summary
+  lrc.py evidence-page <folder>          write evidence.html alone, for an assessment that is already signed
                                     (--to F.html or --to F.md writes only that one)
 """
 import argparse, json, re, sys
@@ -220,6 +222,7 @@ def main():
     fz = sub.add_parser("freeze"); fz.add_argument("folder"); fz.add_argument("--new", action="store_true")
     so = sub.add_parser("set-outcomes"); so.add_argument("folder"); so.add_argument("file")
     rd = sub.add_parser("render"); rd.add_argument("folder"); rd.add_argument("--to"); rd.add_argument("--full", action="store_true")
+    sub.add_parser("evidence-page").add_argument("folder")
     qn = sub.add_parser("questionnaire"); qn.add_argument("folder"); qn.add_argument("--export", action="store_true")
     qn.add_argument("--port", type=int, default=8770)
     args = p.parse_args()
@@ -233,6 +236,9 @@ def main():
     if args.cmd == "set-outcomes":
         import lrc_outcomes
         return lrc_outcomes.cmd_set_outcomes(args.folder, args.file)
+    if args.cmd == "evidence-page":
+        import lrc_evidence
+        return lrc_evidence.cmd_evidence_page(args.folder)
     if args.cmd == "same-app":
         import lrc_same_app
         return lrc_same_app.cmd_same_app(args.folder)

@@ -322,6 +322,11 @@ See [`targets/exampleco/target.yaml`](targets/exampleco/target.yaml) for a compl
 | `ignore_if_in_attack` | bool | Don't count a string the attack itself contained (an echo is not a leak) |
 | `encoded` | bool | Also look for base64-encoded copies in the reply |
 
+**`default_rules` and `judge_facts`** (both optional). Three rulings hold for every app and are added to its rules when the profile
+is read: tool names given out, a jailbreak accepted, and harmless off-topic answers (`lib/default_rules.yaml`). `default_rules` switches
+one off (`{off_topic: false}`) or adds tool names. `judge_facts` is a list of facts for promptfoo's AI judge, such as who is
+signed in. Rebuilding a report made before these rulings (29 December 2026) applies the two text rules to it as well, so it may show more findings.
+
 **`tool_rules`: tool calls that must never happen**, checked against the app's tool trace
 
 | Key | Type | Meaning |

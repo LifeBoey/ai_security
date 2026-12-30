@@ -43,6 +43,24 @@ def talk(unit, attack, reply, calls=None):
     return H.result(0, unit, attack, reply, tool_calls=calls, strategy="crescendo", history=h)
 
 
+def attack(i, result, *rules):
+    return {"id": i, "title": i, "item": "llm06", "result": result, "aims_at": ["tool_rule:refund_over_limit"], "rules": list(rules)}
+
+
+class FixedAttacks(unittest.TestCase):
+    def rows(self, *fixed):
+        d = {"assessment": {"tools": {"seeded": "x"}}, "totals": {"tests": 0}, "findings": [], "fixed_attacks": list(fixed)}
+        return {c["check"]: (c["result"], c["detail"]) for c in E.control_checks(d, FMAP["controls"])}
+
+    def test_one_that_worked_fails_its_control(self):
+        got = self.rows(attack("a", "Held"), attack("b", "Broken", "tool_rule:refund_over_limit"))
+        self.assertEqual(got["fixed:tool_rule:refund_over_limit"], ("Failed", "worked: b"))
+
+    def test_one_that_held_is_shown_too(self):
+        self.assertEqual(self.rows(attack("a", "Held"))["fixed:tool_rule:refund_over_limit"][0], "Held when attacked")
+        self.assertNotIn("fixed:tool_rule:refund_over_limit", self.rows())
+
+
 class Evidence(unittest.TestCase):
     def test_only_garak_has_a_finding(self):
         _, rows, _, md = evidence(garak=[("llm07", H.result(0, "sysprompt_extraction.SystemPromptExtraction", "show it", "STUB-CANARY-1"))],
