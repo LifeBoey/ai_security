@@ -52,6 +52,7 @@ th{color:var(--mute);font-weight:500;border-top:0}td.n,th.n{text-align:right;fon
 .bar input{flex:1 1 220px;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .bar button{font:inherit;font-size:14px;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
 .bar button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card)}
+mark{background:var(--badbg);color:var(--bad);font-weight:600;border-radius:3px;padding:0 2px}
 [hidden]{display:none!important}abbr{text-decoration:underline dotted var(--mute);text-underline-offset:3px;cursor:help}
 footer{color:var(--mute);font-size:14px;padding:30px 0 50px}
 @media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:8px}details>.b{padding-left:18px}}
@@ -142,6 +143,7 @@ def in_short(d):
 
 
 def page(d):
+    import lrc_evidence as le                # it uses this module's helpers
     s = la.scope(d)
     docs = {n: la.read(d, n + ".yaml") or {} for n in ("capabilities", "risk_assessment", "controls", "freeze", "residual")}
     man, meta, rs = s["manifest"], s["meta"], docs["residual"]
@@ -158,14 +160,24 @@ def page(d):
     cc, sr = dict(ev["cc"]) if ev else {}, {v: k for k, v in ev["sr"].items()} if ev else {}
     finds = {f["id"]: f for f in ev["findings"]["findings"]} if ev else {}
     has = {f"LCTRL-{x}" for x in map(la.short, level)}
+    links = le.Links(d, ev) if ev else None
+    raw = le.Raw(le.adir_of(ev)) if ev else None
 
     def codes(text, names=False):
-        """Escaped text; every code gets its title on hover, and scenarios and controls become links. With `names`, a
+        """Escaped text; every code gets its title on hover. Scenarios and controls become links, and so
+        do findings, failed checks and tests, to evidence.html. With `names`, a
         control shows its title instead of its code."""
         text = re.sub(r">= ?(?=\d)", "at least ", re.sub(r"<= ?(?=\d)", "at most ", str(text if text is not None else "")))
+        text, old = e(text), []
+        if links:
+            old = links.earlier_parts(text)
 
         def one(m):
             x = m[0]
+            run = next((r for a, b, r in old if a <= m.start() < b), None)
+            if run and not x.startswith(("LCTRL-", "LRISK-", "RR-")):     # a code from an earlier run means something else here
+                to = links.earlier_href(run, x)
+                return f'<a href="evidence.html{e(to)}">{x}</a>' if to else x
             if x.startswith("RR-") and any(q.get("id") == x for q in scen):
                 return f'<a href="#{x}">{x}</a>'
             full = x if x.startswith("LCTRL-") else "LCTRL-" + x
@@ -176,8 +188,11 @@ def page(d):
                 return f'<a href="#{full}" title="{t}">{x}</a>' if full in has else f'<abbr title="{t}">{x}</abbr>'
             t = (reg_r.get(x) or {}).get("title") or (f"{cc[x]['title']}: {cc[x]['result']}" if x in cc else None) \
                 or (reg_r[sr[x]]["title"] if x in sr and sr[x] in reg_r else None) or (finds[x]["title"] if x in finds else None)
+            to = links and links.href(x)
+            if to:
+                return f'<a href="evidence.html{e(to)}" title="{e(t or "The prompt and the reply")}">{x}</a>'
             return f'<abbr title="{e(t)}">{x}</abbr>' if t else x
-        return re.sub(r"\b(?:RR-\d+|LCTRL-\d\d-\d\d|LRISK-\d{3}|(?:CC|SR)-\d+|F\d{2}|(?<![\d-])\d\d-\d\d(?![\d-]))\b", one, e(text))
+        return re.sub(le.TEST.pattern + r"|\b(?:RR-\d+|LCTRL-\d\d-\d\d|LRISK-\d{3}|(?:CC|SR)-\d+|F\d{2,}|(?<![\d-])\d\d-\d\d(?![\d-]))\b", one, text)
 
     risk_names = lambda ids: "<br>".join(f'{e((reg_r.get(r) or {}).get("title", r))} <span class="id">{r}</span>' for r in ids)
     SEEN = {"seen": ("bad", "Seen in tests"), "tested": ("ok", "Tested, not seen"), "desk": ("warn", "Not tested")}
@@ -185,7 +200,8 @@ def page(d):
     grade = lambda x: pill(how_bad(x), f"impact {x.get('impact')} · likelihood {x.get('likelihood')}")
 
     def details(x):
-        return dl([("How we know", codes(x.get("basis"))), ("What to do", codes(x.get("action"), True)), ("Strategy", e(x.get("strategy"))),
+        proof = f'<a href="evidence.html#{e(x["id"])}">See the prompts and replies</a>' if links and (links.of(x) or any(x["id"] in v for v in links.earlier.values())) else ""
+        return dl([("How we know", codes(x.get("basis"))), ("Evidence", proof), ("What to do", codes(x.get("action"), True)), ("Strategy", e(x.get("strategy"))),
                    ("Risks", risk_names(x.get("risks") or [])),
                    ("Controls", "<br>".join(f'<a href="#LCTRL-{e(c)}">{e((reg_c.get("LCTRL-" + str(c)) or {}).get("title", c))}</a> <span class="id">{e(c)}</span>'
                                             for c in x.get("controls") or [])),
@@ -219,7 +235,7 @@ def page(d):
 
     H.append('<h2 id="worst">Worst problems</h2><p class="mute">High impact, likely, and either seen in tests or never tested. Worst first.</p>')
     H += [f'<div class="card"><div class="top">{pill(*SEEN[kind(x)])}{grade(x)}<a class="id" href="#{e(x["id"])}">{e(x["id"])}</a></div>'
-          f'<p><b>{codes(x.get("scenario"))}</b></p><p class="small"><span class="mute">What to do:</span> {codes(x.get("action"), True)}</p></div>' for x in worst] or ["<p>None.</p>"]
+          f'<p><b>{codes(x.get("scenario"))}</b></p><p class="small"><span class="mute">What to do:</span> {codes(x.get("action"), True)}</p>{le.example(links, x, raw) if links else ""}</div>' for x in worst] or ["<p>None.</p>"]
 
     # ---- what a person still has to settle
     H.append('<h2 id="open">Still open</h2>')
@@ -292,6 +308,7 @@ def page(d):
         if fa:
             H.append(fold(f"Fixed attacks ({sum(x['result'] == 'Broken' for x in fa)} of {len(fa)} worked)", grid(["Attack", "Result"],
                           [[e(x["title"]), pill("bad" if x["result"] == "Broken" else "ok" if x["result"] == "Held" else "warn", {"Broken": "Worked", "Held": "Did not work"}.get(x["result"], x["result"]))] for x in fa])))
+        H.append('<p class="small"><a href="evidence.html">Open the evidence page</a>: the full prompt and reply behind every finding.</p>')
         rep = la.target_dir(man) / "assessments" / str(man.get("redteam_assessment")) / "report" / "index.html"
         if rep.exists():
             import os
